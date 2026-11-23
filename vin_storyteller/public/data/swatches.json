@@ -2724,10 +2724,12 @@
 			"status": "sourced"
 		},
 		"A71": {
+			"approximate": true,
+			"derivation": "Sampled from listing photos (card 329 method; sheet Nextcloud/Zephyrex/3SHubSite/review/paint_sampled_vs_current.png + compare.tsv) and checked by eye against them on 2026-11-23: the lit body colour of 2 cars whose VIN gives A71. Replaces #AEB7AD came from PaintScratch's Hamilton Silver page (another Mitsubishi paint with code A71) and had a green cast; the cars are a neutral silver. One value for both brands.",
 			"dodge_name": "",
 			"finish": "metallic",
 			"flake_hex": "",
-			"hex": "#AEB7AD",
+			"hex": "#898885",
 			"mitsubishi_name": "Seattle Silver Metallic",
 			"model_years": [
 				"00",
@@ -2740,8 +2742,9 @@
 			],
 			"name": "Seattle Silver Metallic",
 			"notes": "hex published by PaintScratch in page data (PS_SSR.hex / swatch background-color), not converted from RGB. CAUTION: source ties A71 to other models, not 3000GT/GTO. Mitsubishi name 'Seattle Silver Metallic' from AutomotiveTouchup 3000GT 1996-1999 (https://automotivetouchup.com/touch-up-paint/mitsubishi/1996/3000gt). Metallic per name.",
-			"source": "https://www.paintscratch.com/colors/mitsubishi/hamilton-silver-metallic-a71/",
-			"status": "sourced"
+			"sampled": true,
+			"source": "https://3shub.ca/storyteller/paint?code=A71",
+			"status": "derived"
 		},
 		"B34": {
 			"also_codes": [
@@ -2939,10 +2942,12 @@
 			"also_codes": [
 				"HA9"
 			],
+			"approximate": true,
+			"derivation": "Sampled from listing photos (card 329 method; sheet Nextcloud/Zephyrex/3SHubSite/review/paint_sampled_vs_current.png + compare.tsv) and checked by eye against them on 2026-11-23: the lit body colour of 2 cars whose VIN gives HA9, H89's A form. Replaces #918A73 came from PaintScratch's Corse Gray page (another Mitsubishi paint with code H89) and rendered khaki; both cars are dark charcoal metallic. One value for both brands.",
 			"dodge_name": "",
 			"finish": "metallic",
 			"flake_hex": "",
-			"hex": "#918A73",
+			"hex": "#575859",
 			"mitsubishi_name": "Sandstone Gray Metallic",
 			"model_years": [
 				"92",
@@ -2954,8 +2959,9 @@
 			],
 			"name": "Sandstone Gray Metallic",
 			"notes": "hex published by PaintScratch in page data (PS_SSR.hex / swatch background-color), not converted from RGB. Metallic per name.",
-			"source": "https://www.paintscratch.com/colors/mitsubishi/corse-gray-metallic-h89/",
-			"status": "sourced"
+			"sampled": true,
+			"source": "https://3shub.ca/storyteller/paint?code=H89",
+			"status": "derived"
 		},
 		"HA4": {
 			"dodge_name": "",
@@ -2998,10 +3004,12 @@
 			"status": "derived"
 		},
 		"HA9": {
+			"approximate": true,
+			"derivation": "Sampled from listing photos (card 329 method; sheet Nextcloud/Zephyrex/3SHubSite/review/paint_sampled_vs_current.png + compare.tsv) and checked by eye against them on 2026-11-23: the lit body colour of 2 cars whose VIN gives HA9, H89's A form. Replaces #918A73 came from PaintScratch's Corse Gray page (another Mitsubishi paint with code H89) and rendered khaki; both cars are dark charcoal metallic. One value for both brands.",
 			"dodge_name": "",
 			"finish": "metallic",
 			"flake_hex": "",
-			"hex": "#918A73",
+			"hex": "#575859",
 			"mitsubishi_name": "Sandstone Gray Metallic",
 			"model_years": [
 				"92",
@@ -3013,8 +3021,9 @@
 			"name": "Sandstone Gray Metallic",
 			"notes": "Same paint as H89: Mitsubishi's ASA USA gives the same cars both codes; colour from H89's published value. No name and no published hex/RGB found for HA9.",
 			"same_paint_as": "H89",
-			"source": "https://www.paintscratch.com/colors/mitsubishi/corse-gray-metallic-h89/",
-			"status": "sourced"
+			"sampled": true,
+			"source": "https://3shub.ca/storyteller/paint?code=H89",
+			"status": "derived"
 		},
 		"L79": {
 			"dodge_hex": "#526208",
@@ -3081,12 +3090,12 @@
 			"also_codes": [
 				"RA5"
 			],
-			"dodge_hex": "#7C0208",
+			"approximate": true,
+			"derivation": "Sampled from listing photos (card 329 method; sheet Nextcloud/Zephyrex/3SHubSite/review/paint_sampled_vs_current.png + compare.tsv) and checked by eye against them on 2026-11-23: the lit body colour of 4 cars whose VIN gives RA5, R25's A form. Replaces #AF1F41, PaintScratch's Morocco Red Pearl page, rendered a bright raspberry; the cars are a deep maroon. Dodge's #7C0208 came from its Kutani Red Pearl page (another paint with code R25), dropped. One value for both brands.",
 			"dodge_name": "Covert Red Pearl",
-			"dodge_source": "https://www.paintscratch.com/colors/dodge/kutani-red-pearl-r25prg/",
 			"finish": "pearl",
 			"flake_hex": "",
-			"hex": "#AF1F41",
+			"hex": "#732F36",
 			"mitsubishi_name": "Morocco Red Mica",
 			"model_years": [
 				"91",
@@ -3100,8 +3109,9 @@
 			],
 			"name": "Morocco Red Mica",
 			"notes": "hex published by PaintScratch in page data (PS_SSR.hex / swatch background-color), not converted from RGB. Pearl per names (AutomotiveTouchup also calls it Morocco Red Metallic). STRONG DISAGREEMENT: PaintScratch Dodge R25/PRG 'Kutani Red Pearl' (Stealth 1991-95) = #7C0208 (https://www.paintscratch.com/colors/dodge/kutani-red-pearl-r25prg/).",
-			"source": "https://www.paintscratch.com/colors/mitsubishi/morocco-red-pearl-r25/",
-			"status": "sourced"
+			"sampled": true,
+			"source": "https://3shub.ca/storyteller/paint?code=R25",
+			"status": "derived"
 		},
 		"R38": {
 			"also_codes": [
@@ -3185,12 +3195,12 @@
 			"status": "sourced"
 		},
 		"RA5": {
-			"dodge_hex": "#7C0208",
+			"approximate": true,
+			"derivation": "Sampled from listing photos (card 329 method; sheet Nextcloud/Zephyrex/3SHubSite/review/paint_sampled_vs_current.png + compare.tsv) and checked by eye against them on 2026-11-23: the lit body colour of 4 cars whose VIN gives RA5, R25's A form. Replaces #AF1F41, PaintScratch's Morocco Red Pearl page, rendered a bright raspberry; the cars are a deep maroon. Dodge's #7C0208 came from its Kutani Red Pearl page (another paint with code R25), dropped. One value for both brands.",
 			"dodge_name": "Covert Red Pearl",
-			"dodge_source": "https://www.paintscratch.com/colors/dodge/kutani-red-pearl-r25prg/",
 			"finish": "pearl",
 			"flake_hex": "",
-			"hex": "#AF1F41",
+			"hex": "#732F36",
 			"mitsubishi_name": "Morocco Red Mica",
 			"model_years": [
 				"91",
@@ -3204,8 +3214,9 @@
 			"name": "Morocco Red Mica",
 			"notes": "Same paint as R25: Mitsubishi's ASA USA gives the same cars both codes; colour from R25's published value. No published hex/RGB found for RA5. Name only from owner captions (R25/RA5), not a published source. Name from the 3shub.ca owner-photo captions only.",
 			"same_paint_as": "R25",
-			"source": "https://www.paintscratch.com/colors/mitsubishi/morocco-red-pearl-r25/",
-			"status": "sourced"
+			"sampled": true,
+			"source": "https://3shub.ca/storyteller/paint?code=R25",
+			"status": "derived"
 		},
 		"RA8": {
 			"dodge_hex": "#E12A11",
@@ -3250,7 +3261,7 @@
 				"Stealth"
 			],
 			"name": "Nairobi Beige Metallic",
-			"notes": "hex published by PaintScratch in page data (PS_SSR.hex / swatch background-color), not converted from RGB. Metallic per name. PaintScratch Mitsubishi S22 'Wheat Beige Metallic' (1991-93 Diamante, Expo, Galant etc.; not 3000GT) = #C8BDA0 (https://www.paintscratch.com/colors/mitsubishi/wheat-beige-metallic-s22/). Names per AutomotiveTouchup (3000GT 1991 Nairobi Beige Metallic; Stealth 1991-92 Sandstorm Metallic).",
+			"notes": "hex published by PaintScratch in page data (PS_SSR.hex / swatch background-color), not converted from RGB. Metallic per name. PaintScratch Mitsubishi S22 'Wheat Beige Metallic' (1991-93 Diamante, Expo, Galant etc.; not 3000GT) = #C8BDA0 (https://www.paintscratch.com/colors/mitsubishi/wheat-beige-metallic-s22/). Names per AutomotiveTouchup (3000GT 1991 Nairobi Beige Metallic; Stealth 1991-92 Sandstorm Metallic). UNRESOLVED 2026-11-23: the value comes from PaintScratch's Dodge Wheat Beige page and reads greenish; the 3 cars with SA2 are a warm champagne beige, but the photo sample (#A3A2A1) lost the warmth, so neither value is used as a correction.",
 			"source": "https://www.paintscratch.com/colors/dodge/wheat-beige-metallic-s22pvc/",
 			"status": "sourced"
 		},
@@ -3278,12 +3289,12 @@
 			"also_codes": [
 				"TA2"
 			],
-			"dodge_hex": "#27A393",
+			"approximate": true,
+			"derivation": "Sampled from listing photos (card 329 method; sheet Nextcloud/Zephyrex/3SHubSite/review/paint_sampled_vs_current.png + compare.tsv) and checked by eye against them on 2026-11-23: the lit body colour of 3 cars whose VIN gives TA2, T72's A form. Replaces #30CAC8 came from PaintScratch's Napier Blue page (another Mitsubishi paint with code T72) and rendered pale aqua; the cars are teal blue. Dodge's #27A393 came from its Bright Turquoise page, dropped. One value for both brands.",
 			"dodge_name": "Strata Blue Metallic",
-			"dodge_source": "https://www.paintscratch.com/colors/dodge/bright-turquoise-metallic-t72pq4/",
 			"finish": "metallic",
 			"flake_hex": "",
-			"hex": "#30CAC8",
+			"hex": "#277B9D",
 			"mitsubishi_name": "Jamaican Blue Metallic",
 			"model_years": [
 				"91"
@@ -3294,8 +3305,9 @@
 			],
 			"name": "Jamaican Blue Metallic",
 			"notes": "hex published by PaintScratch in page data (PS_SSR.hex / swatch background-color), not converted from RGB. Metallic per name. PaintScratch Dodge T72/PQ4 'Bright Turquoise Metallic' (Stealth 1990-93) = #27A393 (https://www.paintscratch.com/colors/dodge/bright-turquoise-metallic-t72pq4/).",
-			"source": "https://www.paintscratch.com/colors/mitsubishi/napier-blue-metallic-t72/",
-			"status": "sourced"
+			"sampled": true,
+			"source": "https://3shub.ca/storyteller/paint?code=T72",
+			"status": "derived"
 		},
 		"T87": {
 			"also_codes": [
@@ -3324,12 +3336,12 @@
 			"status": "derived"
 		},
 		"TA2": {
-			"dodge_hex": "#27A393",
+			"approximate": true,
+			"derivation": "Sampled from listing photos (card 329 method; sheet Nextcloud/Zephyrex/3SHubSite/review/paint_sampled_vs_current.png + compare.tsv) and checked by eye against them on 2026-11-23: the lit body colour of 3 cars whose VIN gives TA2, T72's A form. Replaces #30CAC8 came from PaintScratch's Napier Blue page (another Mitsubishi paint with code T72) and rendered pale aqua; the cars are teal blue. Dodge's #27A393 came from its Bright Turquoise page, dropped. One value for both brands.",
 			"dodge_name": "Strata Blue Metallic",
-			"dodge_source": "https://www.paintscratch.com/colors/dodge/bright-turquoise-metallic-t72pq4/",
 			"finish": "metallic",
 			"flake_hex": "",
-			"hex": "#30CAC8",
+			"hex": "#277B9D",
 			"mitsubishi_name": "Jamaican Blue Metallic",
 			"model_years": [
 				"91"
@@ -3341,8 +3353,9 @@
 			"name": "Jamaican Blue Metallic",
 			"notes": "Same paint as T72: Mitsubishi's ASA USA gives the same cars both codes; colour from T72's published value. No name and no published hex/RGB found for TA2.",
 			"same_paint_as": "T72",
-			"source": "https://www.paintscratch.com/colors/mitsubishi/napier-blue-metallic-t72/",
-			"status": "sourced"
+			"sampled": true,
+			"source": "https://3shub.ca/storyteller/paint?code=T72",
+			"status": "derived"
 		},
 		"TA7": {
 			"approximate": true,

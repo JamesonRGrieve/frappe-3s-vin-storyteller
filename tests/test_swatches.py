@@ -549,3 +549,25 @@ def test_an_alias_takes_a_sampled_or_given_colour_with_its_flags():
 		True,
 	)
 	assert "dodge_hex" not in ta7
+
+
+def test_a_thin_sample_yields_to_evidence_it_contradicts():
+	"""Operator 2026-11-23: a sample from fewer than 3 cars gives way to a documented, named, catalogued or
+	seller-agreed colour whose shade it misses by more than Delta E 20; 3+ cars, or a letter-inferred word, keep it."""
+	black = {"colour": "Black", "colour_confidence": "catalogue"}
+	light = {"sampled_hex": "#AEADA8", "sampled_cars": 1}  # 63X: one car, light grey, catalogue says black
+	weighed = swatches.weigh_sample(black, light)
+	assert "sampled_hex" not in weighed
+	assert weighed["sample_set_aside"]["hex"] == "#AEADA8" and weighed["sample_set_aside"]["cars"] == 1
+	assert swatches.weigh_sample(black, {**light, "sampled_cars": 3}) == {**light, "sampled_cars": 3}
+	assert swatches.weigh_sample({"colour": "Ivory", "colour_confidence": "letter"}, light) == light
+	agrees = {"sampled_hex": "#25262A", "sampled_cars": 1}
+	assert swatches.weigh_sample(black, agrees) == agrees
+	assert swatches.weigh_sample(black, {}) == {}
+
+
+def test_word_tone_matches_the_page():
+	assert swatches.word_tone("Black & Tan") == "#1E1F21"
+	assert swatches.word_tone("Charcoal") == "#3A3B3E"
+	assert swatches.word_tone("") == ""
+	assert round(swatches.delta_e("#000000", "#FFFFFF")) == 100

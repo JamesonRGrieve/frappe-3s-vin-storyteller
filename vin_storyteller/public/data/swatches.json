@@ -15,6 +15,9 @@
 		},
 		"01P": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 25 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 88 of the 88 seat parts for 01P are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -27,6 +30,9 @@
 		},
 		"01X": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 126 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 94 of the 94 seat parts for 01X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -65,6 +71,9 @@
 		},
 		"02P": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 15 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 02P are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -77,6 +86,9 @@
 		},
 		"02X": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 68 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 02X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -92,7 +104,7 @@
 		"03A": {
 			"basis": "suffix letter A is mixed: leather 126 cars (51A, 52A), cloth 163 (08A)",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 03A are listed RED/D-GRY",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 62 of the 246 seat parts for 03A are listed RED/D-GRY",
 			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
@@ -122,7 +134,7 @@
 		"03H": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 6,073 GTOs with this code",
 			"colour": "Charcoal",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 03H are listed D-GRAY",
+			"colour_basis": "ASA parts catalogues (A018K450A; BUM8K009A+B528K409A): 453 of the 453 seat parts for 03H are listed D-GRAY",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -154,7 +166,7 @@
 		"04A": {
 			"basis": "suffix letter A is mixed: leather 126 cars (51A, 52A), cloth 163 (08A)",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 04A are listed RED/D-GRY",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 135 of the 535 seat parts for 04A are listed RED/D-GRY",
 			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
@@ -203,7 +215,7 @@
 		"04U": {
 			"basis": "suffix letter U: 1,197 of 1,197 decided cars ending U are leather (18U)",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 04U are listed M-RED",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 22 of the 86 seat parts for 04U are listed RED/D-GRY",
 			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
@@ -324,8 +336,11 @@
 			"models": [
 				"Stealth"
 			],
-			"sampled_cars": 1,
-			"sampled_hex": "#9DBADD"
+			"sample_set_aside": {
+				"cars": 1,
+				"hex": "#9DBADD",
+				"reason": "sampled from 1 car(s); misses the document colour 'Black & Tan' by Delta E 66"
+			}
 		},
 		"06H": {
 			"basis": "suffix letter H: 19,151 of 19,152 decided cars ending H are cloth (03H, 04H, 08H, 13H, 14H, 21H, 22H, 31H, 32H, 51H, 52H); against: 02H",
@@ -348,6 +363,9 @@
 		},
 		"06J": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 216 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 06J are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -360,6 +378,9 @@
 		},
 		"06P": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 94 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 132 of the 132 seat parts for 06P are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -435,6 +456,9 @@
 		},
 		"07J": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 487 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 138 of the 138 seat parts for 07J are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -447,6 +471,9 @@
 		},
 		"07P": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 136 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 264 of the 264 seat parts for 07P are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -516,7 +543,7 @@
 		"09A": {
 			"basis": "suffix letter A is mixed: leather 126 cars (51A, 52A), cloth 163 (08A)",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 09A are listed RED/D-GRY",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 91 of the 306 seat parts for 09A are listed RED/D-GRY",
 			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
@@ -532,7 +559,7 @@
 		"09H": {
 			"basis": "suffix letter H: 19,151 of 19,152 decided cars ending H are cloth (03H, 04H, 08H, 13H, 14H, 21H, 22H, 31H, 32H, 51H, 52H); against: 02H",
 			"colour": "Charcoal",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 09H are listed D-GRAY",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 263 of the 263 seat parts for 09H are listed D-GRAY",
 			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
@@ -549,7 +576,7 @@
 		"09U": {
 			"basis": "suffix letter U: 1,197 of 1,197 decided cars ending U are leather (18U)",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 09U are listed M-RED",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 26 of the 88 seat parts for 09U are listed RED/D-GRY",
 			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
@@ -564,7 +591,7 @@
 		"10A": {
 			"basis": "suffix letter A is mixed: leather 126 cars (51A, 52A), cloth 163 (08A)",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 10A are listed RED/D-GRY",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 91 of the 306 seat parts for 10A are listed RED/D-GRY",
 			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
@@ -599,6 +626,9 @@
 		},
 		"11S": {
 			"basis": "no decided code ends in S",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 80 of the 88 seat parts for 11S are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -611,6 +641,9 @@
 		},
 		"11X": {
 			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 88 of the 88 seat parts for 11X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -623,6 +656,9 @@
 		},
 		"12S": {
 			"basis": "no decided code ends in S",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 80 of the 88 seat parts for 12S are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -635,6 +671,9 @@
 		},
 		"12X": {
 			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 88 of the 88 seat parts for 12X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -659,13 +698,16 @@
 			"models": [
 				"3000GT"
 			],
-			"sampled_cars": 2,
-			"sampled_hex": "#D9CFC7"
+			"sample_set_aside": {
+				"cars": 2,
+				"hex": "#D9CFC7",
+				"reason": "sampled from 2 car(s); misses the document colour 'Tan' by Delta E 33"
+			}
 		},
 		"13H": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 37 GTOs with this code",
 			"colour": "Charcoal",
-			"colour_basis": "ASA Japan GTO catalogue A018K450A: the trim parts specific to 13H are listed D-GRAY",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 13H are listed D-GRAY",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -679,6 +721,9 @@
 		},
 		"13J": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 146 US 3000GTs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 172 of the 172 seat parts for 13J are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -688,13 +733,16 @@
 			"models": [
 				"3000GT"
 			],
-			"sampled_cars": 1,
-			"sampled_hex": "#54565C"
+			"sample_set_aside": {
+				"cars": 1,
+				"hex": "#54565C",
+				"reason": "sampled from 1 car(s); misses the catalogue colour 'Black' by Delta E 25"
+			}
 		},
 		"13T": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 2,920 US 3000GTs with this code",
 			"colour": "Tan",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 13T are listed L-BEIGE",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 76 of the 240 seat parts for 13T are listed L-BEIGE",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -711,7 +759,7 @@
 		"13U": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 65 US 3000GTs with this code",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 13U are listed M-RED",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 11 of the 43 seat parts for 13U are listed M-RED/D-GRY",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -726,7 +774,7 @@
 		"13W": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 3,017 US 3000GTs with this code",
 			"colour": "Charcoal",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 13W are listed D-GRAY",
+			"colour_basis": "ASA parts catalogues (A018K450A; BUM8K009A+B528K409A): 496 of the 496 seat parts for 13W are listed D-GRAY",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -745,6 +793,9 @@
 		},
 		"13X": {
 			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 129 of the 129 seat parts for 13X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -757,6 +808,9 @@
 		},
 		"14E": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 393 US 3000GTs with this code",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 78 of the 86 seat parts for 14E are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -770,7 +824,7 @@
 		"14H": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 50 GTOs with this code",
 			"colour": "Charcoal",
-			"colour_basis": "ASA Japan GTO catalogue A018K450A: the trim parts specific to 14H are listed D-GRAY",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 14H are listed D-GRAY",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -784,6 +838,9 @@
 		},
 		"14J": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 101 US 3000GTs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 86 of the 86 seat parts for 14J are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -816,7 +873,7 @@
 		"14U": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 119 US 3000GTs with this code",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 14U are listed M-RED",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 22 of the 86 seat parts for 14U are listed M-RED/D-GRY",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -850,6 +907,9 @@
 		},
 		"14X": {
 			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 86 of the 86 seat parts for 14X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -874,8 +934,11 @@
 			"models": [
 				"Stealth"
 			],
-			"sampled_cars": 1,
-			"sampled_hex": "#595754"
+			"sample_set_aside": {
+				"cars": 1,
+				"hex": "#595754",
+				"reason": "sampled from 1 car(s); misses the document colour 'Beige' by Delta E 41"
+			}
 		},
 		"15D": {
 			"basis": "suffix letter D: 276 of 276 decided cars ending D are cloth (08D)",
@@ -1159,8 +1222,11 @@
 			"models": [
 				"Stealth"
 			],
-			"sampled_cars": 2,
-			"sampled_hex": "#D0CCC3"
+			"sample_set_aside": {
+				"cars": 2,
+				"hex": "#D0CCC3",
+				"reason": "sampled from 2 car(s); misses the named colour 'Tan' by Delta E 32"
+			}
 		},
 		"18U": {
 			"basis": "description \"Red Leather, Power Seats\"",
@@ -1232,7 +1298,7 @@
 		"19T": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 2 US 3000GTs with this code",
 			"colour": "Tan",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 19T are listed L-BEIGE",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 24 of the 84 seat parts for 19T are listed L-BEIGE",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -1247,7 +1313,7 @@
 		"19U": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 1 US 3000GTs with this code",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 19U are listed M-RED",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 13 of the 44 seat parts for 19U are listed M-RED/D-GRY",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -1262,7 +1328,7 @@
 		"19W": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 10 US 3000GTs with this code",
 			"colour": "Charcoal",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 19W are listed D-GRAY",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 84 of the 84 seat parts for 19W are listed D-GRAY",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -1294,8 +1360,8 @@
 		"20H": {
 			"basis": "suffix letter H: 19,151 of 19,152 decided cars ending H are cloth (03H, 04H, 08H, 13H, 14H, 21H, 22H, 31H, 32H, 51H, 52H); against: 02H",
 			"colour": "Charcoal",
-			"colour_basis": "US trim letter H: every named, catalogued or listed US H interior is charcoal",
-			"colour_confidence": "letter",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 20H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -1309,7 +1375,7 @@
 		"20T": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 1 US 3000GTs with this code",
 			"colour": "Tan",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 20T are listed L-BEIGE",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 24 of the 84 seat parts for 20T are listed L-BEIGE",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -1324,7 +1390,7 @@
 		"20W": {
 			"basis": "suffix letter W: 8,680 of 8,809 decided cars ending W are leather (18W); against: 33W, 34W",
 			"colour": "Charcoal",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 20W are listed D-GRAY",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 84 of the 84 seat parts for 20W are listed D-GRAY",
 			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
@@ -1377,6 +1443,9 @@
 		},
 		"21E": {
 			"basis": "no decided code ends in E",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 32 of the 43 seat parts for 21E are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -1386,14 +1455,17 @@
 			"models": [
 				"3000GT"
 			],
-			"sampled_cars": 1,
-			"sampled_hex": "#525860"
+			"sample_set_aside": {
+				"cars": 1,
+				"hex": "#525860",
+				"reason": "sampled from 1 car(s); misses the catalogue colour 'Tan' by Delta E 41"
+			}
 		},
 		"21H": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 4 GTOs with this code",
 			"colour": "Charcoal",
-			"colour_basis": "US trim letter H: every named, catalogued or listed US H interior is charcoal",
-			"colour_confidence": "letter",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 43 of the 43 seat parts for 21H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -1407,6 +1479,9 @@
 		},
 		"22A": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 1,222 US 3000GTs with this code",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (A018K450A; BUM8K009A+B528K409A): 87 of the 87 seat parts for 22A are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -1455,8 +1530,8 @@
 		"22H": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 2 GTOs with this code",
 			"colour": "Charcoal",
-			"colour_basis": "US trim letter H: every named, catalogued or listed US H interior is charcoal",
-			"colour_confidence": "letter",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 43 of the 43 seat parts for 22H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -1498,7 +1573,7 @@
 		"23U": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 298 US 3000GTs with this code",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 23U are listed M-RED",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 88 of the 252 seat parts for 23U are listed M-RED",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -1644,8 +1719,8 @@
 		"29H": {
 			"basis": "suffix letter H: 19,151 of 19,152 decided cars ending H are cloth (03H, 04H, 08H, 13H, 14H, 21H, 22H, 31H, 32H, 51H, 52H); against: 02H",
 			"colour": "Charcoal",
-			"colour_basis": "US trim letter H: every named, catalogued or listed US H interior is charcoal",
-			"colour_confidence": "letter",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 43 of the 43 seat parts for 29H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -1659,7 +1734,7 @@
 		"29U": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 1 US 3000GTs with this code",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 29U are listed M-RED",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 28 of the 88 seat parts for 29U are listed M-RED",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -1674,7 +1749,7 @@
 		"30U": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 1 US 3000GTs with this code",
 			"colour": "Red",
-			"colour_basis": "ASA USA 3000GT catalogues (BUM8K009A, B528K409A): the trim parts specific to 30U are listed M-RED",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 28 of the 88 seat parts for 30U are listed M-RED",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -1688,6 +1763,9 @@
 		},
 		"31H": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 972 GTOs with this code",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (A018K450A): 59 of the 59 seat parts for 31H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -1700,6 +1778,9 @@
 		},
 		"32H": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 545 GTOs with this code",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 32H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -1713,7 +1794,7 @@
 		"33W": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 43 GTOs with this code",
 			"colour": "Charcoal",
-			"colour_basis": "ASA Japan GTO catalogue A018K450A: the trim parts specific to 33W are listed D-GRAY",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 33W are listed D-GRAY",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -1728,7 +1809,7 @@
 		"34W": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 86 GTOs with this code",
 			"colour": "Charcoal",
-			"colour_basis": "ASA Japan GTO catalogue A018K450A: the trim parts specific to 34W are listed D-GRAY",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 34W are listed D-GRAY",
 			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
@@ -1811,8 +1892,8 @@
 		"37H": {
 			"basis": "suffix letter H: 19,151 of 19,152 decided cars ending H are cloth (03H, 04H, 08H, 13H, 14H, 21H, 22H, 31H, 32H, 51H, 52H); against: 02H",
 			"colour": "Charcoal",
-			"colour_basis": "US trim letter H: every named, catalogued or listed US H interior is charcoal",
-			"colour_confidence": "letter",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 35 of the 35 seat parts for 37H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -1826,8 +1907,8 @@
 		"38H": {
 			"basis": "suffix letter H: 19,151 of 19,152 decided cars ending H are cloth (03H, 04H, 08H, 13H, 14H, 21H, 22H, 31H, 32H, 51H, 52H); against: 02H",
 			"colour": "Charcoal",
-			"colour_basis": "US trim letter H: every named, catalogued or listed US H interior is charcoal",
-			"colour_confidence": "letter",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 35 of the 35 seat parts for 38H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -1891,6 +1972,9 @@
 		},
 		"42A": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 1,039 US 3000GTs with this code",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 86 of the 86 seat parts for 42A are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -1918,6 +2002,9 @@
 		},
 		"47E": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 1,083 US 3000GTs with this code",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 155 of the 171 seat parts for 47E are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -1931,6 +2018,9 @@
 		},
 		"47J": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 350 US 3000GTs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 171 of the 171 seat parts for 47J are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -1944,6 +2034,9 @@
 		},
 		"47S": {
 			"basis": "no decided code ends in S",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 47S are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -1956,6 +2049,9 @@
 		},
 		"47X": {
 			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 47X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -1969,8 +2065,8 @@
 		"50H": {
 			"basis": "suffix letter H: 19,151 of 19,152 decided cars ending H are cloth (03H, 04H, 08H, 13H, 14H, 21H, 22H, 31H, 32H, 51H, 52H); against: 02H",
 			"colour": "Charcoal",
-			"colour_basis": "US trim letter H: every named, catalogued or listed US H interior is charcoal",
-			"colour_confidence": "letter",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 88 of the 88 seat parts for 50H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -1985,6 +2081,9 @@
 		},
 		"51A": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 72 GTOs with this code",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 51A are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -1997,6 +2096,9 @@
 		},
 		"51H": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 681 GTOs with this code",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (A018K450A): 88 of the 88 seat parts for 51H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -2006,11 +2108,17 @@
 			"models": [
 				"GTO"
 			],
-			"sampled_cars": 1,
-			"sampled_hex": "#959897"
+			"sample_set_aside": {
+				"cars": 1,
+				"hex": "#959897",
+				"reason": "sampled from 1 car(s); misses the catalogue colour 'Charcoal' by Delta E 38"
+			}
 		},
 		"52A": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 54 GTOs with this code",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 52A are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -2023,6 +2131,9 @@
 		},
 		"52H": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 226 GTOs with this code",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (A018K450A): 88 of the 88 seat parts for 52H are listed D-GRAY",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -2086,6 +2197,9 @@
 		},
 		"57E": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 1,064 US 3000GTs with this code",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 155 of the 171 seat parts for 57E are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -2099,6 +2213,9 @@
 		},
 		"57J": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 367 US 3000GTs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 171 of the 171 seat parts for 57J are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -2112,6 +2229,9 @@
 		},
 		"57S": {
 			"basis": "no decided code ends in S",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 57S are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -2124,6 +2244,9 @@
 		},
 		"57X": {
 			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 57X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -2133,8 +2256,11 @@
 			"models": [
 				"3000GT"
 			],
-			"sampled_cars": 1,
-			"sampled_hex": "#878388"
+			"sample_set_aside": {
+				"cars": 1,
+				"hex": "#878388",
+				"reason": "sampled from 1 car(s); misses the catalogue colour 'Black' by Delta E 44"
+			}
 		},
 		"58A": {
 			"basis": "suffix letter A is mixed: leather 126 cars (51A, 52A), cloth 163 (08A)",
@@ -2196,6 +2322,9 @@
 		},
 		"63J": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 73 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 88 of the 88 seat parts for 63J are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -2208,6 +2337,9 @@
 		},
 		"63X": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 591 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 94 of the 94 seat parts for 63X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -2217,11 +2349,17 @@
 			"models": [
 				"GTO"
 			],
-			"sampled_cars": 1,
-			"sampled_hex": "#AEADA8"
+			"sample_set_aside": {
+				"cars": 1,
+				"hex": "#AEADA8",
+				"reason": "sampled from 1 car(s); misses the catalogue colour 'Black' by Delta E 59"
+			}
 		},
 		"64J": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 40 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 64J are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -2234,6 +2372,9 @@
 		},
 		"64X": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 250 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 64X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -2277,11 +2418,17 @@
 			"models": [
 				"3000GT"
 			],
-			"sampled_cars": 1,
-			"sampled_hex": "#BDB5AA"
+			"sample_set_aside": {
+				"cars": 1,
+				"hex": "#BDB5AA",
+				"reason": "sampled from 1 car(s); misses the listings colour 'Tan' by Delta E 26"
+			}
 		},
 		"67J": {
 			"basis": "suffix letter J is mixed: leather 113 cars (63J, 64J), cloth 703 (06J, 07J)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 258 of the 258 seat parts for 67J are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -2331,6 +2478,9 @@
 		},
 		"77P": {
 			"basis": "suffix letter P: 329 of 329 decided cars ending P are leather (01P, 02P, 06P, 07P, 90P, 91P)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 151 of the 151 seat parts for 77P are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "leather",
@@ -2344,6 +2494,9 @@
 		},
 		"80X": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 277 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 94 of the 94 seat parts for 80X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -2353,11 +2506,17 @@
 			"models": [
 				"GTO"
 			],
-			"sampled_cars": 2,
-			"sampled_hex": "#646368"
+			"sample_set_aside": {
+				"cars": 2,
+				"hex": "#646368",
+				"reason": "sampled from 2 car(s); misses the catalogue colour 'Black' by Delta E 31"
+			}
 		},
 		"82X": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 146 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 82X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -2370,6 +2529,9 @@
 		},
 		"85S": {
 			"basis": "no decided code ends in S",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 80 of the 88 seat parts for 85S are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -2379,11 +2541,17 @@
 			"models": [
 				"3000GT"
 			],
-			"sampled_cars": 1,
-			"sampled_hex": "#6B6A6E"
+			"sample_set_aside": {
+				"cars": 1,
+				"hex": "#6B6A6E",
+				"reason": "sampled from 1 car(s); misses the catalogue colour 'Tan' by Delta E 34"
+			}
 		},
 		"85X": {
 			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 88 of the 88 seat parts for 85X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -2396,6 +2564,9 @@
 		},
 		"86S": {
 			"basis": "no decided code ends in S",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 86S are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -2408,6 +2579,9 @@
 		},
 		"86X": {
 			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 86X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -2420,6 +2594,9 @@
 		},
 		"90P": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 38 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 88 of the 88 seat parts for 90P are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -2434,6 +2611,9 @@
 		},
 		"90X": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 284 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 94 of the 94 seat parts for 90X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -2443,11 +2623,17 @@
 			"models": [
 				"GTO"
 			],
-			"sampled_cars": 2,
-			"sampled_hex": "#60636B"
+			"sample_set_aside": {
+				"cars": 2,
+				"hex": "#60636B",
+				"reason": "sampled from 2 car(s); misses the catalogue colour 'Black' by Delta E 30"
+			}
 		},
 		"91P": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 21 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 91P are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -2460,6 +2646,9 @@
 		},
 		"91X": {
 			"basis": "ASA option K03 (leather seat & room trim) on none of the 126 GTOs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 91X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "cloth",
@@ -2484,8 +2673,11 @@
 			"models": [
 				"3000GT"
 			],
-			"sampled_cars": 1,
-			"sampled_hex": "#9B9487"
+			"sample_set_aside": {
+				"cars": 1,
+				"hex": "#9B9487",
+				"reason": "sampled from 1 car(s); misses the document colour 'Tan' by Delta E 21"
+			}
 		},
 		"92F": {
 			"basis": "2 of 2 Bring a Trailer / Cars & Bids listings for cars with this code say leather (e.g. tan leather upholstery)",
@@ -2504,6 +2696,9 @@
 		},
 		"92J": {
 			"basis": "suffix letter J is mixed: leather 113 cars (63J, 64J), cloth 703 (06J, 07J)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 43 of the 43 seat parts for 92J are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -2516,6 +2711,9 @@
 		},
 		"92P": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 156 US 3000GTs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 92P are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -2528,6 +2726,9 @@
 		},
 		"92S": {
 			"basis": "no decided code ends in S",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 92S are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -2540,6 +2741,9 @@
 		},
 		"92X": {
 			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 92X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -2552,6 +2756,9 @@
 		},
 		"93E": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 359 US 3000GTs with this code",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 93E are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -2564,6 +2771,9 @@
 		},
 		"93P": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 190 US 3000GTs with this code",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 93P are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "decided",
 			"description": "",
 			"material": "leather",
@@ -2576,6 +2786,9 @@
 		},
 		"93S": {
 			"basis": "no decided code ends in S",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 93S are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -2588,6 +2801,9 @@
 		},
 		"93X": {
 			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 93X are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "cloth",
@@ -2600,6 +2816,9 @@
 		},
 		"94F": {
 			"basis": "no decided code ends in F",
+			"colour": "Tan",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 39 of the 43 seat parts for 94F are listed BEIGE",
+			"colour_confidence": "catalogue",
 			"confidence": "",
 			"description": "",
 			"material": "unknown",
@@ -2612,6 +2831,9 @@
 		},
 		"94P": {
 			"basis": "suffix letter P: 329 of 329 decided cars ending P are leather (01P, 02P, 06P, 07P, 90P, 91P)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (BUM8K009A+B528K409A): 43 of the 43 seat parts for 94P are listed BLACK",
+			"colour_confidence": "catalogue",
 			"confidence": "inferred",
 			"description": "",
 			"material": "leather",

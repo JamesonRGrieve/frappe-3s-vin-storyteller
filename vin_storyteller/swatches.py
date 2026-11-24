@@ -26,7 +26,9 @@ Rules (operator, 2026-10-27):
   to the code), or from the US trim letter; drawn as a representative shade for the word, never a factory value.
 - Interior samples (`interior_sampled.tsv`): the colour measured from listing photos of cars whose VIN gives the
   code, with the number of cars; where one exists it is drawn instead of the word's shade (operator 2026-10-27:
-  sampled everywhere a sample exists).
+  sampled everywhere a sample exists). Except (operator 2026-11-23: evidence over a thin sample) where the sample
+  comes from fewer than 3 cars and a document, recorded name, the catalogue or agreeing sellers give a colour whose
+  shade it misses by more than Delta E 20: the sample is set aside (`sample_set_aside`) and the word's shade is drawn.
 - Interior material: an explicit description wins; then, for GTOs, Mitsubishi's leather option K03 on the
   car; then, as evidence rather than a rule, the code's suffix letter when the decided codes sharing it
   agree. Each decision records how it was made.
@@ -307,6 +309,65 @@ def interior_samples(rows: Iterable[Mapping[str, str]]) -> dict[str, dict]:
 	return samples
 
 
+THIN_SAMPLE_CARS = (
+	3  # a sample from fewer cars is unreliable (3S Hub SOP, Paint and Interior Colours from Listing Photos)
+)
+SAMPLE_MISS_DELTA_E = 20
+EVIDENCED_COLOURS = frozenset({"document", "named", "catalogue", "listings"})  # not the trim-letter inference
+
+
+def word_tone(word: str) -> str:
+	"""The representative shade the page draws for a colour word: the first tone whose word it contains (as
+	swatch-core.js interiorTone does)."""
+	text = (word or "").lower()
+	for tone, value in INTERIOR_TONES:
+		if re.search(rf"\b{tone}\b", text):
+			return value
+	return ""
+
+
+def delta_e(first: str, second: str) -> float:
+	"""CIE76 colour difference between two #RRGGBB values (D65)."""
+
+	def lab(value: str) -> tuple[float, float, float]:
+		def linear(c: float) -> float:
+			return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+		r, g, b = (linear(int(value[i : i + 2], 16) / 255) for i in (1, 3, 5))
+		x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+		y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+		z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+
+		def f(t: float) -> float:
+			return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+
+		fx, fy, fz = f(x), f(y), f(z)
+		return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
+
+	(l1, a1, b1), (l2, a2, b2) = lab(first), lab(second)
+	return ((l1 - l2) ** 2 + (a1 - a2) ** 2 + (b1 - b2) ** 2) ** 0.5
+
+
+def weigh_sample(colour: Mapping[str, str], sample: Mapping) -> dict:
+	"""The sample as shipped: set aside when it is thin and misses an evidenced colour's shade (operator 2026-11-23)."""
+	if not sample:
+		return {}
+	tone = word_tone(colour.get("colour", ""))
+	thin = sample["sampled_cars"] < THIN_SAMPLE_CARS
+	if thin and tone and colour.get("colour_confidence") in EVIDENCED_COLOURS:
+		miss = delta_e(sample["sampled_hex"], tone)
+		if miss > SAMPLE_MISS_DELTA_E:
+			return {
+				"sample_set_aside": {
+					"hex": sample["sampled_hex"],
+					"cars": sample["sampled_cars"],
+					"reason": f"sampled from {sample['sampled_cars']} car(s); misses the {colour['colour_confidence']} "
+					f"colour {colour['colour']!r} by Delta E {miss:.0f}",
+				}
+			}
+	return dict(sample)
+
+
 def interior_table(
 	rows: Iterable[Mapping[str, str]],
 	colour_rows: Iterable[Mapping[str, str]] = (),
@@ -338,7 +399,7 @@ def interior_table(
 			"description": known(row.get("description")),
 			**decision,
 			**colours.get(code, {}),
-			**samples.get(code, {}),
+			**weigh_sample(colours.get(code, {}), samples.get(code, {})),
 			**_usage(row),
 		}
 	return table

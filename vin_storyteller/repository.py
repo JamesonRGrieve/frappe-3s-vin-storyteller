@@ -229,18 +229,18 @@ class ProductionRecords:
 		return Coded(grade, row[0] if row else MISSING)
 
 	def equipment_items(self, car: Car) -> tuple[Coded, ...]:
-		"""What the car's option code fits, from the catalogue entry for its model, grade and model year."""
-		row = self._one(
+		"""What the car's option code fits, from the catalogue entry whose production window holds the car's build
+		date, else the entry for its model year. The window decides, not the year: a GTO's model year is the US one
+		its build date falls in (migration 0011), while ASA Japan's entries are keyed by its own catalogue year,
+		which changes over in October, so a GTO built 1992-06 is a 1993 that the catalogue lists under 1992."""
+		built = _full_date(car.built)
+		row = built and self._one(
 			"SELECT Items FROM OptionContent WHERE ModelCode = %s AND OptionCode = %s AND Classification = %s "
-			"AND ModelYear = %s AND StartDate <= %s AND EndDate >= %s ORDER BY Source DESC LIMIT 1",
-			(
-				car.model_code,
-				car.equipment,
-				car.classification.strip(),
-				car.model_year,
-				*(_full_date(car.built),) * 2,
-			),
-		) or self._one(
+			"AND StartDate <> '' AND StartDate <= %s AND EndDate >= %s "
+			"ORDER BY ModelYear = %s DESC, Source DESC, StartDate DESC LIMIT 1",
+			(car.model_code, car.equipment, car.classification.strip(), built, built, car.model_year),
+		)
+		row = row or self._one(
 			"SELECT Items FROM OptionContent WHERE ModelCode = %s AND OptionCode = %s AND Classification = %s "
 			"AND ModelYear = %s ORDER BY Source DESC LIMIT 1",
 			(car.model_code, car.equipment, car.classification.strip(), car.model_year),

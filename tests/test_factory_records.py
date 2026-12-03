@@ -137,6 +137,20 @@ def test_classification_and_equipment_items_come_from_the_catalogue(connection, 
 	)
 
 
+def test_a_gtos_option_contents_follow_the_catalogue_window_not_its_us_model_year(connection, records):
+	"""Z16A-0014174 (built 1992-06, a 1993 by US years) is a 1992 in ASA Japan, whose year changes over in October:
+	PartsSouq decodes its 301 as the 1992 contents (radio + cassette/CD), not 1993's CD auto changer (card 388)."""
+	labels(connection)
+	connection.execute(
+		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, "
+		"Items) VALUES ('ASA Japan 2008', 'Z16A', '302', 'MNGF', '93', '1992101', '1993093', 'J50')"
+	)
+	add_gto(connection, chassis="Z16A-0014174", serial="0014174", built="92061", year="93")
+	add_gto(connection, chassis="Z16A-0016286", serial="0016286", built="92121", year="93")
+	assert [i.code for i in records.story("Z16A-0014174").equipment_items] == ["K03", "J50", "ZZ1"]
+	assert [i.code for i in records.story("Z16A-0016286").equipment_items] == ["J50"]
+
+
 def test_a_destination_variant_falls_back_to_its_grade(connection, records):
 	"""CAPS splits a grade by destination (MJGFL2M federal, MJGFL7M California): the first four characters name it."""
 	labels(connection)

@@ -212,6 +212,21 @@
 			"sampled_cars": 5,
 			"sampled_hex": "#626262"
 		},
+		"04T": {
+			"basis": "suffix letter T: 3,225 of 3,225 decided cars ending T are leather (18T)",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 138 of the 138 seat parts for 04T are listed D-GRAY",
+			"colour_confidence": "catalogue",
+			"confidence": "inferred",
+			"description": "",
+			"material": "leather",
+			"model_years": [
+				"93"
+			],
+			"models": [
+				"3000GT"
+			]
+		},
 		"04U": {
 			"basis": "suffix letter U: 1,197 of 1,197 decided cars ending U are leather (18U)",
 			"colour": "Red",
@@ -806,6 +821,22 @@
 				"3000GT"
 			]
 		},
+		"14D": {
+			"basis": "suffix letter D: 276 of 276 decided cars ending D are cloth (08D)",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 142 of the 142 seat parts for 14D are listed D-GRAY",
+			"colour_confidence": "catalogue",
+			"confidence": "inferred",
+			"description": "",
+			"material": "cloth",
+			"model_years": [
+				"93",
+				"94"
+			],
+			"models": [
+				"3000GT"
+			]
+		},
 		"14E": {
 			"basis": "ASA USA leather-seat option item (K03 / K67) on all 393 US 3000GTs with this code",
 			"colour": "Tan",
@@ -1367,6 +1398,21 @@
 			"material": "cloth",
 			"model_years": [
 				"94"
+			],
+			"models": [
+				"3000GT"
+			]
+		},
+		"20J": {
+			"basis": "suffix letter J is mixed: leather 113 cars (63J, 64J), cloth 703 (06J, 07J)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 67 of the 67 seat parts for 20J are listed BLACK",
+			"colour_confidence": "catalogue",
+			"confidence": "",
+			"description": "",
+			"material": "unknown",
+			"model_years": [
+				"96"
 			],
 			"models": [
 				"3000GT"
@@ -1936,6 +1982,21 @@
 			"sampled_cars": 1,
 			"sampled_hex": "#5E606B"
 		},
+		"40A": {
+			"basis": "suffix letter A is mixed: leather 126 cars (51A, 52A), cloth 163 (08A)",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 60 of the 60 seat parts for 40A are listed D-GRAY",
+			"colour_confidence": "catalogue",
+			"confidence": "",
+			"description": "",
+			"material": "unknown",
+			"model_years": [
+				"94"
+			],
+			"models": [
+				"3000GT"
+			]
+		},
 		"41A": {
 			"basis": "factory document: Mitsubishi window sticker: \"TRIM: GRAY LEATHER\" (1995 3000GT VR-4) (VIN JA3AN74K6SY003725)",
 			"colour": "Gray",
@@ -2057,6 +2118,21 @@
 			"material": "cloth",
 			"model_years": [
 				"97"
+			],
+			"models": [
+				"3000GT"
+			]
+		},
+		"50A": {
+			"basis": "suffix letter A is mixed: leather 126 cars (51A, 52A), cloth 163 (08A)",
+			"colour": "Charcoal",
+			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 83 of the 83 seat parts for 50A are listed D-GRAY",
+			"colour_confidence": "catalogue",
+			"confidence": "",
+			"description": "",
+			"material": "unknown",
+			"model_years": [
+				"95"
 			],
 			"models": [
 				"3000GT"
@@ -2592,6 +2668,37 @@
 				"3000GT"
 			]
 		},
+		"87J": {
+			"basis": "suffix letter J is mixed: leather 113 cars (63J, 64J), cloth 703 (06J, 07J)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 185 of the 185 seat parts for 87J are listed BLACK",
+			"colour_confidence": "catalogue",
+			"confidence": "",
+			"description": "",
+			"material": "unknown",
+			"model_years": [
+				"97",
+				"98"
+			],
+			"models": [
+				"3000GT"
+			]
+		},
+		"88X": {
+			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 67 of the 67 seat parts for 88X are listed BLACK",
+			"colour_confidence": "catalogue",
+			"confidence": "inferred",
+			"description": "",
+			"material": "cloth",
+			"model_years": [
+				"98"
+			],
+			"models": [
+				"3000GT"
+			]
+		},
 		"90P": {
 			"basis": "ASA option K03 (leather seat & room trim) on all 38 GTOs with this code",
 			"colour": "Black",
@@ -2877,6 +2984,36 @@
 			],
 			"sampled_cars": 5,
 			"sampled_hex": "#3C3E41"
+		},
+		"98P": {
+			"basis": "suffix letter P: 329 of 329 decided cars ending P are leather (01P, 02P, 06P, 07P, 90P, 91P)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 60 of the 60 seat parts for 98P are listed BLACK",
+			"colour_confidence": "catalogue",
+			"confidence": "inferred",
+			"description": "",
+			"material": "leather",
+			"model_years": [
+				"99"
+			],
+			"models": [
+				"3000GT"
+			]
+		},
+		"98X": {
+			"basis": "suffix letter X: 1,868 of 1,868 decided cars ending X are cloth (01X, 02X, 63X, 64X, 80X, 82X, 90X, 91X)",
+			"colour": "Black",
+			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 67 of the 67 seat parts for 98X are listed BLACK",
+			"colour_confidence": "catalogue",
+			"confidence": "inferred",
+			"description": "",
+			"material": "cloth",
+			"model_years": [
+				"99"
+			],
+			"models": [
+				"3000GT"
+			]
 		}
 	},
 	"interior_tones": [

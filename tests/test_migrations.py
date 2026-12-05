@@ -29,6 +29,7 @@ SHIPPED = [
 	"0009_factory_features",
 	"0010_paint_aliases",
 	"0011_new_records",
+	"0012_catalogue_records",
 ]
 
 
@@ -66,8 +67,12 @@ def test_fresh_dump_migrates_and_records(caps_connection):
 def test_existing_rows_are_named_for_the_1999_caps_build(caps_connection):
 	"""The original export is NA9199, from CAPS PASEN/SHARYO dated 1999-09-16 (0002 then 0005)."""
 	migrate(caps_connection, "sqlite")
+	# Every row that was there before; 0012 adds the European cars under their own catalogue provenance.
 	values = {row[0] for row in caps_connection.execute("SELECT Provenance FROM Production")}
-	assert values == {"CAPS 1999"}
+	assert values == {"CAPS 1999", "PartsSouq EU"}
+	assert caps_connection.execute(
+		"SELECT COUNT(*) FROM Production WHERE Provenance = 'PartsSouq EU' AND VIN NOT LIKE 'JM%'"
+	).fetchone()[0] == 0
 
 
 def test_new_rows_can_carry_other_provenance(caps_connection):

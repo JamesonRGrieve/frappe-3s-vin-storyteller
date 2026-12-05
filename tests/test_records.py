@@ -62,7 +62,9 @@ def test_refuses_what_it_cannot_ground(connection, vin, provenance, reason):
 	with pytest.raises(RecordRefused, match=reason):
 		add_record(connection, vin, provenance, "qmark")
 	assert (
-		connection.execute("SELECT COUNT(*) FROM Production WHERE Provenance <> 'CAPS 1999'").fetchone()[0]
+		connection.execute(
+			"SELECT COUNT(*) FROM Production WHERE Provenance NOT IN ('CAPS 1999', 'PartsSouq EU')"
+		).fetchone()[0]
 		== 0
 	)
 

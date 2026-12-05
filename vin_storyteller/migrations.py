@@ -39,7 +39,12 @@ def available(directory: Path = MIGRATIONS_DIR) -> list[Path]:
 
 
 def statements(sql: str, dialect: str) -> list[str]:
-	"""The file's statements, dialect tokens filled, comments and blank statements dropped."""
+	"""The file's statements, dialect tokens filled, comments and blank statements dropped.
+
+	Statements are split on every ';' and the file goes through str.format, so data in a migration must hold no
+	';' or braces (0012 joins its option items with '|'). Tests run on SQLite, which ignores column widths: prove a
+	data migration on strict MariaDB, as production runs it (0012 nearly shipped 4-character paint codes into the
+	CHAR(3) Exterior column)."""
 	body = "\n".join(
 		line for line in sql.format(**DIALECT_TOKENS[dialect]).splitlines() if not line.startswith("--")
 	)

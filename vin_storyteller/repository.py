@@ -31,6 +31,7 @@ from vin_storyteller.story import (
 	ASA_GENERAL,
 	CODE_KINDS,
 	FACTORY_PROVENANCES,
+	GROUP_MARKER,
 	MARKET_MODELS,
 	MISSING,
 	PLACEHOLDER_CODES,
@@ -256,6 +257,36 @@ class ProductionRecords:
 			items.append(Coded(code, label[0] if label else MISSING))
 		return tuple(items)
 
+	def own_options(self, vin: str) -> tuple[str, str, tuple[str, ...]] | None:
+		"""The car's own option list as an online parts catalogue's vehicle page gave it (migration 0012):
+		(source, option code, items in the page's order), or None."""
+		row = self._one(
+			"SELECT Source, OptionCode, Features FROM VehicleOption WHERE VIN = %s ORDER BY Source DESC LIMIT 1",
+			(vin,),
+		)
+		if not row:
+			return None
+		return row[0], row[1], tuple(f.strip() for f in row[2].split("|") if f.strip())
+
+	def option_contents(self, car: Car, vin: str) -> tuple[tuple[Coded, ...], str]:
+		"""What the car's option code fits, and where that came from ('' for Mitsubishi's catalogue entry).
+
+		The catalogue entry for its grade and build date decides. The car's own list from its vehicle page (for the
+		same option code) stands in where the catalogue has no entry, and wins where it plainly disagrees: the
+		catalogue's contents are per grade, the page's per car (card 388's option review, 2026-12-03). A list that
+		names group markers ("KXX + QXX") never wins, since its markers stand for items the catalogue spells out."""
+		catalogue = self.equipment_items(car)
+		own = self.own_options(vin)
+		if not own or own[1] != car.equipment.strip():
+			return catalogue, ""
+		source, _code, listed = own
+		plain = tuple(f for f in listed if not GROUP_MARKER.match(f))
+		if not plain:
+			return catalogue, ""
+		if catalogue and (len(plain) < len(listed) or set(plain) == {i.description for i in catalogue}):
+			return catalogue, ""
+		return tuple(Coded("", f) for f in plain), source
+
 	def features(self, car: Car, items: tuple[Coded, ...]) -> tuple[str, ...]:
 		"""Factory-fitted equipment the parts catalogues give the car's grade at its build date (and, for a feature
 		tied to an option item, only when its option code includes that item)."""
@@ -331,10 +362,12 @@ class ProductionRecords:
 				manufacturer=manufacturer or MISSING,
 				model=model_name or MISSING,
 				trim=trim or "",
-				exterior=Coded(car.exterior, MISSING),
-				interior=Coded(car.interior, MISSING),
-				equipment=Coded(car.equipment, MISSING),
-				built="",
+				exterior=self._coded_exterior(car, manufacturer, paint) if car.exterior else Coded("", MISSING),
+				interior=self._coded_interior(car) if car.interior else Coded("", MISSING),
+				equipment=Coded(car.equipment, self._description("Equipment", "EquipmentCode", car.equipment))
+				if car.equipment
+				else Coded("", MISSING),
+				built=describe_production_date(car.built) if car.built.strip() else "",
 				built_in_period=0,
 				built_in_month=0,
 				year_started=describe_production_date(year_start[0]) if year_start and year_start[0] else "",
@@ -349,7 +382,10 @@ class ProductionRecords:
 				classification=self.classification(car),
 				model_code=car.model_code,
 				line_code=car.model,
+				built_code=car.built.strip(),
 				series=chassis,
+				equipment_items=(own := self.option_contents(car, vin))[0],
+				equipment_source=own[1],
 			)
 
 		return Story(
@@ -360,10 +396,8 @@ class ProductionRecords:
 			manufacturer=manufacturer or MISSING,
 			model=model_name or MISSING,
 			trim=trim or "",
-			exterior=_unrecorded(car.exterior)
-			or Coded(car.exterior, exterior_description(manufacturer, *paint) if paint else MISSING),
-			interior=_unrecorded(car.interior)
-			or Coded(car.interior, self._description("Interior", "InteriorCode", car.interior)),
+			exterior=self._coded_exterior(car, manufacturer, paint),
+			interior=self._coded_interior(car),
 			equipment=Coded(car.equipment, self._description("Equipment", "EquipmentCode", car.equipment)),
 			built=describe_production_date(car.built),
 			built_in_period=self._count("DateOfManufacture = %s", (car.built,), chassis),
@@ -396,9 +430,20 @@ class ProductionRecords:
 			line_code=car.model,
 			built_code=car.built,
 			series=chassis,
-			equipment_items=(items := self.equipment_items(car)),
-			features=self.features(car, items),
+			equipment_items=(contents := self.option_contents(car, vin))[0],
+			equipment_source=contents[1],
+			features=self.features(car, contents[0]),
 			breakdowns=self.breakdowns(car),
+		)
+
+	def _coded_exterior(self, car: Car, manufacturer: str, paint: tuple | None) -> Coded:
+		return _unrecorded(car.exterior) or Coded(
+			car.exterior, exterior_description(manufacturer, *paint) if paint else MISSING
+		)
+
+	def _coded_interior(self, car: Car) -> Coded:
+		return _unrecorded(car.interior) or Coded(
+			car.interior, self._description("Interior", "InteriorCode", car.interior)
 		)
 
 	def gap(self, vin: str) -> Gap | None:

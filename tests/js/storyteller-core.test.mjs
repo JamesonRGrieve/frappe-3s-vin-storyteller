@@ -132,6 +132,17 @@ test("a partial story (not in the factory export) says so and shows unknown code
 	assert.equal(core.builtText({ partial: false, built: "the 1st production period of May, 1996" }), "Built in the 1st production period of May, 1996.");
 });
 
+test("a catalogue record shows its codes and month but says it isn't counted", () => {
+	const story = { partial: true, provenance: "PartsSouq EU", built: "June 1992", exterior: { code: "RA1" } };
+	assert.match(core.builtText(story), /^Built in June 1992\. Not in Mitsubishi's factory export/);
+	assert.match(core.builtText(story), /European parts catalogue, read per VIN on PartsSouq/);
+	assert.match(core.builtText(story), /isn't counted in the production totals/);
+	assert.match(core.builtText({ ...story, built: "" }), /^Not in Mitsubishi's factory export: .* isn't counted/);
+	assert.equal(core.codedText({ code: "", description: "SUNROOF" }), "SUNROOF");
+	assert.equal(core.equipmentSourceText(""), "");
+	assert.match(core.equipmentSourceText("PartsSouq 2026-11"), /this car's own page .*PartsSouq, November 2026/);
+});
+
 test("provenanceText names both factory exports", () => {
 	assert.match(core.provenanceText("CAPS 1999"), /CAPS export/);
 	assert.match(core.provenanceText("CAPS 2004"), /2004 CAPS build/);

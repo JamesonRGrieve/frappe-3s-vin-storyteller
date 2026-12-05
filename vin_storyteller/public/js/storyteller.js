@@ -278,7 +278,11 @@
 		);
 		const items = [...core.equipmentItemsText(story.equipment_items || []), ...core.featuresText(story.features)];
 		const fitted = result.querySelector(".vst-equipment");
-		fitted.querySelector(".vst-equipment-list").replaceChildren(...items.map((text) => element("li", "", text)));
+		const source = core.equipmentSourceText(story.equipment_source);
+		fitted.querySelector(".vst-equipment-list").replaceChildren(
+			...items.map((text) => element("li", "", text)),
+			...(source && items.length ? [element("li", "vst-equipment-source", source)] : []),
+		);
 		fitted.hidden = items.length === 0;
 
 		const breakdowns = story.breakdowns || [];

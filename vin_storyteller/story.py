@@ -48,11 +48,15 @@ def full_year(two_digit_year: str) -> str:
 
 
 def describe_production_date(code: str) -> str:
-	"""A 'YYMMP' production date (year, month, period 1-3) as 'the 2nd production period of March, 1992'."""
+	"""A 'YYMMP' production date (year, month, period 1-3) as 'the 2nd production period of March, 1992'; a
+	catalogue record's 'YYMM' (the month alone) as 'June 1992'."""
+	code = code.strip()
 	year, month, period = code[0:2], code[2:4], code[4:5]
 	month_name = (
 		calendar.month_name[int(month)] if month.isdigit() and 1 <= int(month) <= 12 else "an unknown month"
 	)
+	if len(code) == 4:
+		return f"{month_name} {full_year(year)}"
 	return f"the {PERIOD_NAMES.get(period, 'Unknown')} production period of {month_name}, {full_year(year)}"
 
 
@@ -66,6 +70,13 @@ ASA_JAPAN = "ASA Japan 2008"  # every Japanese-market GTO, from Mitsubishi's ASA
 ASA_GENERAL = "ASA General 2008"  # export-market 3000GTs (UK and others), from Mitsubishi's ASA General EPC
 ASA_USA = "ASA USA 2007"  # US 3000GTs only ASA USA (2007-12-28) holds: one car, JA3AN74K2SY018786 (operator 2026-10-27)
 FACTORY_PROVENANCES = (CAPS, CAPS_2004, ASA_JAPAN, ASA_GENERAL, ASA_USA)
+# Cars on record from an online Mitsubishi parts catalogue's vehicle page (migration 0012): their codes, build month
+# and option list are the catalogue's, but they are no factory production record, so they never count.
+PARTSOUQ_EU = "PartsSouq EU"  # the European 3000GTs no factory record we hold has, read per VIN on PartsSouq
+CATALOGUE_PROVENANCES = (PARTSOUQ_EU,)
+# PartsSouq names some option combinations by group markers ("KXX + QXX"): they stand for items of the code, not
+# items themselves (card 388 option review).
+GROUP_MARKER = re.compile(r"^[A-Z]XX( \+ [A-Z]XX)*$")
 
 # ISO 3779 check digit (the VIN's 9th character): every one of the 151,454 CAPS 1999 VINs has a correct one, so a VIN
 # whose check digit fails was almost certainly mistyped.
@@ -414,6 +425,9 @@ class Story:
 		str, ...
 	] = ()  # factory-fitted equipment the parts catalogue gives its grade and build date
 	breakdowns: tuple[Breakdown, ...] = ()  # across every model: same colour, same period, ...
+	# Where equipment_items came from: '' for Mitsubishi's catalogue entry for the code, else the source of the
+	# car's own option list (e.g. 'PartsSouq 2026-11'), whose items carry no item codes.
+	equipment_source: str = ""
 
 	@property
 	def vehicle_name(self) -> str:

@@ -20,6 +20,11 @@
 		"CAPS 1999": "Mitsubishi's factory production record (the 1999 CAPS export)",
 		"CAPS 2004": "Mitsubishi's factory production record (the 2004 CAPS build, which holds cars the 1999 export lost)",
 		"ASA Japan 2008": "Mitsubishi's factory record of every Japanese-market GTO (the 2008 ASA Japan parts catalogue)",
+		"PartsSouq EU": "Mitsubishi's European parts catalogue, read per VIN on PartsSouq in November 2026",
+	};
+	// Where a car's own option list was read (VehicleOption.Source), when it stands in for the catalogue's contents.
+	const OPTION_SOURCES = {
+		"PartsSouq 2026-11": "this car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)",
 	};
 	// Model.Model as a count: "1 GTO", "2 Stealths".
 	const MODEL_PLURALS = { "3000GT": "3000GTs", Stealth: "Stealths", GTO: "GTOs" };
@@ -53,15 +58,24 @@
 	const positionText = (p) => `#${formatNumber(p.position)} of ${formatNumber(p.total)}`;
 	const UNDECODED = "MISSING"; // the record's placeholder for a code nobody has deciphered yet
 	const codedText = (c) => {
-		if (!c.code) return "Not known"; // a car on record from another source than the factory export
+		// No code: a car on record from another source than the factory export, or an item of a car's own option
+		// list, which the catalogue page names without item codes.
+		if (!c.code) return c.description && c.description !== UNDECODED ? c.description : "Not known";
 		return c.description === UNDECODED ? `Not yet decoded · ${c.code}` : `${c.description} · ${c.code}`;
 	};
 	// The "Built in …" line, or for a car that isn't in the factory export, where its record came from.
-	const builtText = (story) =>
-		story.partial
-			? `Not in Mitsubishi's factory export: this car is on record from ${story.provenance}, so its build date, ` +
-				"colours and equipment aren't known yet."
-			: `Built in ${story.built}.`;
+	// A car from a parts catalogue's vehicle page has its codes (and usually its build month), but still no place
+	// in the factory counts.
+	const builtText = (story) => {
+		if (!story.partial) return `Built in ${story.built}.`;
+		const source = PROVENANCE_NAMES[story.provenance] || story.provenance;
+		if (story.built || story.exterior?.code) {
+			return `${story.built ? `Built in ${story.built}. ` : ""}Not in Mitsubishi's factory export: this car is on ` +
+				`record from ${source}, so it isn't counted in the production totals.`;
+		}
+		return `Not in Mitsubishi's factory export: this car is on record from ${source}, so its build date, ` +
+			"colours and equipment aren't known yet.";
+	};
 	const provenanceText = (p) => `Production record source: ${PROVENANCE_NAMES[p] || p}.`;
 	// A model count's noun alone: "3000GT", "Stealths".
 	const modelNoun = (c) => (c.count === 1 ? c.model : MODEL_PLURALS[c.model] || `${c.model}s`);
@@ -83,6 +97,9 @@
 	const keyLabel = (key) => (key.length === 17 ? "VIN" : /^Z1[56]A-/.test(key) ? "Chassis number" : "Frame number");
 	// What the equipment code fits, item by item, for the spec table.
 	const equipmentItemsText = (items) => items.map(codedText);
+	// Where the option contents came from, when it isn't Mitsubishi's per-grade catalogue entry ('' when it is).
+	const equipmentSourceText = (source) =>
+		source ? `Option contents from ${OPTION_SOURCES[source] || source}.` : "";
 	// Factory-fitted equipment the parts catalogue gives the car's grade and build date (e.g. headlamp washers).
 	const featuresText = (features) => (features || []).map((f) => `${f} · fitted at the factory (parts catalogue)`);
 
@@ -322,6 +339,9 @@
 		rows.push(["Exterior colour", codedText(story.exterior)], ["Interior", codedText(story.interior)], ["Option code", codedText(story.equipment)]);
 		const items = equipmentItemsText(story.equipment_items || []);
 		if (items.length) rows.push(["Option contents", items.join("; ")]);
+		if (items.length && story.equipment_source) {
+			rows.push(["Option contents from", OPTION_SOURCES[story.equipment_source] || story.equipment_source]);
+		}
 		if (story.built) rows.push(["Built", story.built]);
 		if (!story.partial) {
 			rows.push(
@@ -477,6 +497,7 @@
 		listText,
 		breakdownParts,
 		equipmentItemsText,
+		equipmentSourceText,
 		featuresText,
 		badgeParts,
 		historyParts,

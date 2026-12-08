@@ -122,3 +122,52 @@ test("modelNoun names a model count without its number", () => {
 	assert.equal(core.modelNoun({ model: "Stealth", count: 2 }), "Stealths");
 	assert.equal(core.modelNoun({ model: "3000GT", count: 5 }), "3000GTs");
 });
+
+// Card 388: an option code's cars on record from a parts catalogue, counted apart from the factory records.
+test("an index row counts catalogue cars apart from the factory total", () => {
+	const row = (total, by_model, catalogue_cars) =>
+		plain(core.indexEntryParts({ code: "T60", model_code: "Z16A", description: "MISSING", total, by_model, catalogue_cars }));
+	assert.deepEqual(row(0, [], 293), { code: "T60 · Z16A", description: "Not yet decoded", total: "0", models: "293 on record from the parts catalogue" });
+	assert.equal(row(5, [{ model: "3000GT", count: 5 }], 61).models, "5 3000GTs; 61 more on record from the parts catalogue");
+	assert.equal(row(5, [{ model: "3000GT", count: 5 }], 0).models, "5 3000GTs");
+});
+
+test("catalogueParts decodes by the 3-cars rule and says where the cars came from", () => {
+	const catalogue = {
+		source: "PartsSouq 2026-11", cars: 658, listed: 658, first_built: "June 1992", last_built: "March 1998",
+		by_line: [{ manufacturer: "Mitsubishi", model: "3000GT", trim: "Twin Turbo (LHD)", model_code: "Z16A", count: 658, name: "Mitsubishi 3000GT Twin Turbo (LHD)" }],
+		items: [
+			{ description: "GERMANY SPEC", cars: 658, decoded: true },
+			{ description: "SEAT HEATER", cars: 65, decoded: false },
+		],
+	};
+	const parts = plain(core.catalogueParts(catalogue));
+	assert.equal(parts.total, "658");
+	assert.match(parts.label, /^cars with this code on record from Mitsubishi's online parts catalogue, counted apart/);
+	assert.equal(parts.span, "The first was built in June 1992, and the last in March 1998.");
+	assert.deepEqual(parts.lines, [["Mitsubishi 3000GT Twin Turbo (LHD) (Z16A)", "658"]]);
+	assert.deepEqual(parts.items, ["GERMANY SPEC"]);
+	assert.deepEqual(parts.some, ["SEAT HEATER · 65 of 658 cars"]);
+	assert.match(parts.rule, /658 cars' own option lists: each item at least 3 of them, and at least half, list/);
+	assert.match(parts.source, /PartsSouq, November 2026\)\. These cars are not in Mitsubishi's factory production records\.$/);
+
+	const few = plain(core.catalogueParts({ ...catalogue, cars: 1, listed: 1, items: [], first_built: "July 1992", last_built: "July 1992" }));
+	assert.equal(few.span, "It was built in July 1992.");
+	assert.match(few.rule, /^Too few of these cars have their own option list/);
+	assert.match(plain(core.catalogueParts({ ...catalogue, items: [catalogue.items[1]] })).rule, /agree on no item/);
+});
+
+test("a catalogue car's equipment is headed and coded as the catalogue's", () => {
+	const story = { partial: true, equipment_source: "PartsSouq 2026-11", equipment: { code: "T60", description: "MISSING" }, equipment_items: [{ code: "", description: "SUNROOF" }] };
+	assert.equal(core.equipmentHeading(story), "Equipment in the parts catalogue");
+	assert.equal(core.equipmentHeading({ ...story, partial: false }), "Equipment from the factory");
+	assert.equal(core.equipmentCodeText(story), "T60 · contents listed below");
+	assert.equal(core.equipmentCodeText({ ...story, equipment_items: [] }), "Not yet decoded · T60");
+	assert.equal(core.equipmentCodeText({ ...story, equipment: { code: "302", description: "Leather" } }), "Leather · 302");
+});
+
+test("a code decoded only from the parts catalogue says so", () => {
+	const page = { kind: "option", code: "T60", description: "MISSING", catalogue: { items: [{ description: "SUNROOF", cars: 3, decoded: true }] } };
+	assert.equal(core.codeNamesText(page), "Decoded from the parts catalogue, below.");
+	assert.match(core.codeNamesText({ ...page, catalogue: null }), /^Not yet decoded\./);
+});

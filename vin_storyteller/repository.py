@@ -29,6 +29,7 @@ from vin_storyteller.search import (
 from vin_storyteller.stats import Catalogue, StatsRow, destination_code, destination_digits, region_of
 from vin_storyteller.story import (
 	ASA_GENERAL,
+	CATALOGUE_PROVENANCES,
 	CODE_KINDS,
 	FACTORY_PROVENANCES,
 	GROUP_MARKER,
@@ -37,6 +38,7 @@ from vin_storyteller.story import (
 	PLACEHOLDER_CODES,
 	YEAR_CODES,
 	Breakdown,
+	CatalogueOption,
 	Coded,
 	CodeIndexEntry,
 	CodePage,
@@ -50,11 +52,13 @@ from vin_storyteller.story import (
 	Position,
 	Story,
 	build_span,
+	catalogue_items,
 	describe_production_date,
 	exterior_description,
 	full_year,
 	market_of,
 	model_name,
+	month_span,
 	paint_names,
 	safe_url,
 	tally,
@@ -67,6 +71,7 @@ SECOND_SERIES = (
 
 PARAMSTYLES = {"format": "%s", "qmark": "?"}  # PyMySQL uses %s, sqlite3 uses ?
 FACTORY = "Provenance IN (" + ", ".join(["%s"] * len(FACTORY_PROVENANCES)) + ")"
+CATALOGUE = "Provenance IN (" + ", ".join(["%s"] * len(CATALOGUE_PROVENANCES)) + ")"
 # Positions and totals stay within a car's own market and numbering (17-character VINs or JDM chassis numbers),
 # so the original storyteller's counts are unchanged; the cross-model breakdowns span both.
 _NON_US = "(" + ", ".join(f"'{m}'" for models in MARKET_MODELS.values() for m in models) + ")"
@@ -517,20 +522,25 @@ class ProductionRecords:
 			return f"p.Exterior IN ({', '.join(['%s'] * len(family))})", family
 		return f"{CODE_COLUMNS[kind]} = %s", (code,)
 
-	def code_page(self, kind: str, code: str, model_code: str = "") -> CodePage | None:
-		"""A code's production stats, or None when no factory-record car carries it."""
-		where, params = self._code_scope(kind, code, model_code)
-		scoped = (*params, *FACTORY_PROVENANCES)
-		counts = tally(
+	def _line_tally(self, where: str, scoped: tuple):
+		return tally(
 			LineRow(year, manufacturer, model, trim, line_code, int(n))
 			for year, manufacturer, model, trim, line_code, n in self._rows(
 				"SELECT p.ModelYear, m.Manufacturer, m.Model, m.Trim, p.ModelCode, COUNT(*) FROM Production p "
-				f"LEFT JOIN Model m ON m.ModelCode = p.Model WHERE ({where}) AND p.{FACTORY} "
+				f"LEFT JOIN Model m ON m.ModelCode = p.Model WHERE {where} "
 				"GROUP BY p.ModelYear, p.Model, p.ModelCode, m.Manufacturer, m.Model, m.Trim",
 				scoped,
 			)
 		)
-		if not counts.total:
+
+	def code_page(self, kind: str, code: str, model_code: str = "") -> CodePage | None:
+		"""A code's production stats, or None when no car carries it: no factory-record car, nor (for an option
+		code) a car on record from a parts catalogue, whose cars are counted apart (card 388)."""
+		where, params = self._code_scope(kind, code, model_code)
+		scoped = (*params, *FACTORY_PROVENANCES)
+		counts = self._line_tally(f"({where}) AND p.{FACTORY}", scoped)
+		catalogue = self._catalogue_option(code, model_code) if kind == "option" else None
+		if not counts.total and not catalogue:
 			return None
 		span = build_span(
 			row[0]
@@ -562,6 +572,38 @@ class ProductionRecords:
 			pairings=self._pairings(kind, where, scoped),
 			fits=self._fits(code, model_code, where, scoped) if kind == "option" else (),
 			same_paint=same_paint,
+			catalogue=catalogue,
+		)
+
+	def _catalogue_option(self, code: str, model_code: str) -> CatalogueOption | None:
+		"""An option code's cars on record from a parts catalogue, and what their own lists say it fits."""
+		where = f"p.ModelCode = %s AND p.Equipment = %s AND p.{CATALOGUE}"
+		scoped = (model_code, code, *CATALOGUE_PROVENANCES)
+		counts = self._line_tally(where, scoped)
+		if not counts.total:
+			return None
+		span = month_span(
+			row[0] for row in self._rows(f"SELECT DISTINCT p.DateOfManufacture FROM Production p WHERE {where}", scoped)
+		)
+		lists: dict[str, tuple[str, str]] = {}
+		for vin, source, features in self._rows(
+			"SELECT v.VIN, v.Source, v.Features FROM VehicleOption v JOIN Production p ON p.VIN = v.VIN "
+			f"WHERE {where} AND v.OptionCode = p.Equipment ORDER BY v.VIN, v.Source DESC",
+			scoped,
+		):
+			lists.setdefault(vin, (source, features))  # a car's newest list
+		sources = [source for source, _ in lists.values()]
+		return CatalogueOption(
+			source=max(set(sources), key=lambda s: (sources.count(s), s)) if sources else "",
+			cars=counts.total,
+			listed=len(lists),
+			by_year=counts.by_year,
+			by_line=counts.by_line,
+			first_built=describe_production_date(span[0]) if span else "",
+			last_built=describe_production_date(span[1]) if span else "",
+			items=catalogue_items(
+				(f.strip() for f in features.split("|")) for _, features in lists.values()
+			),
 		)
 
 	def _pairings(self, kind: str, where: str, scoped: tuple) -> tuple[Pairing, ...]:
@@ -646,7 +688,8 @@ class ProductionRecords:
 		return labels
 
 	def code_index(self, kind: str) -> tuple[CodeIndexEntry, ...]:
-		"""Every code of a kind carried by a factory-record car (options per chassis model code), in code order."""
+		"""Every code of a kind carried by a factory-record car (options per chassis model code, and every option
+		code a car on record from a parts catalogue carries, its cars counted apart), in code order."""
 		if kind not in CODE_KINDS:
 			raise ValueError(kind)
 		column = INDEX_COLUMNS[kind]
@@ -662,6 +705,15 @@ class ProductionRecords:
 			code = aliases.get(code.strip(), code.strip())  # a paint's "A" form counts under its paint code
 			per = models.setdefault((model_code, code), {})
 			per[model_name(model)] = per.get(model_name(model), 0) + int(n)
+		catalogue: dict[tuple[str, str], int] = {}
+		if kind == "option":  # counted apart, and listed even where no factory-record car has the code (card 388)
+			for model_code, code, n in self._rows(
+				f"SELECT p.ModelCode, p.Equipment, COUNT(*) FROM Production p WHERE p.{CATALOGUE} AND p.Equipment <> %s "
+				"GROUP BY p.ModelCode, p.Equipment",
+				(*CATALOGUE_PROVENANCES, PLACEHOLDER_CODES[kind]),
+			):
+				catalogue[(model_code, code.strip())] = int(n)
+				models.setdefault((model_code, code.strip()), {})
 		descriptions = self._descriptions(kind)
 		return tuple(
 			CodeIndexEntry(
@@ -672,6 +724,7 @@ class ProductionRecords:
 				by_model=tuple(
 					sorted((ModelCount(m, n) for m, n in per.items()), key=lambda c: (-c.count, c.model))
 				),
+				catalogue_cars=catalogue.get((model_code, code), 0),
 			)
 			for (model_code, code), per in sorted(models.items())
 			if code

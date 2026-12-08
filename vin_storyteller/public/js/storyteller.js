@@ -271,7 +271,7 @@
 			specRow("Interior colour", core.codedText(story.interior), codeLink(root, "interior", story.interior.code)),
 			specRow(
 				"Equipment",
-				core.codedText(story.equipment),
+				core.equipmentCodeText(story),
 				codeLink(root, "option", story.equipment.code, story.model_code),
 			),
 			specRow(core.keyLabel(story.vin), story.vin),
@@ -283,6 +283,7 @@
 			...items.map((text) => element("li", "", text)),
 			...(source && items.length ? [element("li", "vst-equipment-source", source)] : []),
 		);
+		fitted.querySelector("#vst-equipment-h").textContent = core.equipmentHeading(story);
 		fitted.hidden = items.length === 0;
 
 		const breakdowns = story.breakdowns || [];

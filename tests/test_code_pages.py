@@ -147,7 +147,7 @@ def test_the_paint_index_lists_every_code_with_its_models(connection, records):
 
 
 def test_the_option_index_is_per_model_code(records):
-	assert [(e.model_code, e.code, e.total) for e in records.code_index("option")] == [
+	assert [(e.model_code, e.code, e.total) for e in records.code_index("option") if e.total] == [
 		("Z16A", "XA1", 6),
 		("Z16D", "XA1", 2),
 		("Z16X", "QQQ", 1),

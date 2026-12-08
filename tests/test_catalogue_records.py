@@ -6,7 +6,15 @@ database (conftest.py)."""
 import pytest
 
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.story import MISSING, PARTSOUQ_EU, Coded, describe_production_date
+from vin_storyteller.story import (
+	MISSING,
+	PARTSOUQ_EU,
+	CatalogueItem,
+	Coded,
+	LineCount,
+	catalogue_items,
+	describe_production_date,
+)
 
 # In migration 0012: a UK car (RHD, T60, RA1 / 14D, June 1992) and one whose page gave no production month.
 UK = "JMAMNZ16APY000101"
@@ -114,3 +122,56 @@ def test_a_partial_record_from_a_listing_still_says_nothing_is_known(connection,
 	story = records.story("JMFJF5S24NJ000037")
 	assert story.exterior == story.interior == story.equipment == Coded("", MISSING)
 	assert story.built == "" and story.equipment_items == ()
+
+
+# The European option-code pages (operator 2026-12-07, card 388: "add the EU option-code pages", decoded by the
+# 3-cars-per-code rule, labelled as from the parts catalogue, their cars counted apart from the production totals).
+
+
+def test_an_item_decodes_a_code_when_three_cars_and_half_of_them_list_it():
+	lists = [["SUNROOF", "SEAT HEATER", "KXX + QXX"]] * 3 + [["SUNROOF", "TOW HOOK"]] * 3 + [["SUNROOF"]]
+	assert catalogue_items(lists) == (
+		CatalogueItem("SUNROOF", 7, True),
+		CatalogueItem("SEAT HEATER", 3, False),  # 3 of 7: on some cars, not the code's contents
+		CatalogueItem("TOW HOOK", 3, False),
+	)
+	assert catalogue_items([["SUNROOF"], ["SUNROOF"]]) == ()  # two cars decode nothing
+	assert catalogue_items([["SUNROOF", "SUNROOF"]] * 3) == (CatalogueItem("SUNROOF", 3, True),)
+
+
+def test_a_european_option_page_counts_its_catalogue_cars_apart(records):
+	page = records.code_page("option", "T60", "Z16A")
+	assert page.total == 0 and page.by_model == () and page.by_line == () and page.fits == ()
+	catalogue = page.catalogue
+	assert (catalogue.source, catalogue.cars, catalogue.listed) == (SOURCE, 293, 293)
+	assert catalogue.by_line == (LineCount("Mitsubishi", "3000GT", "Twin Turbo (RHD)", "Z16A", 293),)
+	assert [y.model_year for y in catalogue.by_year] == ["1993", "1994", "1995"]
+	assert sum(y.count for y in catalogue.by_year) == 293
+	assert (catalogue.first_built, catalogue.last_built) == ("June 1992", "December 1994")
+	assert CatalogueItem("ENGLAND SPEC", 293, True) in catalogue.items
+	assert all(item.decoded for item in catalogue.items) and len(catalogue.items) == 7
+	assert page.as_dict()["catalogue"]["by_line"][0]["name"] == "Mitsubishi 3000GT Twin Turbo (RHD)"
+
+
+def test_items_on_only_some_of_a_codes_cars_are_not_its_contents(records):
+	items = {item.description: item for item in records.code_page("option", "U02", "Z16A").catalogue.items}
+	assert items["GERMANY SPEC"] == CatalogueItem("GERMANY SPEC", 658, True)
+	assert items["SEAT HEATER"] == CatalogueItem("SEAT HEATER", 65, False)
+
+
+def test_a_code_on_too_few_catalogue_cars_has_a_page_but_decodes_nothing(records):
+	catalogue = records.code_page("option", "T61", "Z16A").catalogue
+	assert (catalogue.cars, catalogue.items) == (2, ())
+
+
+def test_a_factory_option_page_has_no_catalogue_section_without_catalogue_cars(records):
+	assert records.code_page("option", "XA1", "Z16A").catalogue is None
+	assert records.code_page("paint", "T87").catalogue is None
+
+
+def test_the_option_index_lists_european_codes_with_their_catalogue_cars_apart(records):
+	index = {(e.model_code, e.code): e for e in records.code_index("option")}
+	assert (index[("Z16A", "T60")].total, index[("Z16A", "T60")].catalogue_cars) == (0, 293)
+	assert (index[("Z16A", "XA1")].total, index[("Z16A", "XA1")].catalogue_cars) == (6, 0)
+	assert sum(e.catalogue_cars for e in index.values()) == 2549
+	assert sum(1 for e in index.values() if e.catalogue_cars) == 32

@@ -250,6 +250,7 @@
 		const also = page.same_paint && page.same_paint.length ? ` · Also recorded as ${page.same_paint.join(", ")}` : "";
 		if (page.names && page.names.length) return page.names.map((n) => `${n.manufacturer}: ${n.name}`).join(" · ") + also;
 		if (page.description && page.description !== UNDECODED) return page.description + also;
+		if (page.catalogue?.items?.some((item) => item.decoded)) return "Decoded from the parts catalogue, below." + also;
 		return "Not yet decoded. If you know what this code means, please email storyteller@3shub.com." + also;
 	}
 
@@ -281,15 +282,63 @@
 		};
 	}
 
-	// One row of a kind's index.
+	// One row of a kind's index. Cars on record from a parts catalogue are counted apart from the factory total.
 	function indexEntryParts(entry) {
+		const catalogue = entry.catalogue_cars
+			? `${formatNumber(entry.catalogue_cars)} ${entry.total ? "more " : ""}on record from the parts catalogue`
+			: "";
 		return {
 			code: entry.model_code ? `${entry.code} · ${entry.model_code}` : entry.code,
 			description: entry.description === UNDECODED ? "Not yet decoded" : entry.description,
 			total: formatNumber(entry.total),
-			models: listText(entry.by_model.map(modelCountText)),
+			models: [listText(entry.by_model.map(modelCountText)), catalogue].filter(Boolean).join("; "),
 		};
 	}
+
+	// An option code's cars on record from a parts catalogue (card 388), decoded from their own option lists by
+	// the 3-cars rule: an item counts when at least CATALOGUE_MIN_CARS of the cars, and at least half, list it.
+	const CATALOGUE_MIN_CARS = 3;
+	const CATALOGUE_SOURCES = {
+		"PartsSouq 2026-11": "each car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)",
+	};
+	function catalogueParts(catalogue) {
+		const listed = catalogue.listed;
+		const itemText = (item) =>
+			item.cars === listed ? item.description : `${item.description} · ${formatNumber(item.cars)} of ${formatNumber(listed)} cars`;
+		const decoded = catalogue.items.filter((item) => item.decoded);
+		let rule;
+		if (listed < CATALOGUE_MIN_CARS) {
+			rule = `Too few of these cars have their own option list to decode the code: it takes at least ${CATALOGUE_MIN_CARS}.`;
+		} else if (!decoded.length) {
+			rule = `The ${formatNumber(listed)} cars' own option lists agree on no item, so the code is not decoded yet.`;
+		} else {
+			rule = `What it fits, from the ${formatNumber(listed)} cars' own option lists: each item at least ${CATALOGUE_MIN_CARS} of them, and at least half, list.`;
+		}
+		return {
+			total: formatNumber(catalogue.cars),
+			label: `${catalogue.cars === 1 ? "car" : "cars"} with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records`,
+			span: spanText(catalogue).replace(/^Every one/, catalogue.cars === 1 ? "It" : "Every one"),
+			lines: catalogue.by_line.map((line) => [`${line.name} (${line.model_code})`, formatNumber(line.count)]),
+			rule,
+			items: decoded.map(itemText),
+			some: catalogue.items.filter((item) => !item.decoded).map(itemText),
+			source: catalogue.source
+				? `Source: ${CATALOGUE_SOURCES[catalogue.source] || catalogue.source}. These cars are not in Mitsubishi's factory production records.`
+				: "",
+		};
+	}
+
+	// The story's equipment heading: a car on record from a parts catalogue has no factory record to speak for it.
+	const equipmentHeading = (story) =>
+		story.partial && story.equipment_source ? "Equipment in the parts catalogue" : "Equipment from the factory";
+	// The option code in the spec table: an undecoded code whose contents are listed reads as the code alone.
+	const equipmentCodeText = (story) => {
+		const equipment = story.equipment;
+		if (equipment.code && equipment.description === UNDECODED && (story.equipment_items || []).length) {
+			return `${equipment.code} · contents listed below`;
+		}
+		return codedText(equipment);
+	};
 	// --- the printable build sheet (card 391) -------------------------------------------------------------------
 
 	// What a build sheet's reference is computed from: the car's key and every factory-record field it prints. The
@@ -336,7 +385,7 @@
 			["Model", [story.manufacturer, story.model, story.trim].filter((p) => p && p !== UNDECODED).join(" ")],
 		];
 		if (story.classification?.code) rows.push(["Grade", codedText(story.classification)]);
-		rows.push(["Exterior colour", codedText(story.exterior)], ["Interior", codedText(story.interior)], ["Option code", codedText(story.equipment)]);
+		rows.push(["Exterior colour", codedText(story.exterior)], ["Interior", codedText(story.interior)], ["Option code", equipmentCodeText(story)]);
 		const items = equipmentItemsText(story.equipment_items || []);
 		if (items.length) rows.push(["Option contents", items.join("; ")]);
 		if (items.length && story.equipment_source) {
@@ -478,6 +527,9 @@
 		pairingText,
 		fitParts,
 		indexEntryParts,
+		catalogueParts,
+		equipmentHeading,
+		equipmentCodeText,
 		normalizeVin,
 		normalizeName,
 		isValidVin,

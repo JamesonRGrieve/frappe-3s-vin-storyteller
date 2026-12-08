@@ -600,6 +600,58 @@ class OptionFit:
 	source: str
 
 
+# An item decodes an option code from the cars' own catalogue lists only when at least this many cars with the code
+# list it (operator 2026-12-07, card 388: "the 3-cars-per-code rule"), and it is part of the code's contents only when
+# at least half of them do; fewer cars than this decode nothing.
+CATALOGUE_MIN_CARS = 3
+MONTH_PATTERN = re.compile(r"^[0-9]{4}$")
+
+
+@dataclass(frozen=True)
+class CatalogueItem:
+	"""An item the cars' own catalogue lists give an option code, with how many of them list it."""
+
+	description: str
+	cars: int
+	decoded: bool  # listed by at least half the cars with a list: part of the code's contents
+
+
+@dataclass(frozen=True)
+class CatalogueOption:
+	"""An option code as an online parts catalogue's vehicle pages give it (card 388): cars on record from the
+	catalogue, never the factory records, so none of them counts in a code page's production totals."""
+
+	source: str  # the lists' source, e.g. 'PartsSouq 2026-11'
+	cars: int  # catalogue-record cars with the code
+	listed: int  # of them, cars whose own option list is for this code
+	by_year: tuple[YearCount, ...]
+	by_line: tuple[LineCount, ...]
+	first_built: str  # 'June 1992'; '' when no page gave a month
+	last_built: str
+	items: tuple[CatalogueItem, ...]  # listed by at least CATALOGUE_MIN_CARS cars, most-listed first
+
+
+def catalogue_items(lists) -> tuple[CatalogueItem, ...]:
+	"""An option code's items from its cars' own lists (each an iterable of item texts), by the 3-cars rule. Group
+	markers ("KXX + QXX") stand for items, not items themselves, so they never count."""
+	lists = [{item for item in found if item and not GROUP_MARKER.match(item)} for found in lists]
+	counts: dict[str, int] = {}
+	for found in lists:
+		for item in found:
+			counts[item] = counts.get(item, 0) + 1
+	return tuple(
+		CatalogueItem(item, n, 2 * n >= len(lists))
+		for item, n in sorted(counts.items(), key=lambda c: (-c[1], c[0]))
+		if n >= CATALOGUE_MIN_CARS
+	)
+
+
+def month_span(dates) -> tuple[str, str] | None:
+	"""The first and last of some 'YYMM' build months, in calendar order; None when none is a month."""
+	valid = sorted({d.strip() for d in dates if d and MONTH_PATTERN.match(d.strip())}, key=build_order)
+	return (valid[0], valid[-1]) if valid else None
+
+
 @dataclass(frozen=True)
 class MakerName:
 	manufacturer: str
@@ -634,12 +686,17 @@ class CodePage:
 	pairings: tuple[Pairing, ...] = ()  # paint: its interiors; interior: its paints
 	fits: tuple[OptionFit, ...] = ()  # option: what it fits, per grade and model year
 	same_paint: tuple[str, ...] = ()  # paint: its other codes (an "A" form like TA7 for T87), counted with it
+	# option: its cars on record from a parts catalogue, counted apart from the factory total (card 388)
+	catalogue: CatalogueOption | None = None
 
 	def as_dict(self) -> dict:
-		return {
+		data = {
 			**asdict(self),
 			"by_line": [{**asdict(line), "name": line.name} for line in self.by_line],
 		}
+		if self.catalogue:
+			data["catalogue"]["by_line"] = [{**asdict(line), "name": line.name} for line in self.catalogue.by_line]
+		return data
 
 
 @dataclass(frozen=True)
@@ -651,6 +708,7 @@ class CodeIndexEntry:
 	description: str
 	total: int
 	by_model: tuple[ModelCount, ...]
+	catalogue_cars: int = 0  # option: its cars on record from a parts catalogue, never in total (card 388)
 
 
 # The code pages' dynamic Web Page routes under a site's prefix (card 330), and the page each code has there.

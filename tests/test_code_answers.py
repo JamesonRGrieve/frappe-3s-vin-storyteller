@@ -113,6 +113,7 @@ def test_an_index(open_records):
 		"description": "Morocco Red",
 		"total": 3,
 		"by_model": ({"model": "Stealth", "count": 2}, {"model": "3000GT", "count": 1}),
+		"catalogue_cars": 0,
 	}
 	assert index_answer("wheels", never_opened, DB_ERRORS) == {"status": "invalid", "message": KINDS_INVALID}
 

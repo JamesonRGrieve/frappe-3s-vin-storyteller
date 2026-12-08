@@ -149,7 +149,30 @@
 		);
 		fits.hidden = page.fits.length === 0;
 
+		// A code only cars on record from a parts catalogue carry has no factory production to show (card 388).
+		const factory = page.total > 0;
+		for (const selector of [".vst-stats", ".vst-code-models", ".vst-code-years", ".vst-code-lines", ".vst-provenance"])
+			section.querySelector(selector).hidden = !factory;
+		if (!factory) section.querySelector(".vst-code-span").textContent = "No car in the factory records carries this code.";
+		renderCatalogue(section.querySelector(".vst-code-catalogue"), page.catalogue);
+
 		section.hidden = false;
+	}
+
+	// An option code's cars on record from a parts catalogue, counted apart from the factory records (card 388).
+	function renderCatalogue(block, catalogue) {
+		block.hidden = !catalogue;
+		if (!catalogue) return;
+		const parts = core.catalogueParts(catalogue);
+		block.querySelector(".vst-code-catalogue-total").textContent = parts.total;
+		block.querySelector(".vst-code-catalogue-label").textContent = parts.label;
+		block.querySelector(".vst-code-catalogue-span").textContent = parts.span;
+		block.querySelector(".vst-code-catalogue-lines tbody").replaceChildren(...parts.lines.map(row));
+		block.querySelector(".vst-code-catalogue-rule").textContent = parts.rule;
+		block.querySelector(".vst-code-catalogue-items").replaceChildren(...parts.items.map((text) => element("li", "", text)));
+		block.querySelector(".vst-code-catalogue-some").replaceChildren(...parts.some.map((text) => element("li", "", text)));
+		block.querySelector(".vst-code-catalogue-some-h").hidden = parts.some.length === 0;
+		block.querySelector(".vst-code-catalogue-source").textContent = parts.source;
 	}
 
 	// The colour chart (card 391): a swatch card per paint or interior, drawn as each scrolls into view.

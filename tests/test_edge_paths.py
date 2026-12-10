@@ -146,6 +146,7 @@ def test_a_filter_takes_at_most_twenty_values():
 
 def test_the_stealth_alone_has_no_australian_missing_ranges():
 	assert missing_markets(parse_query({"model": "Stealth"})) == ("us",)
+	assert missing_markets(parse_query({"model": "3000GT,Stealth"})) == ("au", "us")
 
 
 def test_an_export_vin_names_no_missing_range():

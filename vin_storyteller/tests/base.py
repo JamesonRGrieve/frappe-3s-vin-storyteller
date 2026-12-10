@@ -14,6 +14,8 @@ from unittest.mock import patch
 import frappe
 import pymysql
 from frappe.tests import IntegrationTestCase
+from werkzeug.test import EnvironBuilder
+from werkzeug.wrappers import Request
 
 from vin_storyteller.migrations import migrate
 from vin_storyteller.tests.production_record import add_history, load_caps
@@ -45,6 +47,22 @@ def record_config(port: int | None = None) -> dict:
 
 def admin_connection():
 	return pymysql.connect(charset="utf8mb4", **site_database())
+
+
+CLIENT = "203.0.113.7"  # the visitor, as Cloudflare's CF-Connecting-IP names them
+PROXY = "198.51.100.1"  # Frappe's request_ip: the reverse proxy, the same for every visitor
+_UNSET = object()
+
+
+def _restore(name: str, saved) -> None:
+	"""Put frappe.local's attribute back as the test found it."""
+	if saved is _UNSET:
+		try:
+			delattr(frappe.local, name)
+		except AttributeError:
+			pass
+	else:
+		setattr(frappe.local, name, saved)
 
 
 def _tables(connection) -> set[str]:
@@ -85,6 +103,15 @@ class ProductionRecordTestCase(IntegrationTestCase):
 		config.start()
 		self.addCleanup(config.stop)
 		self.clear_cache()
+		self.bind_request()
+
+	def bind_request(self):
+		"""A GET request from CLIENT through Cloudflare, as the endpoints are called on the live site (the limits
+		count per client); the test runner has no request of its own."""
+		environ = EnvironBuilder(path="/api/method/vin_storyteller.api", headers={"CF-Connecting-IP": CLIENT})
+		for name, value in (("request", Request(environ.get_environ())), ("request_ip", PROXY)):
+			self.addCleanup(_restore, name, getattr(frappe.local, name, _UNSET))
+			setattr(frappe.local, name, value)
 
 	@staticmethod
 	def clear_cache():

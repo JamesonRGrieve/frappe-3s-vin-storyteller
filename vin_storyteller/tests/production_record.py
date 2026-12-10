@@ -7,7 +7,7 @@ VehicleHistory rows, which exist only once migration 0002 has run.
 """
 
 from vin_storyteller.migrations import PARAMS, statements
-from vin_storyteller.story import MISSING
+from vin_storyteller.story import ASA_JAPAN, MISSING
 
 # `{autoincrement}` as in the migrations: MariaDB needs AUTO_INCREMENT, SQLite's INTEGER PRIMARY KEY already is.
 SCHEMA = """
@@ -108,3 +108,37 @@ def add_history(connection, dialect: str) -> None:
 		HISTORY,
 	)
 	connection.commit()
+
+
+# The pure suite's SQLite helpers for the factory-record tests (test_factory_records, test_code_pages).
+# A JDM GTO from the ASA Japan catalogue, sharing the 1992 fixture cars' colour (T87) and interior (12A).
+GTO = "Z16A-0014160"
+
+
+def add_gto(
+	connection, chassis=GTO, serial="0014160", built="92032", year="92", exterior="T87", option="302"
+):
+	connection.execute(
+		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
+		"DateOfManufacture, ModelYear, Provenance) VALUES (?, ?, 'G6', 'Z16A', 'MNGF', ?, ?, '12A', ?, ?, ?)",
+		(serial, chassis, option, exterior, built, year, ASA_JAPAN),
+	)
+
+
+def labels(connection):
+	connection.executemany(
+		"INSERT INTO ClassificationLabel (Source, ModelCode, Classification, Language, Description, Destination) "
+		"VALUES (?, ?, ?, 'en', ?, ?)",
+		[
+			("ASA Japan 2008", "Z16A", "MNGF", "GTO TWIN-TURBO,5FM/T", ""),
+			("CAPS 2004", "Z16A", "MJGFL7M", "ULTIMATE LINE,6FM/T", "CAL53H"),
+		],
+	)
+	connection.execute(
+		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, "
+		"Items) VALUES ('ASA Japan 2008', 'Z16A', '302', 'MNGF', '92', '1992011', '1992093', 'K03,J50,ZZ1')"
+	)
+	connection.executemany(
+		"INSERT INTO OptionItem (Source, ItemCode, Language, Description) VALUES ('ASA Japan 2008', ?, 'en', ?)",
+		[("K03", "LEATHER SEAT & ROOM TRIM"), ("J50", "CD AUTO CHANGER")],
+	)

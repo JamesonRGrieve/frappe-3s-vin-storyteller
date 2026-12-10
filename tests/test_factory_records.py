@@ -7,19 +7,7 @@ import pytest
 from vin_storyteller.records import RecordRefused, add_record
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import ASA_JAPAN, ASA_USA, MISSING, Coded, ModelCount, full_year
-
-# A JDM GTO from the ASA Japan catalogue, sharing the 1992 fixture cars' colour (T87) and interior (12A).
-GTO = "Z16A-0014160"
-
-
-def add_gto(
-	connection, chassis=GTO, serial="0014160", built="92032", year="92", exterior="T87", option="302"
-):
-	connection.execute(
-		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
-		"DateOfManufacture, ModelYear, Provenance) VALUES (?, ?, 'G6', 'Z16A', 'MNGF', ?, ?, '12A', ?, ?, ?)",
-		(serial, chassis, option, exterior, built, year, ASA_JAPAN),
-	)
+from vin_storyteller.tests.production_record import GTO, add_gto, labels
 
 
 @pytest.fixture
@@ -104,25 +92,6 @@ def test_as_dict_carries_breakdowns_with_descriptions(connection, records):
 	colour = next(b for b in data["breakdowns"] if b["scope"] == "colour")
 	assert colour["description"] == "in the same exterior colour, every year"
 	assert {"model": "GTO", "count": 1} in colour["by_model"]
-
-
-def labels(connection):
-	connection.executemany(
-		"INSERT INTO ClassificationLabel (Source, ModelCode, Classification, Language, Description, Destination) "
-		"VALUES (?, ?, ?, 'en', ?, ?)",
-		[
-			("ASA Japan 2008", "Z16A", "MNGF", "GTO TWIN-TURBO,5FM/T", ""),
-			("CAPS 2004", "Z16A", "MJGFL7M", "ULTIMATE LINE,6FM/T", "CAL53H"),
-		],
-	)
-	connection.execute(
-		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, "
-		"Items) VALUES ('ASA Japan 2008', 'Z16A', '302', 'MNGF', '92', '1992011', '1992093', 'K03,J50,ZZ1')"
-	)
-	connection.executemany(
-		"INSERT INTO OptionItem (Source, ItemCode, Language, Description) VALUES ('ASA Japan 2008', ?, 'en', ?)",
-		[("K03", "LEATHER SEAT & ROOM TRIM"), ("J50", "CD AUTO CHANGER")],
-	)
 
 
 def test_classification_and_equipment_items_come_from_the_catalogue(connection, records):

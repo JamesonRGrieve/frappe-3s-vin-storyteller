@@ -12,7 +12,7 @@ import pymysql
 from vin_storyteller import api, assets, hooks
 from vin_storyteller.answer import UNAVAILABLE
 from vin_storyteller.story import CHASSIS_NOT_ON_RECORD, EXPORT_NOT_ON_RECORD
-from vin_storyteller.tests.base import ProductionRecordTestCase, record_config
+from vin_storyteller.tests.base import CLIENT, ProductionRecordTestCase, record_config
 
 VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test
 UNAVAILABLE_TITLE = "VIN Storyteller: production record unavailable"
@@ -133,7 +133,7 @@ class TestCodePages(ProductionRecordTestCase):
 		self.assertIn("stats", body)
 
 	def test_a_client_gets_its_code_pages_per_hour(self):
-		key = frappe.cache.make_key("vin_storyteller:code_pages:unknown")
+		key = frappe.cache.make_key(f"vin_storyteller:code_pages:{CLIENT}")
 		frappe.cache.setex(key, api.WINDOW_S, api.CODE_PAGES_PER_WINDOW)
 		with self.assertRaises(frappe.RateLimitExceededError):
 			api.codes(kind="paint")

@@ -4,7 +4,6 @@ the real migrated SQLite database (conftest.py)."""
 
 import pytest
 
-from tests.test_factory_records import GTO, add_gto, labels
 from vin_storyteller.records import add_record
 from vin_storyteller.story import (
 	MISSING,
@@ -16,6 +15,7 @@ from vin_storyteller.story import (
 	Pairing,
 	YearCount,
 )
+from vin_storyteller.tests.production_record import GTO, add_gto, labels
 
 # conftest's cars: 3000GTs (M1, Z16A, XA1) 000001/2/4/5 in T87 and 000003 in R25 for 1992, 000008 in T87 for 1991;
 # Stealths (D1, Z16D) 000006/7 in R25; 000009 a car whose model and codes are unknown. All interior 12A but 000007.

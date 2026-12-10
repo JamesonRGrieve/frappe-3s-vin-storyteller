@@ -695,7 +695,9 @@ class CodePage:
 			"by_line": [{**asdict(line), "name": line.name} for line in self.by_line],
 		}
 		if self.catalogue:
-			data["catalogue"]["by_line"] = [{**asdict(line), "name": line.name} for line in self.catalogue.by_line]
+			data["catalogue"]["by_line"] = [
+				{**asdict(line), "name": line.name} for line in self.catalogue.by_line
+			]
 		return data
 
 

@@ -367,7 +367,9 @@ class ProductionRecords:
 				manufacturer=manufacturer or MISSING,
 				model=model_name or MISSING,
 				trim=trim or "",
-				exterior=self._coded_exterior(car, manufacturer, paint) if car.exterior else Coded("", MISSING),
+				exterior=self._coded_exterior(car, manufacturer, paint)
+				if car.exterior
+				else Coded("", MISSING),
 				interior=self._coded_interior(car) if car.interior else Coded("", MISSING),
 				equipment=Coded(car.equipment, self._description("Equipment", "EquipmentCode", car.equipment))
 				if car.equipment
@@ -583,7 +585,10 @@ class ProductionRecords:
 		if not counts.total:
 			return None
 		span = month_span(
-			row[0] for row in self._rows(f"SELECT DISTINCT p.DateOfManufacture FROM Production p WHERE {where}", scoped)
+			row[0]
+			for row in self._rows(
+				f"SELECT DISTINCT p.DateOfManufacture FROM Production p WHERE {where}", scoped
+			)
 		)
 		lists: dict[str, tuple[str, str]] = {}
 		for vin, source, features in self._rows(
@@ -601,9 +606,7 @@ class ProductionRecords:
 			by_line=counts.by_line,
 			first_built=describe_production_date(span[0]) if span else "",
 			last_built=describe_production_date(span[1]) if span else "",
-			items=catalogue_items(
-				(f.strip() for f in features.split("|")) for _, features in lists.values()
-			),
+			items=catalogue_items((f.strip() for f in features.split("|")) for _, features in lists.values()),
 		)
 
 	def _pairings(self, kind: str, where: str, scoped: tuple) -> tuple[Pairing, ...]:
@@ -706,7 +709,8 @@ class ProductionRecords:
 			per = models.setdefault((model_code, code), {})
 			per[model_name(model)] = per.get(model_name(model), 0) + int(n)
 		catalogue: dict[tuple[str, str], int] = {}
-		if kind == "option":  # counted apart, and listed even where no factory-record car has the code (card 388)
+		# Options are counted apart, and listed even where no factory-record car has the code (card 388).
+		if kind == "option":
 			for model_code, code, n in self._rows(
 				f"SELECT p.ModelCode, p.Equipment, COUNT(*) FROM Production p WHERE p.{CATALOGUE} AND p.Equipment <> %s "
 				"GROUP BY p.ModelCode, p.Equipment",

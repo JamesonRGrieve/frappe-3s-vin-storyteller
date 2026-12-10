@@ -1,0 +1,252 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""The public endpoints on a real site, reading a real MariaDB production record (base.py): every answer, the
+per-client limits, the cache, the story log, and the generic answer when the record can't be read."""
+
+import importlib
+import socket
+from unittest.mock import patch
+
+import frappe
+import pymysql
+
+from vin_storyteller import api, assets, hooks
+from vin_storyteller.answer import UNAVAILABLE
+from vin_storyteller.story import CHASSIS_NOT_ON_RECORD, EXPORT_NOT_ON_RECORD
+from vin_storyteller.tests.base import ProductionRecordTestCase, record_config
+
+VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test
+UNAVAILABLE_TITLE = "VIN Storyteller: production record unavailable"
+
+
+def closed_port() -> int:
+	"""A local port nothing listens on: bound, read, released."""
+	with socket.socket() as probe:
+		probe.bind(("127.0.0.1", 0))
+		return probe.getsockname()[1]
+
+
+class TestModules(ProductionRecordTestCase):
+	def test_the_modules_frappe_loads_before_coverage_starts(self):
+		# frappe imports hooks (and may import the endpoints and the jinja method) at start-up, before the test
+		# run's coverage starts: read them again here.
+		self.assertEqual(importlib.reload(hooks).app_name, "vin_storyteller")
+		self.assertEqual(hooks.public_site_sitemap_routes, ["vin_storyteller.api.sitemap_routes"])
+		self.assertEqual(hooks.jinja, {"methods": ["vin_storyteller.assets.vin_storyteller_asset_version"]})
+		self.assertTrue(importlib.reload(assets).vin_storyteller_asset_version())
+		self.assertEqual(importlib.reload(api).LOOKUPS_PER_WINDOW, 3)
+
+
+class TestTell(ProductionRecordTestCase):
+	def setUp(self):
+		super().setUp()
+		self.query("DELETE FROM StoriesTold")  # the log is committed by the app's own sessions
+
+	def test_a_vin_tells_its_story_and_is_logged_with_the_name_given(self):
+		body = api.tell(vin=f" {VIN.lower()} ", name="  Test   Owner ")
+		self.assertEqual(body["status"], "found")
+		self.assertEqual(body["story"]["vin"], VIN)
+		self.assertEqual(
+			self.query("SELECT VIN, Name FROM StoriesTold WHERE Name = %s", ("Test Owner",)),
+			[(VIN, "Test Owner")],
+		)
+
+	def test_a_chassis_number_and_a_frame_number_are_looked_up_as_themselves(self):
+		self.assertEqual(
+			api.tell(vin="z16a 0011452", name="Owner"),
+			{"status": "not_found", "message": CHASSIS_NOT_ON_RECORD},
+		)
+		self.assertEqual(
+			api.tell(vin="DMN-Z16APY00001", name="Owner"),
+			{"status": "not_found", "message": EXPORT_NOT_ON_RECORD.format(kind="frame number")},
+		)
+		self.assertEqual(
+			self.query("SELECT VIN FROM StoriesTold WHERE Name = %s ORDER BY ID", ("Owner",)),
+			[("Z16A-0011452",), ("DMNZ16APY00001",)],
+		)
+
+	def test_a_typo_never_reaches_the_record_or_uses_a_lookup(self):
+		for _ in range(api.LOOKUPS_PER_WINDOW + 1):
+			self.assertEqual(api.tell(vin="not a vin", name="")["status"], "invalid")
+		self.assertEqual(self.query("SELECT COUNT(*) FROM StoriesTold"), [(0,)])
+
+	def test_a_lookup_needs_a_name(self):
+		self.assertEqual(api.tell(vin=VIN, name="  "), {"status": "invalid", "message": api.NAME_REQUIRED})
+		self.assertEqual(self.query("SELECT COUNT(*) FROM StoriesTold"), [(0,)])
+
+	def test_a_client_gets_three_lookups_an_hour(self):
+		for _ in range(api.LOOKUPS_PER_WINDOW):
+			self.assertEqual(api.tell(vin=VIN, name="Owner")["status"], "found")
+		with self.assertRaises(frappe.RateLimitExceededError):
+			api.tell(vin=VIN, name="Owner")
+		self.assertEqual(self.query("SELECT COUNT(*) FROM StoriesTold WHERE Name = 'Owner'"), [(3,)])
+
+	def test_a_story_log_that_fails_never_costs_the_story(self):
+		failure = pymysql.err.OperationalError(2013, "Lost connection")
+		with (
+			patch.object(api.ProductionRecords, "record_story", side_effect=failure),
+			patch.object(frappe, "log_error") as log_error,
+		):
+			self.assertEqual(api.tell(vin=VIN, name="Owner")["status"], "found")
+		log_error.assert_called_once_with(title="VIN Storyteller: could not log a story told")
+
+	def test_an_unreadable_record_gets_the_generic_answer(self):
+		with (
+			patch.dict(frappe.conf, record_config(closed_port())),
+			patch.object(frappe, "log_error") as log_error,
+		):
+			self.assertEqual(api.tell(vin=VIN, name="Owner"), {"status": "error", "message": UNAVAILABLE})
+		self.assertEqual(
+			[call.kwargs["title"] for call in log_error.call_args_list],
+			["VIN Storyteller: could not log a story told", UNAVAILABLE_TITLE],
+		)
+
+
+class TestCodePages(ProductionRecordTestCase):
+	def test_a_code_page_is_answered_once_and_then_from_the_cache(self):
+		body = api.code(kind="paint", code="t87")
+		self.assertEqual(body["status"], "found")
+		self.assertEqual(body["page"]["code"], "T87")
+		with patch.dict(frappe.conf, record_config(closed_port())):
+			self.assertEqual(api.code(kind="paint", code="T87"), body)  # the record is never read again
+
+	def test_a_code_not_on_record_is_cached_and_an_invalid_one_never_is(self):
+		self.assertEqual(api.code(kind="paint", code="ZZZ")["status"], "not_found")
+		self.assertEqual(api.code(kind="bogus", code="T87")["status"], "invalid")
+		with patch.dict(frappe.conf, record_config(closed_port())):
+			self.assertEqual(api.code(kind="paint", code="ZZZ")["status"], "not_found")
+			self.assertEqual(api.code(kind="bogus", code="T87")["status"], "invalid")
+
+	def test_an_option_code_goes_with_its_model_code(self):
+		body = api.code(kind="option", code="XA1", model="z16a")
+		self.assertEqual(body["status"], "found")
+		self.assertEqual(body["page"]["model_code"], "Z16A")
+
+	def test_each_kind_has_an_index(self):
+		body = api.codes(kind="paint")
+		self.assertEqual(body["status"], "found")
+		self.assertLessEqual({"T87", "R25"}, {entry["code"] for entry in body["codes"]})
+		self.assertEqual(api.codes(kind="bogus")["status"], "invalid")
+
+	def test_the_stats_page_counts_the_factory_records(self):
+		body = api.stats()
+		self.assertEqual(body["status"], "found")
+		self.assertIn("stats", body)
+
+	def test_a_client_gets_its_code_pages_per_hour(self):
+		key = frappe.cache.make_key("vin_storyteller:code_pages:unknown")
+		frappe.cache.setex(key, api.WINDOW_S, api.CODE_PAGES_PER_WINDOW)
+		with self.assertRaises(frappe.RateLimitExceededError):
+			api.codes(kind="paint")
+
+	def test_an_unreadable_record_is_logged_and_never_cached(self):
+		with (
+			patch.dict(frappe.conf, record_config(closed_port())),
+			patch.object(frappe, "log_error") as log_error,
+		):
+			self.assertEqual(api.code(kind="paint", code="T87"), {"status": "error", "message": UNAVAILABLE})
+			self.assertEqual(api.codes(kind="paint")["status"], "error")
+			self.assertEqual(api.stats()["status"], "error")
+		self.assertEqual(log_error.call_count, 3)
+		self.assertEqual(api.code(kind="paint", code="T87")["status"], "found")
+
+
+class TestSearch(ProductionRecordTestCase):
+	def test_a_search_finds_cars_and_ignores_frappes_cmd(self):
+		body = api.search(cmd="vin_storyteller.api.search", q="JA3AM84J3NY")
+		self.assertEqual(body["status"], "found")
+		self.assertIn(VIN, {car["vin"] for car in body["cars"]})
+		with patch.dict(frappe.conf, record_config(closed_port())):
+			self.assertEqual(api.search(q="JA3AM84J3NY"), body)  # cached
+
+	def test_an_invalid_search_is_answered_and_never_cached(self):
+		self.assertEqual(api.search(page="x")["status"], "invalid")
+		self.assertEqual(frappe.cache.get_keys("vin_storyteller:page:"), [])
+
+	def test_an_export_downloads_every_matching_car_as_csv(self):
+		self.assertIsNone(api.search_export(cmd="vin_storyteller.api.search_export", q="JA3AM84J3NY"))
+		self.assertEqual(frappe.response["type"], "download")
+		self.assertEqual(frappe.response["filename"], "3shub-storyteller-search.csv")
+		self.assertEqual(frappe.response["content_type"], "text/csv; charset=utf-8")
+		self.assertIn(VIN.encode(), frappe.response["filecontent"])
+
+	def test_an_invalid_export_is_answered_as_a_search_would_be(self):
+		self.assertEqual(api.search_export(page="x")["status"], "invalid")
+
+	def test_an_unreadable_record_gets_the_generic_answer(self):
+		with (
+			patch.dict(frappe.conf, record_config(closed_port())),
+			patch.object(frappe, "log_error") as log_error,
+		):
+			self.assertEqual(api.search(q="JA3AM84J3NY")["status"], "error")
+			self.assertEqual(api.search_export(q="JA3AM84J3NY"), {"status": "error", "message": UNAVAILABLE})
+		self.assertEqual(log_error.call_count, 2)
+
+
+class TestShare(ProductionRecordTestCase):
+	def test_a_share_link_previews_the_story_and_leads_to_it(self):
+		response = api.share(vin=VIN)
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.mimetype, "text/html")
+		page = response.get_data(as_text=True)
+		self.assertIn(f"/storyteller?vin={VIN}", page)
+		self.assertIn(f"/api/method/vin_storyteller.api.share_image?vin={VIN}", page)
+
+	def test_a_share_card_is_a_png_rendered_once_per_key(self):
+		response = api.share_image(vin=VIN.lower())
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.mimetype, "image/png")
+		self.assertEqual(response.headers["Cache-Control"], f"public, max-age={api.SHARE_CACHE_S}")
+		png = response.get_data()
+		self.assertTrue(png.startswith(b"\x89PNG"))
+		with patch.dict(frappe.conf, record_config(closed_port())):
+			self.assertEqual(api.share_image(vin=VIN).get_data(), png)  # from the cache
+
+	def test_a_key_not_on_record_is_not_found(self):
+		for endpoint in (api.share, api.share_image):
+			self.assertEqual(endpoint(vin="JA3AM84J3NY999999").status_code, 404)
+			self.assertEqual(endpoint(vin="not a vin").status_code, 404)
+
+	def test_an_unreadable_record_answers_503(self):
+		with (
+			patch.dict(frappe.conf, record_config(closed_port())),
+			patch.object(frappe, "log_error") as log_error,
+		):
+			for endpoint in (api.share, api.share_image):
+				response = endpoint(vin=VIN)
+				self.assertEqual((response.status_code, response.get_data(as_text=True)), (503, UNAVAILABLE))
+		self.assertEqual(log_error.call_count, 2)
+
+
+class TestSitemap(ProductionRecordTestCase):
+	SITE = frappe._dict(route_prefix="3shub-ca")
+
+	def publish_code_pages(self):
+		page = frappe.get_doc(
+			{
+				"doctype": "Web Page",
+				"title": "Paint code",
+				"route": "3shub-ca/storyteller/paint/<code>",
+				"published": 1,
+				"dynamic_route": 1,
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(page.delete, ignore_permissions=True)
+
+	def test_no_code_pages_without_the_published_dynamic_page(self):
+		self.assertEqual(api.sitemap_routes(self.SITE), [])
+
+	def test_every_code_page_is_listed(self):
+		self.publish_code_pages()
+		routes = [route for route, _ in api.sitemap_routes(self.SITE)]
+		self.assertIn("3shub-ca/storyteller/paint/T87", routes)
+		self.assertIn("3shub-ca/storyteller/interior/12A", routes)
+		self.assertIn("3shub-ca/storyteller/option/Z16A/XA1", routes)
+
+	def test_an_unreadable_record_leaves_the_code_pages_out(self):
+		self.publish_code_pages()
+		with (
+			patch.dict(frappe.conf, record_config(closed_port())),
+			patch.object(frappe, "log_error") as log_error,
+		):
+			self.assertEqual(api.sitemap_routes(self.SITE), [])
+		log_error.assert_called_once_with(title="VIN Storyteller: code pages left out of the sitemap")

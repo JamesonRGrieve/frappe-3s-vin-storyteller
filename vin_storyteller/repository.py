@@ -849,7 +849,7 @@ class ProductionRecords:
 		if query.year_from or query.year_to:
 			years = query.model_years()
 			if not years:
-				return (), 0, False
+				return [], False
 			where.append("p.ModelYear IN (" + ", ".join(["%s"] * len(years)) + ")")
 			params += list(years)
 		if query.paint:

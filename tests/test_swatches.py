@@ -571,3 +571,51 @@ def test_word_tone_matches_the_page():
 	assert swatches.word_tone("Charcoal") == "#3A3B3E"
 	assert swatches.word_tone("") == ""
 	assert round(swatches.delta_e("#000000", "#FFFFFF")) == 100
+
+
+def test_a_code_with_no_suffix_letter_is_no_letter_evidence():
+	evidence = swatches.letter_evidence(
+		{"123": ({"material": "leather"}, 5), "12A": ({"material": "cloth"}, 2)}
+	)
+	assert evidence == {"A": {"leather": 0, "cloth": 2, "codes": {"leather": [], "cloth": ["12A"]}}}
+
+
+def test_an_alias_listed_already_is_listed_once_and_takes_the_dodge_names_citation():
+	paint = {
+		"TA7": {"status": "sourced", "hex": "#123456"},
+		"T87": {"also_codes": ["TA7"], "dodge_name": "Bright Blue", "dodge_name_source": "https://x/dodge"},
+	}
+	swatches.apply_aliases(paint, [{"caps_code": "TA7", "paint_code": "T87"}])
+	assert paint["T87"]["also_codes"] == ["TA7"]
+	assert (
+		paint["TA7"]["dodge_name"] == "Bright Blue" and paint["TA7"]["dodge_name_source"] == "https://x/dodge"
+	)
+
+
+def test_main_applies_the_paint_aliases(tmp_path):
+	codes = write(
+		tmp_path,
+		"p.tsv",
+		PAINT_COLUMNS,
+		[paint_row("T87", "Fiji Blue Metallic", "", gt=1), paint_row("TA7", "Fiji Blue Metallic", "", gt=1)],
+	)
+	researched = write(tmp_path, "h.tsv", HEX_COLUMNS, [])
+	interior = write(tmp_path, "i.tsv", INTERIOR_COLUMNS, [interior_row("18T", "Tan Leather", stealth=1)])
+	aliases = write(tmp_path, "a.tsv", "caps_code\tpaint_code", [["TA7", "T87"]])
+	out = tmp_path / "swatches.json"
+	assert swatches.main([str(codes), str(researched), str(interior), str(out), str(aliases)]) == 0
+	data = json.loads(out.read_text(encoding="utf-8"))
+	assert data["paint"]["TA7"]["same_paint_as"] == "T87" and data["paint"]["T87"]["also_codes"] == ["TA7"]
+
+
+def test_run_as_a_script_it_answers_with_its_usage(monkeypatch, capsys):
+	import runpy
+	import sys
+
+	import pytest
+
+	monkeypatch.setattr(sys, "argv", ["swatches.py"])
+	monkeypatch.delitem(sys.modules, "vin_storyteller.swatches")  # run fresh, as `python -m` would
+	with pytest.raises(SystemExit) as stopped:
+		runpy.run_module("vin_storyteller.swatches", run_name="__main__")
+	assert stopped.value.code == 2 and capsys.readouterr().err.strip() == swatches.__doc__.strip()

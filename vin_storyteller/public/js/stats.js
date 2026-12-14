@@ -595,22 +595,24 @@
 			const total = tiers.reduce((n, t) => n + t.count, 0);
 			const c = this.colours;
 			const ramp = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95"]; // ordinal: rarest brightest
+			// Horizontal bars, rarest on top: nine tier names never fit side by side under a phone-width axis.
+			const rows = [...tiers].reverse();
 			return baseOption(c, {
-				grid: { left: 8, right: 24, top: 64, bottom: 8, containLabel: true },
+				grid: { left: 8, right: 64, top: 36, bottom: 8, containLabel: true },
 				tooltip: {
 					...baseOption(c).tooltip,
 					trigger: "item",
-					formatter: (p) => tooltipRows(tiers[p.dataIndex].value.name, [["Cars", core.formatNumber(p.value)], ["Share", core.percent(p.value, total)]], RARITY_NOTE),
+					formatter: (p) => tooltipRows(rows[p.dataIndex].value.name, [["Cars", core.formatNumber(p.value)], ["Share", core.percent(p.value, total)]], RARITY_NOTE),
 				},
-				xAxis: { type: "category", data: tiers.map((t) => t.value.name), ...axisStyle(c), axisLabel: { color: c.text, interval: 0, width: 80, overflow: "break" } },
-				yAxis: { type: "value", ...axisStyle(c) },
+				xAxis: { type: "value", ...axisStyle(c), axisLabel: { show: false }, splitLine: { show: false } },
+				yAxis: { type: "category", data: rows.map((t) => t.value.name), ...axisStyle(c), axisLabel: { color: c.text, interval: 0, width: this.labelWidth(140), overflow: "truncate" } },
 				series: [
 					{
 						type: "bar",
-						barMaxWidth: 40,
-						itemStyle: { borderRadius: [4, 4, 0, 0] },
-						label: { show: true, position: "top", color: c.text, formatter: (p) => core.formatNumber(p.value) },
-						data: tiers.map((t) => ({ value: t.count, itemStyle: { color: ramp[t.value.order] || c.other } })),
+						barMaxWidth: 16,
+						itemStyle: { borderRadius: [0, 4, 4, 0] },
+						label: { show: true, position: "right", color: c.text, formatter: (p) => core.formatNumber(p.value) },
+						data: rows.map((t) => ({ value: t.count, itemStyle: { color: ramp[t.value.order] || c.other } })),
 					},
 				],
 			});
@@ -741,7 +743,7 @@
 				grid: { left: 8, right: 56, top: 36, bottom: 8, containLabel: true },
 				tooltip: { ...baseOption(c).tooltip, trigger: "item", formatter: (p) => tooltipRows(entries[p.dataIndex].value.name, [["Cars", core.formatNumber(p.value)]]) },
 				xAxis: { type: "value", ...axisStyle(c), axisLabel: { show: false }, splitLine: { show: false } },
-				yAxis: { type: "category", data: entries.map((e) => e.value.name), ...axisStyle(c), axisLabel: { color: c.text, width: this.labelWidth(260), overflow: "truncate" } },
+				yAxis: { type: "category", data: entries.map((e) => e.value.name), ...axisStyle(c), axisLabel: { color: c.text, width: this.labelWidth(260), overflow: "truncate", interval: 0 } },
 				series: [
 					{
 						type: "bar",
@@ -772,8 +774,12 @@
 				},
 				xAxis: { type: "category", data: m.items.map((e) => e.value.code), ...axisStyle(c), axisLabel: { color: c.text, interval: 0, rotate: 60 } },
 				yAxis: { type: "category", data: m.regions.map((r) => r.name), ...axisStyle(c), axisLabel: { color: c.text, width: this.labelWidth(180), overflow: "truncate" } },
-				visualMap: { min: 0, max: 100, orient: "horizontal", left: "center", bottom: 0, calculable: true, text: ["100%", "0%"], textStyle: { color: c.soft }, inRange: { color: [c.seqLow, c.seqHigh] } },
-				series: [{ type: "heatmap", data: m.cells, itemStyle: { borderColor: c.surface, borderWidth: 2, borderRadius: 3 }, emphasis: { itemStyle: { borderColor: c.text } } }],
+				visualMap: { seriesIndex: 0, min: 0, max: 100, orient: "horizontal", left: "center", bottom: 0, calculable: true, text: ["100%", "0%"], textStyle: { color: c.soft }, inRange: { color: [c.seqLow, c.seqHigh] } },
+				// Cars with the item on the blue scale; no car with it, a recessive empty cell (still hoverable: "0 of N").
+				series: [
+					{ type: "heatmap", data: m.cells.filter((cell) => cell[3]), itemStyle: { borderColor: c.surface, borderWidth: 2, borderRadius: 3 }, emphasis: { itemStyle: { borderColor: c.text } } },
+					{ type: "heatmap", data: m.cells.filter((cell) => !cell[3]), itemStyle: { color: c.grid, borderColor: c.surface, borderWidth: 2, borderRadius: 3 }, emphasis: { itemStyle: { borderColor: c.text } } },
+				],
 				onClick: (p) => this.pickOption(m.items[p.data[0]].index),
 			});
 		}

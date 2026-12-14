@@ -301,8 +301,10 @@ test("option items are shared out against each region's cars with option content
 		["Gulf states (GCC)", 5],
 	]);
 	assert.deepEqual(plain(m.items.map((e) => e.value.code)), ["K03", "S11"]);
+	// Every item in every region, the zero too: K03 is on no Gulf car, and the heatmap must say so, not leave a gap.
 	assert.deepEqual(plain(m.cells.sort()), [
 		[0, 0, 50, 20],
+		[0, 1, 0, 0],
 		[1, 0, 10, 4],
 		[1, 1, 100, 5],
 	]);

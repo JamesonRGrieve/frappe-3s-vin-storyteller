@@ -328,9 +328,13 @@
 			const key = `${itemColumn.get(row[VALUE])}|${regionRow.get(row[REGION])}`;
 			cars.set(key, (cars.get(key) || 0) + row[CARS]);
 		}
-		const cells = [...cars].map(([key, n]) => {
-			const [x, y] = key.split("|").map(Number);
-			return [x, y, Math.round((1000 * n) / regions[y].of) / 10, n];
+		// Every item in every region, a zero included: a cell left out reads as a broken row, not as "no car has it".
+		const cells = [];
+		items.forEach((_, x) => {
+			regions.forEach((region, y) => {
+				const n = cars.get(`${x}|${y}`) || 0;
+				cells.push([x, y, Math.round((1000 * n) / region.of) / 10, n]);
+			});
 		});
 		return { items, regions, cells };
 	}

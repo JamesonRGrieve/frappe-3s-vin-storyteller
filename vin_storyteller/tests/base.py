@@ -11,12 +11,12 @@ the record's names can collide with them.
 from contextlib import closing
 from unittest.mock import patch
 
-import frappe
 import pymysql
-from frappe.tests import IntegrationTestCase
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+import frappe
+from frappe.tests import IntegrationTestCase
 from vin_storyteller.migrations import migrate
 from vin_storyteller.tests.production_record import add_history, load_caps
 

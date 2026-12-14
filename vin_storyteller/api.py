@@ -19,11 +19,11 @@ from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from typing import Protocol
 
-import frappe
 import pymysql
 from pymysql.connections import Connection
 from werkzeug.wrappers import Response
 
+import frappe
 from vin_storyteller.answer import (
 	UNAVAILABLE,
 	RecordsUnavailable,

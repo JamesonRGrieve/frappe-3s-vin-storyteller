@@ -6,9 +6,9 @@ import importlib
 import socket
 from unittest.mock import patch
 
-import frappe
 import pymysql
 
+import frappe
 from vin_storyteller import api, assets, hooks
 from vin_storyteller.answer import UNAVAILABLE
 from vin_storyteller.story import CHASSIS_NOT_ON_RECORD, EXPORT_NOT_ON_RECORD

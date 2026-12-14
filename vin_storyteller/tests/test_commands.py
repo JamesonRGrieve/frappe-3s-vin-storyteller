@@ -9,9 +9,9 @@ import tempfile
 from contextlib import contextmanager
 from unittest.mock import patch
 
-import frappe
 from click.testing import CliRunner
 
+import frappe
 from vin_storyteller import commands
 from vin_storyteller.migrations import ADMIN_PASSWORD_ENV, ADMIN_USER_ENV, available
 from vin_storyteller.story import check_digit

@@ -20,11 +20,11 @@ from contextlib import closing
 from typing import TYPE_CHECKING
 
 import click
+
 from frappe.commands import get_site, pass_context
 
 if TYPE_CHECKING:
 	from frappe import _dict
-
 	from vin_storyteller.dbapi import Connection
 	from vin_storyteller.records import AddedRecord
 
@@ -33,9 +33,9 @@ CONNECT_TIMEOUT_S = 10
 
 def _with_admin_connection[T](context: _dict, work: Callable[[Connection], T]) -> T:
 	"""Run `work(connection)` on the production record as the admin user named in the environment."""
-	import frappe
 	import pymysql
 
+	import frappe
 	from vin_storyteller.migrations import MissingCredentials, admin_credentials
 
 	try:

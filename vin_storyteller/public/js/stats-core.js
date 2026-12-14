@@ -539,6 +539,39 @@
 		return `mailto:${TAG_ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 	}
 
+	// The lost-VIN page's groups: missing ranges by market, then model year (a year not known sorts last), each with
+	// its ranges and how many serials they hold, and the totals.
+	function missingGroups(entries) {
+		const groups = new Map();
+		for (const entry of entries) {
+			const key = `${entry.market}|${entry.model_year}`;
+			if (!groups.has(key)) {
+				groups.set(key, {
+					market: entry.market,
+					marketName: MARKET_NAMES[entry.market] || entry.market,
+					year: entry.model_year,
+					ranges: [],
+					serials: 0,
+				});
+			}
+			const group = groups.get(key);
+			group.ranges.push(entry);
+			group.serials += entry.count;
+		}
+		const marketRank = (m) => (m === "us" ? 0 : m === "au" ? 1 : 2);
+		const list = [...groups.values()].sort(
+			(a, b) =>
+				marketRank(a.market) - marketRank(b.market) ||
+				a.market.localeCompare(b.market) ||
+				(a.year || "9999").localeCompare(b.year || "9999"),
+		);
+		return {
+			groups: list,
+			ranges: entries.length,
+			serials: list.reduce((n, g) => n + g.serials, 0),
+		};
+	}
+
 	// --- the address: a filtered view is shareable -----------------------------------------------------------
 
 	function parseState(search) {
@@ -668,6 +701,8 @@
 		carCells,
 		missingCells,
 		tagMailto,
+		missingGroups,
+		TAG_ADDRESS,
 		SEARCH_FIELDS,
 		SORT_TITLES,
 		SERIES_NAMES,

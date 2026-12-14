@@ -363,6 +363,47 @@ test("missing ranges read as red rows with a mailto asking for the VIN tag", () 
 	assert.equal(core.searchParams(core.emptyFilter(), { missing: true }, 1), "missing=1");
 });
 
+test("the lost-VIN page groups missing ranges by market, then model year, with serial totals", () => {
+	const range = (market, model_year, first, last) => ({
+		market,
+		model_year,
+		vin: `X${first}-${last}`,
+		first,
+		last,
+		count: Number(last) - Number(first) + 1,
+		note: "",
+	});
+	const entries = [
+		range("au", "", "000011", "000017"),
+		range("us", "1995", "008484", "008484"),
+		range("xx", "1992", "000001", "000002"),
+		range("us", "1991", "000100", "000109"),
+		range("us", "1995", "009000", "009001"),
+	];
+	const missing = plain(core.missingGroups(entries));
+	assert.deepEqual(
+		missing.groups.map((g) => [g.market, g.marketName, g.year, g.ranges.length, g.serials]),
+		[
+			["us", "North America", "1991", 1, 10],
+			["us", "North America", "1995", 2, 3],
+			["au", "Australia", "", 1, 7],
+			["xx", "xx", "1992", 1, 2],
+		],
+	);
+	assert.equal(missing.ranges, 5);
+	assert.equal(missing.serials, 22);
+	assert.deepEqual(plain(core.missingGroups([])), { groups: [], ranges: 0, serials: 0 });
+	assert.equal(core.TAG_ADDRESS, "lostvin@3shub.ca");
+});
+
+test("a year not known sorts after the known years within its market", () => {
+	const entries = [
+		{ market: "au", model_year: "", vin: "A", first: "1", last: "1", count: 1, note: "" },
+		{ market: "au", model_year: "1994", vin: "B", first: "2", last: "2", count: 1, note: "" },
+	];
+	assert.deepEqual(core.missingGroups(entries).groups.map((g) => g.year), ["1994", ""]);
+});
+
 // Card 391: the search in the address, sort, model line and build period, breakdowns and the full CSV.
 
 test("a search round-trips through the address without clashing with the page filters", () => {

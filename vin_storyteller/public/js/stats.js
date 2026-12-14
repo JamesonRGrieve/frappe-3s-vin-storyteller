@@ -199,16 +199,39 @@
 			this.root.querySelector(".vst-stats-filters").hidden = false;
 			this.root.querySelector(".vst-stats-body").hidden = false;
 			this.render();
-			let timer = 0;
-			globalThis.addEventListener("resize", () => {
-				clearTimeout(timer);
-				timer = setTimeout(() => this.charts.forEach((chart) => chart.resize()), RESIZE_DELAY_MS);
-			});
+			this.followSize();
 			globalThis.addEventListener("popstate", () => {
 				this.filter = core.parseState(location.search);
 				this.syncFilters();
 				this.render();
 			});
+		}
+
+		// Keep every chart the size of its box. A chart's canvas takes its box's size when it is first drawn, and the box
+		// can change after that without the window resizing: the host page's layout or fonts settle, a phone turns, a
+		// section opens. Watching the boxes themselves (not only the window) stops a chart drawing at a stale width,
+		// which ran its bars backwards over their labels and cut off their counts. A width change also redraws, since
+		// label widths follow the page's width.
+		followSize() {
+			let timer = 0;
+			let width = this.root.clientWidth;
+			const settle = () => {
+				clearTimeout(timer);
+				timer = setTimeout(() => {
+					this.charts.forEach((chart) => chart.resize());
+					if (this.root.clientWidth !== width) {
+						width = this.root.clientWidth;
+						this.render();
+					}
+				}, RESIZE_DELAY_MS);
+			};
+			if (!globalThis.ResizeObserver) {
+				globalThis.addEventListener("resize", settle);
+				return;
+			}
+			const observer = new globalThis.ResizeObserver(settle);
+			observer.observe(this.root);
+			for (const plot of this.root.querySelectorAll(".vst-chart-plot")) observer.observe(plot);
 		}
 
 		modelColour(model) {

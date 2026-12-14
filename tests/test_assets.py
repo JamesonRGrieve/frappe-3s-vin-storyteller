@@ -49,7 +49,33 @@ def test_the_jinja_method_is_a_plain_function_named_for_the_template():
 def test_every_template_asset_carries_the_version():
 	import re
 
-	for name in ("codes.html", "storyteller.html"):
+	for name in ("codes.html", "storyteller.html", "stats.html", "lostvins.html"):
 		text = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / name).read_text()
 		urls = re.findall(r'"(/assets/vin_storyteller/[^"]+)"', text)
 		assert urls and all(u.endswith("?v={{ vin_storyteller_asset_version() }}") for u in urls), name
+
+
+def test_every_page_links_every_page_and_marks_its_own():
+	import re
+
+	pages = {
+		"storyteller.html": "/storyteller",
+		"stats.html": "/storyteller/stats",
+		"lostvins.html": "/storyteller/lost",
+	}
+	for name, own in pages.items():
+		text = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / name).read_text()
+		nav = re.search(r'<nav class="vst-code-nav".*?</nav>', text, re.S)
+		assert nav, name
+		links = re.findall(r'<a href="([^"]+)"', nav.group(0))
+		assert links == [
+			"/storyteller",
+			"/storyteller/stats",
+			"/storyteller/lost",
+			"/storyteller/paint",
+			"/storyteller/interior",
+			"/storyteller/option",
+		], name
+		assert re.findall(r'<a href="([^"]+)" aria-current="page"', nav.group(0)) == [own], name
+	codes = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "codes.html").read_text()
+	assert '<a href="/storyteller/lost">Lost VINs</a>' in codes

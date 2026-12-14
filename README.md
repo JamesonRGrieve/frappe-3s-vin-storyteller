@@ -214,6 +214,12 @@ only* (`missing=1`) lists the gaps the filters cover (at most 500 an answer). Th
 (`market`, `model_year`, `vin` (the VIN, or the range as a pattern such as `J*3******MY000518-000704` (`*` for an unknown character)), `first`,
 `last`, `count`, `note`) and `missing_total`. The ranges are regenerated whenever found cars are loaded.
 
+**Lost VINs** (`/storyteller/lost`, `templates/includes/lostvins.html`, `public/js/lostvins.js`) is the crowdsourcing
+page for those gaps: how to help (find the VIN, check it, email a photo of the VIN tag to lostvin@3shub.ca), a VIN or
+chassis-number check (on record → its story; in a gap or not on record → the *Send your VIN tag* email), and every
+range from `missing=1`, grouped by market and model year (`stats-core.missingGroups`), each with its email link. It
+uses the search API only; no endpoint of its own.
+
 A car's **region** comes from its factory record (`stats.region_of`):
 
 | Market | Region |
@@ -397,6 +403,10 @@ codes for the same colour or equipment, so a spec run can read smaller than it r
 7. **The statistics page.** A published Web Page `<prefix>/storyteller/stats` with
    `{% include "vin_storyteller/templates/includes/stats.html" %}` as its `main_section_html` (dynamic template, like
    the page above).
+
+8. **The lost-VIN page.** A published Web Page `<prefix>/storyteller/lost` with
+   `{% include "vin_storyteller/templates/includes/lostvins.html" %}` as its `main_section_html` (dynamic template,
+   like the page above).
 
 ## Development
 

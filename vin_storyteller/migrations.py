@@ -11,6 +11,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
+from vin_storyteller.dbapi import Connection
+
 MIGRATIONS_DIR = Path(__file__).parent / "sql" / "migrations"
 ADMIN_USER_ENV = "VIN_STORYTELLER_DB_ADMIN_USER"
 ADMIN_PASSWORD_ENV = "VIN_STORYTELLER_DB_ADMIN_PASSWORD"
@@ -51,7 +53,7 @@ def statements(sql: str, dialect: str) -> list[str]:
 	return [s.strip() for s in body.split(";") if s.strip()]
 
 
-def _execute(connection, sql: str, params: tuple = ()) -> list[tuple]:
+def _execute(connection: Connection, sql: str, params: tuple = ()) -> list[tuple]:
 	cursor = connection.cursor()
 	try:
 		cursor.execute(sql, params)
@@ -60,12 +62,12 @@ def _execute(connection, sql: str, params: tuple = ()) -> list[tuple]:
 		cursor.close()
 
 
-def applied(connection) -> set[str]:
+def applied(connection: Connection) -> set[str]:
 	_execute(connection, TRACKING_TABLE)
 	return {row[0] for row in _execute(connection, "SELECT Version FROM SchemaMigration")}
 
 
-def migrate(connection, dialect: str, directory: Path = MIGRATIONS_DIR) -> list[str]:
+def migrate(connection: Connection, dialect: str, directory: Path = MIGRATIONS_DIR) -> list[str]:
 	"""Apply every pending migration in order; returns the versions applied this run."""
 	done = applied(connection)
 	ran = []

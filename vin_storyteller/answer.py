@@ -20,6 +20,7 @@ from vin_storyteller.story import (
 	EXPORT_NOT_ON_RECORD,
 	InvalidCode,
 	InvalidVin,
+	Story,
 	is_chassis_number,
 	is_frame_number,
 	normalize_chassis,
@@ -47,7 +48,7 @@ def share_story(
 	raw_vin: str | None,
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
-):
+) -> Story | None:
 	"""The story a share card shows (card 391): any key the storyteller takes, or None when it isn't one or isn't on
 	record. Never logged and never counted as a lookup: the card shows only what the story's headline does."""
 	try:

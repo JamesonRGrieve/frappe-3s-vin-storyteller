@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from vin_storyteller.dbapi import Connection
 from vin_storyteller.repository import PARAMSTYLES
 from vin_storyteller.story import (
 	AUSTRALIAN_MODEL,
@@ -45,7 +46,7 @@ class AddedRecord:
 	pattern_year: str  # the model year whose CAPS cars supplied the model line
 
 
-def add_record(connection, raw_vin: str, provenance: str, paramstyle: str = "format") -> AddedRecord:
+def add_record(connection: Connection, raw_vin: str, provenance: str, paramstyle: str = "format") -> AddedRecord:
 	"""Insert a non-CAPS production record for `raw_vin` (a 17-character VIN, or a JDM GTO chassis number), with
 	`provenance` naming its source."""
 	provenance = " ".join((provenance or "").split())
@@ -93,7 +94,7 @@ def add_record(connection, raw_vin: str, provenance: str, paramstyle: str = "for
 	return AddedRecord(vin, model, model_code, classification, year, provenance, pattern_year)
 
 
-def _add_chassis(connection, chassis: str, provenance: str, mark: str) -> AddedRecord:
+def _add_chassis(connection: Connection, chassis: str, provenance: str, mark: str) -> AddedRecord:
 	"""A JDM GTO by chassis number: its family gives the Model; serial is the seven digits; nothing else is known."""
 	family = chassis[:4]
 	model = CHASSIS_MODELS[family]
@@ -146,7 +147,7 @@ def parse_listing(text: str, url: str) -> list[Listed]:
 
 
 def add_listed_record(
-	connection, listed: Listed, provenance: str, source: str, paramstyle: str = "format"
+	connection: Connection, listed: Listed, provenance: str, source: str, paramstyle: str = "format"
 ) -> AddedRecord:
 	"""Insert an Australian-delivered 3000GT from an owners' listing: Model AU, its model year from the VIN's year
 	letter, chassis Z16A where the VIN spells it, every code empty (a partial story outside every count); and a

@@ -15,10 +15,13 @@ CODE_PAGES_PER_WINDOW of them an hour (counted apart from VIN lookups).
 """
 
 import urllib.parse
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
+from typing import Protocol
 
 import frappe
 import pymysql
+from pymysql.connections import Connection
 from werkzeug.wrappers import Response
 
 from vin_storyteller.answer import (
@@ -42,6 +45,7 @@ from vin_storyteller.story import (
 	CODE_PAGE_ROUTES,
 	InvalidName,
 	InvalidVin,
+	Story,
 	code_page_endpoints,
 	is_chassis_number,
 	is_frame_number,
@@ -61,7 +65,7 @@ DEFAULT_DB = "3s_production"
 DEFAULT_PORT = 3306
 
 
-def _connect(**extra):
+def _connect(**extra: str) -> Connection:
 	conf = frappe.conf
 	return pymysql.connect(
 		host=conf.get("vin_storyteller_db_host", "localhost"),
@@ -77,7 +81,7 @@ def _connect(**extra):
 
 
 @contextmanager
-def _records():
+def _records() -> Iterator[ProductionRecords]:
 	"""A read-only session on the production record, configured in site_config.json."""
 	with closing(_connect(init_command="SET SESSION TRANSACTION READ ONLY")) as connection:
 		yield ProductionRecords(connection)
@@ -137,7 +141,7 @@ def tell(vin: str = "", name: str = "") -> dict:
 		return {"status": "error", "message": UNAVAILABLE}
 
 
-def _cached(key: str | None, build) -> dict:
+def _cached(key: str | None, build: Callable[[], dict]) -> dict:
 	"""A code page or index answer, from the cache when it holds one; errors and invalid requests are never cached."""
 	cache_key = f"vin_storyteller:page:{key}" if key else None  # get_value/set_value add the site prefix
 	if cache_key and (hit := frappe.cache.get_value(cache_key)):
@@ -178,7 +182,7 @@ def stats() -> dict:
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def search(**params) -> dict:
+def search(**params: str) -> dict:
 	"""Car search for the stats page: q (VIN fragment or code), model, market, region, from, to, paint, interior,
 	option, page. Full VINs (operator, 2026-11-12). Counted with the code pages; answers cached for CODE_CACHE_S."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
@@ -191,7 +195,7 @@ def search(**params) -> dict:
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def search_export(**params):
+def search_export(**params: str) -> dict | None:
 	"""The same search as `search`, every matching car (up to the scan limit) as a CSV download. Counted with the
 	code pages; not cached (a download is a one-off)."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
@@ -208,13 +212,17 @@ def search_export(**params):
 	frappe.response["filename"] = filename
 	frappe.response["filecontent"] = text.encode("utf-8")
 	frappe.response["content_type"] = "text/csv; charset=utf-8"
+	return None
 
 
 SHARES_PER_WINDOW = 600  # link-preview crawlers fetch from few addresses; the card is cached per key
 SHARE_CACHE_S = 60 * 60
 
 
-def _share_inputs(vin: str):
+ShareInputs = tuple[Story, tuple[str | None, str], tuple[str | None, str]]
+
+
+def _share_inputs(vin: str) -> ShareInputs | None:
 	"""The story a share link shows, its swatch hints and its interior's look, or None (not a key on record)."""
 	import json
 
@@ -237,7 +245,7 @@ def _share_urls(key: str) -> tuple[str, str]:
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def share(vin: str = ""):
+def share(vin: str = "") -> Response:
 	"""A story's share link (card 391): link-preview tags for Facebook, Messenger and forums, then on to the story.
 	Never logged and never a lookup: it shows only the story's headline."""
 	_count_lookup("shares", SHARES_PER_WINDOW, CODE_PAGES_LIMITED)
@@ -254,7 +262,7 @@ def share(vin: str = ""):
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def share_image(vin: str = ""):
+def share_image(vin: str = "") -> Response:
 	"""A story's share card, 1200x630 PNG, cached per key for SHARE_CACHE_S."""
 	_count_lookup("shares", SHARES_PER_WINDOW, CODE_PAGES_LIMITED)
 	key = f"vin_storyteller:share:{''.join((vin or '').split()).upper()[:20]}"
@@ -275,7 +283,13 @@ def share_image(vin: str = ""):
 	return response
 
 
-def sitemap_routes(site) -> list[tuple[str, None]]:
+class PublicSite(Protocol):
+	"""What the sitemap hook reads of frappe-public-site-router's site: the route its pages live under."""
+
+	route_prefix: str
+
+
+def sitemap_routes(site: PublicSite) -> list[tuple[str, None]]:
 	"""public_site_sitemap_routes hook (frappe-public-site-router): every code page on a site that publishes the
 	dynamic code-page Web Pages. A database failure leaves the code pages out of the sitemap rather than breaking it."""
 	routes = {kind: f"{site.route_prefix}/{route}" for kind, route in CODE_PAGE_ROUTES.items()}

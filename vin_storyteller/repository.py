@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from vin_storyteller.dbapi import Connection
 from vin_storyteller.search import (
 	AUSTRALIAN_YEARS,
 	MAX_SCAN,
@@ -51,6 +52,7 @@ from vin_storyteller.story import (
 	Pairing,
 	Position,
 	Story,
+	Tally,
 	build_span,
 	catalogue_items,
 	describe_production_date,
@@ -119,7 +121,7 @@ def _full_date(built: str) -> str:
 
 
 class ProductionRecords:
-	def __init__(self, connection, paramstyle: str = "format"):
+	def __init__(self, connection: Connection, paramstyle: str = "format") -> None:
 		self.connection = connection
 		self.placeholder = PARAMSTYLES[paramstyle]
 
@@ -524,7 +526,7 @@ class ProductionRecords:
 			return f"p.Exterior IN ({', '.join(['%s'] * len(family))})", family
 		return f"{CODE_COLUMNS[kind]} = %s", (code,)
 
-	def _line_tally(self, where: str, scoped: tuple):
+	def _line_tally(self, where: str, scoped: tuple) -> Tally:
 		return tally(
 			LineRow(year, manufacturer, model, trim, line_code, int(n))
 			for year, manufacturer, model, trim, line_code, n in self._rows(

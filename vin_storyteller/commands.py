@@ -12,16 +12,26 @@ that may ALTER and CREATE, which the read-only API user must not be, so those cr
 the environment: VIN_STORYTELLER_DB_ADMIN_USER and VIN_STORYTELLER_DB_ADMIN_PASSWORD.
 """
 
+from __future__ import annotations
+
 import os
+from collections.abc import Callable
 from contextlib import closing
+from typing import TYPE_CHECKING
 
 import click
 from frappe.commands import get_site, pass_context
 
+if TYPE_CHECKING:
+	from frappe import _dict
+
+	from vin_storyteller.dbapi import Connection
+	from vin_storyteller.records import AddedRecord
+
 CONNECT_TIMEOUT_S = 10
 
 
-def _with_admin_connection(context, work):
+def _with_admin_connection[T](context: _dict, work: Callable[[Connection], T]) -> T:
 	"""Run `work(connection)` on the production record as the admin user named in the environment."""
 	import frappe
 	import pymysql
@@ -52,7 +62,7 @@ def _with_admin_connection(context, work):
 
 @click.command("vin-storyteller-migrate")
 @pass_context
-def migrate_production_record(context):
+def migrate_production_record(context: _dict) -> None:
 	"""Apply pending VIN Storyteller schema migrations."""
 	from vin_storyteller.migrations import migrate
 
@@ -64,7 +74,7 @@ def migrate_production_record(context):
 @click.argument("vin")
 @click.argument("provenance")
 @pass_context
-def add_production_record(context, vin, provenance):
+def add_production_record(context: _dict, vin: str, provenance: str) -> None:
 	"""Add a car the CAPS export is missing, proven by another source named in PROVENANCE."""
 	from vin_storyteller.records import RecordRefused, add_record
 	from vin_storyteller.story import InvalidVin
@@ -84,7 +94,7 @@ def add_production_record(context, vin, provenance):
 @click.argument("provenance")
 @click.argument("source")
 @pass_context
-def add_listed_records(context, listing, provenance, source):
+def add_listed_records(context: _dict, listing: str, provenance: str, source: str) -> None:
 	"""Add the Australian-delivered cars of an owners' listing: a TSV of vin, colour, location, url (the listing page),
 	each car cited to that page. Cars already on record are skipped and reported."""
 	import csv
@@ -97,8 +107,9 @@ def add_listed_records(context, listing, provenance, source):
 			for r in csv.DictReader(handle, delimiter="\t")
 		]
 
-	def work(connection):
-		added, refused = [], []
+	def work(connection: Connection) -> tuple[list[AddedRecord], list[str]]:
+		added: list[AddedRecord] = []
+		refused: list[str] = []
 		for row in rows:
 			try:
 				added.append(add_listed_record(connection, row, provenance, source))

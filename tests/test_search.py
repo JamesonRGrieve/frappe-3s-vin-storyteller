@@ -198,7 +198,12 @@ def test_a_japanese_chassis_number_in_a_gap_comes_back_missing_with_or_without_i
 	for typed in ("Z16A-0000145", "Z16A0000145"):
 		body = searched(records, q=typed)
 		(gap,) = body["missing"]
-		assert (gap["market"], gap["model_year"], gap["vin"], gap["count"]) == ("jp", "1991", "Z16A-0000145", 1)
+		assert (gap["market"], gap["model_year"], gap["vin"], gap["count"]) == (
+			"jp",
+			"1991",
+			"Z16A-0000145",
+			1,
+		)
 	assert searched(records, q="Z16A-0000146")["missing_total"] == 0  # between two gaps, in no range
 	assert searched(records, q="Z15A-0000145")["missing_total"] == 0  # another model's numbers
 
@@ -220,7 +225,9 @@ def test_japanese_ranges_are_listed_for_japan_and_the_gto_only(records: Producti
 	assert all(g["vin"].startswith(("Z16A-0", "Z15A-0")) for g in japan["missing"])
 	assert {g["market"] for g in searched(records, missing="1", model="GTO")["missing_groups"]} == {"jp"}
 	assert "jp" not in {g["market"] for g in searched(records, missing="1", model="3000GT")["missing_groups"]}
-	assert "jp" not in {g["market"] for g in searched(records, missing="1", market="Australia")["missing_groups"]}
+	assert "jp" not in {
+		g["market"] for g in searched(records, missing="1", market="Australia")["missing_groups"]
+	}
 
 
 # Sort, model line and build-period filters, breakdowns and CSV (card 391).

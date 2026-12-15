@@ -123,7 +123,9 @@ class TestReportForm(ProductionRecordTestCase):
 
 	def test_the_honeypot_is_answered_as_sent_and_dropped(self) -> None:
 		before = frappe.db.count(reports.DOCTYPE)
-		self.assertEqual(self.report(GAP_VIN, website="http://spam.example"), {"status": "sent", "reference": ""})
+		self.assertEqual(
+			self.report(GAP_VIN, website="http://spam.example"), {"status": "sent", "reference": ""}
+		)
 		self.assertEqual(frappe.db.count(reports.DOCTYPE), before)
 		self.human.assert_not_called()
 
@@ -183,7 +185,9 @@ class TestEmailCleanUp(ProductionRecordTestCase):
 		recent = self.report("Added", EMAIL_KEPT_DAYS - 1)
 		still_open = self.report("Read", None)
 		reports.clear_old_emails()
-		emails = {name: frappe.db.get_value(reports.DOCTYPE, name, "email") for name in (old_added, old_rejected)}
+		emails = {
+			name: frappe.db.get_value(reports.DOCTYPE, name, "email") for name in (old_added, old_rejected)
+		}
 		self.assertEqual(emails, {old_added: "", old_rejected: ""})
 		for name in (recent, still_open):
 			self.assertEqual(frappe.db.get_value(reports.DOCTYPE, name, "email"), "owner@example.com")

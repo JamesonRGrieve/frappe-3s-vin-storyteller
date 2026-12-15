@@ -8,7 +8,8 @@ from vin_storyteller.tests.base import ProductionRecordTestCase
 VIN = "JB3AN74K9SY008484"
 
 
-class TestLostVINReport(ProductionRecordTestCase):  # the app's typed IntegrationTestCase (frappe.tests has no stubs)
+# On the app's typed IntegrationTestCase: frappe.tests has no stubs.
+class TestLostVINReport(ProductionRecordTestCase):
 	def test_closing_a_report_stamps_when_it_closed_once(self) -> None:
 		report = frappe.get_doc({"doctype": "Lost VIN Report", "vin": VIN, "email": "owner@example.com"})
 		report.insert(ignore_permissions=True)

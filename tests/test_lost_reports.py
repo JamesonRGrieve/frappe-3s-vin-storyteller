@@ -40,7 +40,9 @@ def photo(kind: str, size: tuple[int, int] = (40, 20), mode: str = "RGB", rotate
 
 
 def test_a_report_is_tidied_and_checked() -> None:
-	fields = report_fields(" ja3am84j3-ny000001 ", "  owner@example.com ", "  Test   Owner ", "  Red, 5-speed ")
+	fields = report_fields(
+		" ja3am84j3-ny000001 ", "  owner@example.com ", "  Test   Owner ", "  Red, 5-speed "
+	)
 	assert fields == ReportFields("JA3AM84J3NY000001", "owner@example.com", "Test Owner", "Red, 5-speed")
 	assert report_fields("z16a0011452", "a@b.ca", "", "").name == ""
 	for vin, email, details in (

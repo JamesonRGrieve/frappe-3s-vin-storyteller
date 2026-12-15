@@ -1,0 +1,141 @@
+{
+ "actions": [],
+ "autoname": "format:LVR-{YYYY}-{#####}",
+ "creation": "2026-12-15 19:00:00.000000",
+ "description": "A car's VIN tag sent from the lost-VIN page, to be read and added to the production record.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "vin",
+  "status",
+  "missing_range",
+  "record",
+  "closed_on",
+  "column_break_reporter",
+  "reporter_name",
+  "email",
+  "details",
+  "section_photo",
+  "photo"
+ ],
+ "fields": [
+  {
+   "fieldname": "vin",
+   "fieldtype": "Data",
+   "label": "VIN or Chassis Number",
+   "length": 17,
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "New\nRead\nAdded\nRejected",
+   "default": "New",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Added: the car is on the production record now. Rejected: it can't be (an unreadable or wrong tag). The email address is cleared 90 days after either."
+  },
+  {
+   "fieldname": "missing_range",
+   "fieldtype": "Data",
+   "label": "Missing Range",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "The known missing range the VIN falls in when it was sent; empty when it falls in none."
+  },
+  {
+   "fieldname": "record",
+   "fieldtype": "Data",
+   "label": "Added As",
+   "description": "The VIN the car was added to the production record under (bench add-record, provenance naming this report)."
+  },
+  {
+   "fieldname": "closed_on",
+   "fieldtype": "Datetime",
+   "label": "Closed On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_reporter",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reporter_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email",
+   "permlevel": 1,
+   "read_only": 1,
+   "description": "Never published. Cleared 90 days after the report is Added or Rejected."
+  },
+  {
+   "fieldname": "details",
+   "fieldtype": "Small Text",
+   "label": "What They Know",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_photo",
+   "fieldtype": "Section Break",
+   "label": "VIN Tag"
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Attach Image",
+   "label": "VIN Tag Photo",
+   "read_only": 1,
+   "description": "A private file, re-encoded without its metadata (no EXIF or GPS)."
+  }
+ ],
+ "image_field": "photo",
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-15 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "VIN Storyteller",
+ "name": "Lost VIN Report",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "VIN Storyteller Editor",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "VIN Storyteller Editor"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "vin",
+ "track_changes": 1
+}

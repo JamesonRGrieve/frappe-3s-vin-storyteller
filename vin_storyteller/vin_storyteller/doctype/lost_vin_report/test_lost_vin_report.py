@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Lost VIN Report: closed_on is stamped when a report is Added or Rejected, kept through later saves, and cleared
+when it is opened again."""
+
+import frappe
+from vin_storyteller.tests.base import ProductionRecordTestCase
+
+VIN = "JB3AN74K9SY008484"
+
+
+class TestLostVINReport(ProductionRecordTestCase):  # the app's typed IntegrationTestCase (frappe.tests has no stubs)
+	def test_closing_a_report_stamps_when_it_closed_once(self) -> None:
+		report = frappe.get_doc({"doctype": "Lost VIN Report", "vin": VIN, "email": "owner@example.com"})
+		report.insert(ignore_permissions=True)
+		self.assertEqual(report.get("status"), "New")
+		self.assertIsNone(report.get("closed_on"))
+		report.set("status", "Added")
+		report.save(ignore_permissions=True)
+		closed = report.get("closed_on")
+		self.assertIsNotNone(closed)
+		report.set("record", "the car's record")
+		report.save(ignore_permissions=True)
+		report.reload()
+		self.assertEqual(str(report.get("closed_on")), str(closed))
+		report.set("status", "Read")
+		report.save(ignore_permissions=True)
+		self.assertIsNone(report.get("closed_on"))

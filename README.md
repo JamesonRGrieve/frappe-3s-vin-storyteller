@@ -220,8 +220,24 @@ and `missing_serials`. The ranges are regenerated whenever found cars are loaded
 page for those gaps: how to help (find the VIN, check it, email a photo of the VIN tag to lostvin@3shub.ca), a VIN or
 chassis-number check (on record → its story; in a gap or not on record → the *Send your VIN tag* email), and the
 totals and one collapsed group per market and model year from `missing_groups`. A group lists its ranges, each with
-its email link, when it is opened (`missing=1` with the group's market and year, `stats-core.groupQuery`). It uses
-the search API only; no endpoint of its own.
+its email link, when it is opened (`missing=1` with the group's market and year, `stats-core.groupQuery`).
+
+Its **Send a VIN tag** form posts to `vin_storyteller.api.report_lost_vin` (guest, POST, multipart: `vin`, `email`,
+`name`, `details`, the tag photo in `photo`) and saves a **Lost VIN Report** in the site's own database, not CRM:
+
+- the VIN, the reporter's name, email and notes, the known missing range the VIN falls in (if any), and the photo as a
+  private File attached to the report;
+- a ToDo for every enabled user with the *VIN Storyteller Editor* role (Administrator when there is none);
+- statuses New → Read → Added / Rejected; closing stamps `closed_on`, and a daily job
+  (`reports.clear_old_emails`) clears the email address 90 days after that. Only the editor role (and System
+  Manager) can read the email field.
+
+The photo is checked by its first bytes (JPEG or PNG only; the file input's `accept` makes iOS convert HEIC), at
+most 10 MB and 50 megapixels, turned upright and re-encoded from its pixels, so no EXIF (GPS), XMP or ICC data is
+kept (`lost_reports.clean_photo`). The form needs a Cloudflare Turnstile token verified by
+the `public_site_router` app's Public Site (its loader
+puts the widget in the form, `data-web-form`); without that app, a Turnstile site key or a token the endpoint answers
+403. A filled `website` honeypot is answered as sent and dropped, and a client may send 5 reports an hour.
 
 A car's **region** comes from its factory record (`stats.region_of`):
 

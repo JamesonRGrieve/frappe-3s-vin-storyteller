@@ -231,10 +231,119 @@
 		});
 	}
 
+	const REPORT_MESSAGES = {
+		sending: "Sending…",
+		human: "Couldn't confirm you're a person. Please wait a moment and send again.",
+		failed: "Your report couldn't be sent. Please try again, or email it to lostvin@3shub.ca.",
+		limited: "You've sent a lot of reports this hour. Please try again later.",
+		large: "That photo is too large. Send one up to 10 MB.",
+	};
+	const TOKEN_FIELD = "cf-turnstile-response";
+	const TOKEN_WAIT_MS = 15000;
+	const TOKEN_POLL_MS = 250;
+	const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+	const HTTP_FORBIDDEN = 403;
+
+	/** @typedef {{getResponse(widget?: Element): string | undefined, reset(widget?: Element): void}} Turnstile */
+
+	/** @returns {Turnstile | undefined} */
+	function turnstile() {
+		return /** @type {{turnstile?: Turnstile}} */ (/** @type {unknown} */ (globalThis)).turnstile;
+	}
+
+	// The token of the form's Turnstile widget (the site's loader adds the widget and loads Cloudflare's script on the
+	// first focus in the form), waited for up to TOKEN_WAIT_MS; "" when the site has no widget or none came.
+	/**
+	 * @param {HTMLFormElement} form
+	 * @returns {Promise<string>}
+	 */
+	async function humanToken(form) {
+		form.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+		const started = Date.now();
+		while (Date.now() - started < TOKEN_WAIT_MS) {
+			const widget = form.querySelector(".cf-turnstile");
+			const api = turnstile();
+			const token = widget && api ? api.getResponse(widget) : "";
+			if (token) return token;
+			if (!widget) return "";
+			await new Promise((done) => setTimeout(done, TOKEN_POLL_MS));
+		}
+		return "";
+	}
+
+	/** @param {HTMLFormElement} form */
+	function resetHuman(form) {
+		const widget = form.querySelector(".cf-turnstile");
+		const api = turnstile();
+		if (widget && api) api.reset(widget);
+	}
+
+	/**
+	 * @param {Response} response
+	 * @returns {string}
+	 */
+	function reportFailure(response) {
+		if (response.status === HTTP_TOO_MANY_REQUESTS) return REPORT_MESSAGES.limited;
+		if (response.status === HTTP_FORBIDDEN) return REPORT_MESSAGES.human;
+		return REPORT_MESSAGES.failed;
+	}
+
+	// The VIN tag form: sent as multipart (the photo in `photo`) with the Turnstile token; the answer is the report's
+	// reference, or the reason it was refused.
+	/** @param {HTMLElement} root */
+	function reportForm(root) {
+		const form = /** @type {HTMLFormElement | null} */ (root.querySelector(".vst-lost-report"));
+		const answer = root.querySelector(".vst-lost-report-answer");
+		if (!form || !answer) return;
+		const button = /** @type {HTMLButtonElement} */ (form.querySelector('button[type="submit"]'));
+		form.addEventListener("submit", async (event) => {
+			event.preventDefault();
+			const photo = /** @type {HTMLInputElement} */ (form.elements.namedItem("photo")).files?.[0];
+			if (photo && photo.size > PHOTO_MAX_BYTES) {
+				answer.textContent = REPORT_MESSAGES.large;
+				return;
+			}
+			if (!form.reportValidity()) return;
+			button.disabled = true;
+			answer.textContent = REPORT_MESSAGES.sending;
+			try {
+				const data = new FormData(form);
+				const token = await humanToken(form);
+				if (token) data.set(TOKEN_FIELD, token);
+				const response = await fetch(form.dataset.endpoint || "", {
+					method: "POST",
+					body: data,
+					headers: { Accept: "application/json" },
+					credentials: "same-origin",
+				});
+				if (!response.ok) {
+					answer.textContent = reportFailure(response);
+					return;
+				}
+				/** @type {{status?: string, message?: string, reference?: string}} */
+				const body = (await response.json()).message || {};
+				if (body.status === "sent") {
+					form.reset();
+					answer.textContent = body.reference
+						? `Thank you. Your report is ${body.reference}; we'll email you if we need anything else.`
+						: "Thank you. Your report was sent.";
+				} else {
+					answer.textContent = body.message || REPORT_MESSAGES.failed;
+				}
+			} catch {
+				answer.textContent = REPORT_MESSAGES.failed;
+			} finally {
+				resetHuman(form);
+				button.disabled = false;
+			}
+		});
+	}
+
 	function boot() {
 		document.querySelectorAll(".vst-lost[data-search-endpoint]").forEach((root) => {
 			checkVin(root);
 			listMissing(root);
+			reportForm(/** @type {HTMLElement} */ (root));
 		});
 	}
 

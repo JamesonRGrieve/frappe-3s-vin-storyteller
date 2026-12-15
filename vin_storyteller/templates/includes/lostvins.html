@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- The lost-VIN page (/storyteller/lost): the crowdsourcing drive for cars missing from Mitsubishi's factory records.
      lostvins.js lists every known missing VIN range (the car search's missing=1 answer) grouped by market and model
-     year, each with a mailto asking for a photo of the VIN tag, and checks a visitor's VIN against the record. -->
+     year, each with a mailto asking for a photo of the VIN tag, checks a visitor's VIN against the record, and sends a
+     VIN tag photo as a Lost VIN Report (api.report_lost_vin; the site's Turnstile widget guards the form). -->
 <link rel="stylesheet" href="/assets/vin_storyteller/css/storyteller.css?v={{ vin_storyteller_asset_version() }}">
 <link rel="stylesheet" href="/assets/vin_storyteller/css/stats.css?v={{ vin_storyteller_asset_version() }}">
 <div class="vst vst-production vst-lost" data-search-endpoint="/api/method/vin_storyteller.api.search">
@@ -29,8 +30,9 @@
 			<li><strong>Check it below.</strong> If the car is on record, its story is already in the storyteller. If it
 				falls in a missing range, or isn't in the records at all, we want to hear from you.</li>
 			<li><strong>Send a photo of the VIN tag</strong> (the door sticker or the build plate under the bonnet, the one
-				with the paint, trim and option codes) to <a class="vst-lost-address" href="mailto:lostvin@3shub.ca">lostvin@3shub.ca</a>,
-				with anything else you know about the car: its colour, options and history.</li>
+				with the paint, trim and option codes) with <a href="#vst-lost-report-h">the form below</a>, or by email to
+				<a class="vst-lost-address" href="mailto:lostvin@3shub.ca">lostvin@3shub.ca</a>, with anything else you know
+				about the car: its colour, options and history.</li>
 		</ol>
 		<p class="vst-note">We read the codes off the tag and add the car to the record, labelled with where its details
 			came from, so the storyteller and the statistics count it like every other car. We use the photo only to read
@@ -47,6 +49,36 @@
 			<button type="submit" class="vst-stats-csv">Check</button>
 		</form>
 		<p class="vst-note vst-lost-answer" role="status" aria-live="polite"></p>
+	</section>
+
+	<section class="vst-stats-section" aria-labelledby="vst-lost-report-h">
+		<h3 id="vst-lost-report-h" class="vst-stats-h">Send a VIN tag</h3>
+		<form class="vst-lost-report" data-web-form="lost-vin-report" enctype="multipart/form-data"
+			data-endpoint="/api/method/vin_storyteller.api.report_lost_vin" novalidate>
+			<label class="vst-stats-field">VIN
+				<input name="vin" type="text" required minlength="6" maxlength="19" autocomplete="off" spellcheck="false"
+					autocapitalize="characters" placeholder="e.g. JA3AM84J3NY000001">
+			</label>
+			<label class="vst-stats-field">Your email address
+				<input name="email" type="email" required maxlength="254" autocomplete="email">
+			</label>
+			<label class="vst-stats-field">Your name <span class="vst-optional">(optional)</span>
+				<input name="name" type="text" maxlength="140" autocomplete="name">
+			</label>
+			<label class="vst-stats-field vst-lost-photo">Photo of the VIN tag (JPEG or PNG, up to 10 MB)
+				<input name="photo" type="file" required accept="image/jpeg,image/png">
+			</label>
+			<label class="vst-stats-field vst-lost-details">What else you know about the car <span class="vst-optional">(optional)</span>
+				<textarea name="details" rows="3" maxlength="2000"></textarea>
+			</label>
+			<label class="vst-lost-trap" aria-hidden="true">Website
+				<input name="website" type="text" tabindex="-1" autocomplete="off">
+			</label>
+			<button type="submit" class="vst-stats-csv">Send</button>
+		</form>
+		<p class="vst-note vst-lost-report-answer" role="status" aria-live="polite"></p>
+		<p class="vst-note">We keep your email address only to ask about the car, and delete it 90 days after we've finished
+			with your report.</p>
 	</section>
 
 	<section class="vst-stats-section" aria-labelledby="vst-lost-list-h">

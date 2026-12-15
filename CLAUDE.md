@@ -27,7 +27,10 @@ production record, which lives in its own MariaDB database (not the Frappe site 
   Charts follow their boxes' size (`StatsPage.followSize`, a ResizeObserver), not only the window's.
 - Lost VINs (`/storyteller/lost`): `templates/includes/lostvins.html` and `public/js/lostvins.js` (DOM only), built on
   the search API's `missing=1` (totals from `missing_groups` / `missing_serials`, which sum every range; a group's
-  ranges fetched on open via `stats-core.groupQuery` / `rangesOf`) and `tagMailto`; no endpoint of its own.
+  ranges fetched on open via `stats-core.groupQuery` / `rangesOf`) and `tagMailto`. Its VIN tag form posts to
+  `api.report_lost_vin`: checks in `lost_reports.py` (pure, Pillow re-encode, JPEG/PNG only), saving, editor ToDos,
+  the Turnstile check (public_site_router, soft dependency) and the daily email clear-out in `reports.py`, the
+  record in the `Lost VIN Report` DocType. Never store an uploaded photo's original bytes.
   Pages served as Builder Page copies of the markup need re-copying and a `?v=` bump after a release (README).
 - Car search (stats page "Find cars"): `vin_storyteller/search.py` (pure: SearchQuery, FoundCar),
   `ProductionRecords.search_cars` (regions via stats.region_of), `answer.search_answer`, endpoint `api.search`. Full VINs

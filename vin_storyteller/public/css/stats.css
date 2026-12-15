@@ -180,8 +180,25 @@
 .vst-lost-vin { overflow-wrap: anywhere; font-size: 14px; }
 .vst-lost-count { white-space: nowrap; color: var(--vst-soft); }
 .vst-lost-send { white-space: nowrap; font-weight: 700; color: var(--vst-fiji-hi); }
-/* Phones: the VIN pattern on its own line, the count and the link under it. */
+/* The VIN tag form: two columns of fields, the photo and the details full width; the honeypot is off screen. */
+.vst-lost-report { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; max-width: 760px; }
+.vst-lost-report .vst-stats-field input, .vst-lost-report .vst-stats-field textarea { width: 100%; min-width: 0; }
+.vst-lost-report .vst-stats-field textarea {
+	padding: 8px 10px; border: 1px solid var(--vst-line); border-radius: 8px; resize: vertical;
+	background: var(--vst-navy); color: var(--vst-text);
+	font-weight: 500; font-size: 14px; line-height: 1.4; font-family: inherit; letter-spacing: 0; text-transform: none;
+}
+.vst-lost-report .vst-stats-field textarea:focus-visible { outline: 3px solid var(--vst-fiji-hi); outline-offset: 2px; }
+.vst-lost-photo, .vst-lost-details, .vst-lost-report .cf-turnstile { grid-column: 1 / -1; }
+.vst-lost-report button { justify-self: start; min-height: 44px; padding: 8px 22px; }
+.vst-lost-report button:disabled { opacity: 0.6; cursor: wait; }
+.vst-optional { font-weight: 500; letter-spacing: 0; text-transform: none; }
+.vst-lost-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.vst-lost-report-answer:empty { display: none; }
+/* Phones: the VIN pattern on its own line, the count and the link under it; the form in one column. */
 @media (max-width: 560px) {
+	.vst-lost-report { grid-template-columns: minmax(0, 1fr); }
+	.vst-lost-report button { justify-self: stretch; }
 	.vst-lost-range { grid-template-columns: auto auto; justify-content: space-between; }
 	.vst-lost-vin { grid-column: 1 / -1; }
 	.vst-lost-check { display: grid; gap: 10px; }

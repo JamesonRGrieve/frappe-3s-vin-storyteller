@@ -24,6 +24,7 @@ from pymysql.connections import Connection
 from werkzeug.wrappers import Response
 
 import frappe
+from vin_storyteller import reports
 from vin_storyteller.answer import (
 	UNAVAILABLE,
 	RecordsUnavailable,
@@ -37,6 +38,7 @@ from vin_storyteller.answer import (
 	stats_answer,
 )
 from vin_storyteller.client import client_address
+from vin_storyteller.lost_reports import PHOTO_MAX_BYTES, InvalidReport, clean_photo, report_fields
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.search import InvalidSearch, parse_query
 from vin_storyteller.share import interior_look, preview_html, render_card, swatch_hints
@@ -281,6 +283,46 @@ def share_image(vin: str = "") -> Response:
 	response = Response(png, mimetype="image/png")
 	response.headers["Cache-Control"] = f"public, max-age={SHARE_CACHE_S}"
 	return response
+
+
+REPORTS_PER_WINDOW = 5
+REPORTS_LIMITED = f"You've sent {REPORTS_PER_WINDOW} reports this hour. Please try again later."
+
+
+def _missing_range(vin: str) -> str:
+	"""The known missing range a reported VIN falls in, as 'year first-last', or "" (none, or the record is down)."""
+	try:
+		with _records() as records:
+			missing, _total = records.missing_ranges(parse_query({"q": vin}))
+	except pymysql.MySQLError:
+		return ""
+	if not missing:
+		return ""
+	gap = missing[0]
+	return f"{gap.model_year} {gap.first}-{gap.last}".strip()
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def report_lost_vin(
+	vin: str = "", email: str = "", name: str = "", details: str = "", website: str = "", **_form: str
+) -> dict[str, str]:
+	"""The lost-VIN page's form (multipart, the tag photo in `photo`): a VIN tag saved as a Lost VIN Report, for the
+	editors to read and add (operator, 2026-12-15: into the ERP, not CRM, not email). `website` is a honeypot a
+	person never fills: a report with it is answered as sent and dropped. A Turnstile token is required (403 without),
+	then REPORTS_PER_WINDOW reports an hour per client."""
+	if website:
+		return {"status": "sent", "reference": ""}
+	reports.require_human(frappe.form_dict)
+	_count_lookup("reports", REPORTS_PER_WINDOW, REPORTS_LIMITED)
+	upload = frappe.request.files.get("photo")
+	data = upload.stream.read(PHOTO_MAX_BYTES + 1) if upload else b""
+	try:
+		fields = report_fields(vin, email, name, details)
+		photo, extension = clean_photo(data)
+	except InvalidReport as error:
+		return {"status": "invalid", "message": str(error)}
+	reference = reports.save_report(fields, photo, extension, _missing_range(fields.vin))
+	return {"status": "sent", "reference": reference}
 
 
 class PublicSite(Protocol):

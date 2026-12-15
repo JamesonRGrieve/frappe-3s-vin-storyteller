@@ -3,9 +3,9 @@
 provenance, regions named as the charts name them."""
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -141,11 +141,10 @@ def searched(records: ProductionRecords, **params: str) -> dict[str, Any]:
 	"""A search's answer body, typed for the tests below."""
 
 	@contextmanager
-	def session() -> Iterator[ProductionRecords]:
+	def session() -> Generator[ProductionRecords, None, None]:
 		yield records
 
-	body: dict[str, Any] = search_answer(params, session, (sqlite3.Error,))
-	return body
+	return cast(dict[str, Any], search_answer(params, session, (sqlite3.Error,)))
 
 
 def test_missing_only_sums_every_range_by_market_and_year_not_only_the_listed_ones(

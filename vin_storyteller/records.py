@@ -46,7 +46,9 @@ class AddedRecord:
 	pattern_year: str  # the model year whose CAPS cars supplied the model line
 
 
-def add_record(connection: Connection, raw_vin: str, provenance: str, paramstyle: str = "format") -> AddedRecord:
+def add_record(
+	connection: Connection, raw_vin: str, provenance: str, paramstyle: str = "format"
+) -> AddedRecord:
 	"""Insert a non-CAPS production record for `raw_vin` (a 17-character VIN, or a JDM GTO chassis number), with
 	`provenance` naming its source."""
 	provenance = " ".join((provenance or "").split())

@@ -192,7 +192,6 @@
 .vst-lost-photo, .vst-lost-details, .vst-lost-report .cf-turnstile { grid-column: 1 / -1; }
 .vst-lost-report button { justify-self: start; min-height: 44px; padding: 8px 22px; }
 .vst-lost-report button:disabled { opacity: 0.6; cursor: wait; }
-.vst-optional { font-weight: 500; letter-spacing: 0; text-transform: none; }
 .vst-lost-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .vst-lost-report-answer:empty { display: none; }
 /* Phones: the VIN pattern on its own line, the count and the link under it; the form in one column. */

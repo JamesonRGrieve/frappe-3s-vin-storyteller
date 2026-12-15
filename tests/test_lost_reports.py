@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Lost VIN reports' checks (lost_reports): the text fields, the photo's type, size and clean-up, and when a report
-closes and loses its email address."""
+closes."""
 
 import io
 from datetime import datetime, timedelta
@@ -12,12 +12,10 @@ from vin_storyteller import lost_reports
 from vin_storyteller.lost_reports import (
 	CLOSED,
 	DETAILS_MAX,
-	EMAIL_KEPT_DAYS,
 	InvalidReport,
 	ReportFields,
 	clean_photo,
 	closed_on,
-	email_cutoff,
 	photo_kind,
 	report_fields,
 )
@@ -101,11 +99,10 @@ def test_a_photo_with_too_many_pixels_is_refused(monkeypatch: pytest.MonkeyPatch
 		clean_photo(photo("PNG", rotated=False))
 
 
-def test_a_report_closes_once_and_loses_its_email_ninety_days_on() -> None:
+def test_a_report_closes_once() -> None:
 	earlier = NOW - timedelta(days=3)
 	assert closed_on("New", earlier, NOW) is None
 	assert closed_on("Read", None, NOW) is None
 	for status in CLOSED:
 		assert closed_on(status, None, NOW) == NOW
 		assert closed_on(status, earlier, NOW) == earlier
-	assert email_cutoff(NOW) == NOW - timedelta(days=EMAIL_KEPT_DAYS)

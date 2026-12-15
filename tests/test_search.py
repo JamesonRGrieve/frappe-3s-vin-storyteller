@@ -156,7 +156,8 @@ def test_missing_only_sums_every_range_by_market_and_year_not_only_the_listed_on
 	assert total > len(body["missing"])  # more ranges than one answer lists
 	assert sum(int(g["ranges"]) for g in groups) == total
 	assert body["missing_serials"] == sum(int(g["serials"]) for g in groups) >= total
-	assert groups[0]["market"] == "us" and groups[-1]["market"] == "au"
+	assert groups[0]["market"] == "us" and groups[-1]["market"] == "jp"
+	assert {g["market"] for g in groups} == {"us", "au", "jp"}
 	us_years = [str(g["model_year"]) for g in groups if g["market"] == "us"]
 	assert us_years == sorted(us_years) and any(g["notes"] for g in groups)
 	serial = searched(records, q="000600")  # a search, not "missing only": its ranges, no sums
@@ -189,6 +190,37 @@ def test_missing_groups_sum_ranges_serials_and_notes_in_order() -> None:
 def test_an_australian_vin_in_a_gap_and_a_car_on_record_is_never_missing(records):
 	assert run(records, q="JMFJF5S24NJ000002")["missing"][0]["market"] == "au"
 	assert run(records, q="JA3AM84J3NY000001")["missing_total"] == 0
+
+
+def test_a_japanese_chassis_number_in_a_gap_comes_back_missing_with_or_without_its_hyphen(
+	records: ProductionRecords,
+) -> None:
+	for typed in ("Z16A-0000145", "Z16A0000145"):
+		body = searched(records, q=typed)
+		(gap,) = body["missing"]
+		assert (gap["market"], gap["model_year"], gap["vin"], gap["count"]) == ("jp", "1991", "Z16A-0000145", 1)
+	assert searched(records, q="Z16A-0000146")["missing_total"] == 0  # between two gaps, in no range
+	assert searched(records, q="Z15A-0000145")["missing_total"] == 0  # another model's numbers
+
+
+def test_a_japanese_chassis_number_on_record_is_never_missing(
+	records: ProductionRecords, connection: sqlite3.Connection
+) -> None:
+	connection.execute(
+		"INSERT INTO MissingRange (Market, ModelYear, VinPattern, FirstSerial, LastSerial, Note) "
+		"VALUES ('jp', '91', 'Z16A-0', '000130', '000135', '')"
+	)
+	assert searched(records, q="Z16A-0000133")["missing_total"] == 1
+	assert searched(records, q="Z16A0000132")["missing_total"] == 0  # Z16A-0000132 is on record
+
+
+def test_japanese_ranges_are_listed_for_japan_and_the_gto_only(records: ProductionRecords) -> None:
+	japan = searched(records, missing="1", market="Japan")
+	assert japan["missing"] and {g["market"] for g in japan["missing"]} == {"jp"}
+	assert all(g["vin"].startswith(("Z16A-0", "Z15A-0")) for g in japan["missing"])
+	assert {g["market"] for g in searched(records, missing="1", model="GTO")["missing_groups"]} == {"jp"}
+	assert "jp" not in {g["market"] for g in searched(records, missing="1", model="3000GT")["missing_groups"]}
+	assert "jp" not in {g["market"] for g in searched(records, missing="1", market="Australia")["missing_groups"]}
 
 
 # Sort, model line and build-period filters, breakdowns and CSV (card 391).

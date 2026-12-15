@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The lost-VIN report form's Frappe side: the human check, saving a report with its photo, the editors' to-dos, and
-the daily job that clears an old report's email address. The checks themselves are in lost_reports (Frappe-free).
+"""The lost-VIN report form's Frappe side: the human check, saving a report with its photo and the editors' to-dos.
+The checks themselves are in lost_reports (Frappe-free). The reporter's email address stays on the report until an
+editor removes it: no retention period is set.
 
 The human check is Cloudflare Turnstile through frappe-public-site-router, a soft dependency: its Public Site holds
 the site and secret keys and its site_forms.check_submission verifies the token. Without that app, a site, the
@@ -12,8 +13,7 @@ from typing import Protocol, cast
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils.data import now_datetime
-from vin_storyteller.lost_reports import CLOSED, ReportFields, email_cutoff
+from vin_storyteller.lost_reports import ReportFields
 
 DOCTYPE = "Lost VIN Report"
 EDITOR_ROLE = "VIN Storyteller Editor"
@@ -90,11 +90,3 @@ def save_report(fields: ReportFields, photo: bytes, extension: str, missing_rang
 			}
 		).insert(ignore_permissions=True)
 	return name
-
-
-def clear_old_emails() -> None:
-	"""Daily (hooks.scheduler_events): clear the email address of every report closed EMAIL_KEPT_DAYS ago or more."""
-	cutoff = email_cutoff(now_datetime())
-	due = {"status": ["in", list(CLOSED)], "closed_on": ["<=", cutoff], "email": ["!=", ""]}
-	for name in frappe.get_all(DOCTYPE, filters=due, pluck="name"):
-		frappe.db.set_value(DOCTYPE, name, "email", "", update_modified=False)

@@ -62,13 +62,13 @@
 			<label class="vst-stats-field">Your email address
 				<input name="email" type="email" required maxlength="254" autocomplete="email">
 			</label>
-			<label class="vst-stats-field">Your name <span class="vst-optional">(optional)</span>
+			<label class="vst-stats-field">Your name (optional)
 				<input name="name" type="text" maxlength="140" autocomplete="name">
 			</label>
 			<label class="vst-stats-field vst-lost-photo">Photo of the VIN tag (JPEG or PNG, up to 10 MB)
 				<input name="photo" type="file" required accept="image/jpeg,image/png">
 			</label>
-			<label class="vst-stats-field vst-lost-details">What else you know about the car <span class="vst-optional">(optional)</span>
+			<label class="vst-stats-field vst-lost-details">What else you know about the car (optional)
 				<textarea name="details" rows="3" maxlength="2000"></textarea>
 			</label>
 			<label class="vst-lost-trap" aria-hidden="true">Website
@@ -77,24 +77,24 @@
 			<button type="submit" class="vst-stats-csv">Send</button>
 		</form>
 		<p class="vst-note vst-lost-report-answer" role="status" aria-live="polite"></p>
-		<p class="vst-note">We keep your email address only to ask about the car, and delete it 90 days after we've finished
-			with your report.</p>
+		<p class="vst-note">We use your email address only to ask about the car, and never publish it.</p>
 	</section>
 
 	<section class="vst-stats-section" aria-labelledby="vst-lost-list-h">
 		<h3 id="vst-lost-list-h" class="vst-stats-h">The missing ranges</h3>
-		<p class="vst-note">Every run of serial numbers the factory records skip, for the North American and Australian
-			cars, by model year. Open a year to see its ranges. A range written with <code>*</code> stands for the characters
-			that vary from car to car.</p>
+		<p class="vst-note">Every run of serial numbers the factory records skip, for the North American, Australian and
+			Japanese cars, by model year. Open a year to see its ranges. A range written with <code>*</code> stands for the
+			characters that vary from car to car; a Japanese GTO's range is of chassis numbers.</p>
 		<p class="vst-status" role="status" aria-live="polite" hidden></p>
 		<ul class="vst-stats-tiles vst-lost-totals" aria-label="Totals" hidden></ul>
 		<div class="vst-lost-groups"></div>
 	</section>
 
 	<section class="vst-stats-section" aria-labelledby="vst-lost-elsewhere-h">
-		<h3 id="vst-lost-elsewhere-h" class="vst-stats-h">Cars from other markets</h3>
-		<p class="vst-note">The records for Japanese, European and other export cars have gaps too, but they aren't
-			numbered in runs we can list. If your car's story comes up thin, send its VIN tag anyway.</p>
+		<h3 id="vst-lost-elsewhere-h" class="vst-stats-h">European and other export cars</h3>
+		<p class="vst-note">The export record's frame numbers run without a break from the first car to the last one we
+			hold in every series, so there's no gap between known cars to list. A car numbered past the last one on record
+			can still be missing: if your car isn't found, or its story comes up thin, send its VIN tag.</p>
 	</section>
 
 	<p class="vst-source">The VIN Storyteller is open source under the AGPL-3.0:

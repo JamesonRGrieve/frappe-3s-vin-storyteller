@@ -1,10 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The lost-VIN report form (api.report_lost_vin, reports): a report saved with its photo private and clean, the
-editors' to-dos, the human check, the honeypot, the limit, and the email address cleared after a closed report's
-90 days."""
+editors' to-dos, the human check, the honeypot and the limit."""
 
 import io
-from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -14,9 +12,8 @@ from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 import frappe
-from frappe.utils.data import now_datetime
 from vin_storyteller import api, hooks, reports
-from vin_storyteller.lost_reports import EMAIL_KEPT_DAYS, PHOTO_MISSING
+from vin_storyteller.lost_reports import PHOTO_MISSING
 from vin_storyteller.tests.base import CLIENT, ProductionRecordTestCase
 
 GAP_VIN = "JB3AN74K9SY008484"  # a 1995 serial in a known missing range (migration 0011)
@@ -168,29 +165,9 @@ class TestHumanCheck(ProductionRecordTestCase):
 				self.check(apps, request_site, form)
 
 
-class TestEmailCleanUp(ProductionRecordTestCase):
-	def report(self, status: str, closed_days_ago: int | None) -> str:
-		doc = frappe.get_doc(
-			{"doctype": reports.DOCTYPE, "vin": GAP_VIN, "status": status, "email": "owner@example.com"}
-		).insert(ignore_permissions=True)
-		name = str(doc.name)
-		if closed_days_ago is not None:
-			closed = now_datetime() - timedelta(days=closed_days_ago)
-			frappe.db.set_value(reports.DOCTYPE, name, "closed_on", closed, update_modified=False)
-		return name
-
-	def test_a_report_closed_ninety_days_ago_loses_its_email_and_no_other_does(self) -> None:
-		old_added = self.report("Added", EMAIL_KEPT_DAYS + 1)
-		old_rejected = self.report("Rejected", EMAIL_KEPT_DAYS)
-		recent = self.report("Added", EMAIL_KEPT_DAYS - 1)
-		still_open = self.report("Read", None)
-		reports.clear_old_emails()
-		emails = {
-			name: frappe.db.get_value(reports.DOCTYPE, name, "email") for name in (old_added, old_rejected)
-		}
-		self.assertEqual(emails, {old_added: "", old_rejected: ""})
-		for name in (recent, still_open):
-			self.assertEqual(frappe.db.get_value(reports.DOCTYPE, name, "email"), "owner@example.com")
-
-	def test_the_daily_job_is_scheduled(self) -> None:
-		self.assertEqual(hooks.scheduler_events, {"daily": ["vin_storyteller.reports.clear_old_emails"]})
+class TestNoRetentionJob(ProductionRecordTestCase):
+	def test_no_job_clears_a_reporters_email(self) -> None:
+		# No retention period is set for a reporter's email address (operator, 2026-12-15): it stays until an editor
+		# removes it.
+		self.assertFalse(hasattr(hooks, "scheduler_events"))
+		self.assertFalse(hasattr(reports, "clear_old_emails"))

@@ -395,6 +395,7 @@ test("a lost-VIN group asks for its own market and model year, an unknown year f
 	assert.equal(core.groupQuery({ market: "au", model_year: "" }), "missing=1&market=Australia");
 	assert.equal(core.groupQuery({ market: "xx", model_year: "" }), "missing=1&market=xx");
 	assert.equal(core.MARKET_NAMES.us, "North America");
+	assert.equal(core.groupQuery({ market: "jp", model_year: "1991" }), "missing=1&market=Japan&from=1991&to=1991");
 });
 
 // Card 391: the search in the address, sort, model line and build period, breakdowns and the full CSV.

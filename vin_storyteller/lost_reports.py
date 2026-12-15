@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Lost VIN reports, sent from the lost-VIN page's form: the checks a report must pass, its photo's clean-up and when
-the reporter's email address is cleared. No Frappe import: the endpoint is api.report_lost_vin, the saving is in
+a report was closed. No Frappe import: the endpoint is api.report_lost_vin, the saving is in
 reports, and the record is the Lost VIN Report DocType.
 
 A photo is checked by its first bytes (JPEG or PNG, never by its name), at most PHOTO_MAX_BYTES and PHOTO_MAX_PIXELS,
@@ -12,14 +12,13 @@ from __future__ import annotations
 import io
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 PHOTO_MAX_BYTES = 10 * 1024 * 1024
 PHOTO_MAX_PIXELS = 50_000_000
 JPEG_QUALITY = 90
-EMAIL_KEPT_DAYS = 90  # after a report is closed (Added or Rejected)
 NAME_MAX = 140
 DETAILS_MAX = 2000
 EMAIL_MAX = 254
@@ -104,8 +103,3 @@ def closed_on(status: str, current: datetime | None, now: datetime) -> datetime 
 	if status not in CLOSED:
 		return None
 	return current or now
-
-
-def email_cutoff(now: datetime) -> datetime:
-	"""Reports closed before this lose their email address (the daily job)."""
-	return now - timedelta(days=EMAIL_KEPT_DAYS)

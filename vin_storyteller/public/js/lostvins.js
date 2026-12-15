@@ -17,6 +17,7 @@
 	};
 	const HTTP_TOO_MANY_REQUESTS = 429;
 	const SEARCH_TEXT = /^[A-Z0-9]{6,17}$/;
+	const CHASSIS_NUMBER = /^Z1[56]A0[0-9]{6}$/; // a Japanese GTO's, typed without its hyphen
 
 	function element(tag, className, text) {
 		const node = document.createElement(tag);
@@ -200,7 +201,8 @@
 				return;
 			}
 			answer.replaceChildren();
-			const exact = (body.cars || []).find((car) => car.vin === text);
+			// A chassis number is typed without its hyphen (Z16A0011338); the record has it (Z16A-0011338).
+			const exact = (body.cars || []).find((car) => car.vin.replace(/-/g, "") === text);
 			if (exact) {
 				answer.append(
 					`${text} is on record. `,
@@ -210,7 +212,7 @@
 				return;
 			}
 			const range = (body.missing || [])[0];
-			const fullVin = text.length === 17;
+			const fullVin = text.length === 17 || CHASSIS_NUMBER.test(text);
 			if (!fullVin && !range && body.total) {
 				answer.append(
 					`${core.formatNumber(body.total)} ${body.total === 1 ? "car" : "cars"} on record match ${text}. `,

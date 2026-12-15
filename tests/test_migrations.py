@@ -30,6 +30,7 @@ SHIPPED = [
 	"0010_paint_aliases",
 	"0011_new_records",
 	"0012_catalogue_records",
+	"0013_japan_missing_ranges",
 ]
 
 

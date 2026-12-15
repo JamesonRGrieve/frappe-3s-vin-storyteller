@@ -228,9 +228,8 @@ Its **Send a VIN tag** form posts to `vin_storyteller.api.report_lost_vin` (gues
 - the VIN, the reporter's name, email and notes, the known missing range the VIN falls in (if any), and the photo as a
   private File attached to the report;
 - a ToDo for every enabled user with the *VIN Storyteller Editor* role (Administrator when there is none);
-- statuses New → Read → Added / Rejected; closing stamps `closed_on`, and a daily job
-  (`reports.clear_old_emails`) clears the email address 90 days after that. Only the editor role (and System
-  Manager) can read the email field.
+- statuses New → Read → Added / Rejected; closing stamps `closed_on`. Only the editor role (and System Manager) can
+  read the email field. No retention period is set: the address stays on the report until an editor removes it.
 
 The photo is checked by its first bytes (JPEG or PNG only; the file input's `accept` makes iOS convert HEIC), at
 most 10 MB and 50 megapixels, turned upright and re-encoded from its pixels, so no EXIF (GPS), XMP or ICC data is
@@ -429,7 +428,8 @@ codes for the same colour or equipment, so a spec run can read smaller than it r
 
 A site built with Frappe Builder can serve these pages as Builder Pages holding a copy of the templates' markup
 instead, inside the site's own header and footer. A copy doesn't follow the app: after each release that changes a
-template, its CSS or its JS, re-copy the changed markup and set every `?v=` to the new release.
+template, re-copy the changed markup. The copy must keep the app's markup out of any site style reset (both
+stylesheets style it) and give it the content width, not a narrow text column.
 
 ## Development
 

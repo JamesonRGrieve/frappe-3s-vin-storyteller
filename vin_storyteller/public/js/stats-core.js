@@ -521,7 +521,7 @@
 
 	const TAG_ADDRESS = "lostvin@3shub.ca"; // lost-VIN reports (operator, 2026-11-12)
 	/** @type {Record<string, string>} */
-	const MARKET_NAMES = { us: "North America", au: "Australia" };
+	const MARKET_NAMES = { us: "North America", au: "Australia", jp: "Japan" };
 
 	/** @typedef {{market: string, model_year: string}} MarketYear */
 

@@ -18,6 +18,7 @@ from vin_storyteller.search import (
 	FoundCar,
 	InvalidSearch,
 	breakdown,
+	chassis_on_record_key,
 	missing_markets,
 	parse_query,
 	searched_serial,
@@ -147,10 +148,20 @@ def test_a_filter_takes_at_most_twenty_values():
 def test_the_stealth_alone_has_no_australian_missing_ranges():
 	assert missing_markets(parse_query({"model": "Stealth"})) == ("us",)
 	assert missing_markets(parse_query({"model": "3000GT,Stealth"})) == ("au", "us")
+	assert missing_markets(parse_query({"model": "GTO,Stealth"})) == ("jp", "us")
+	assert missing_markets(parse_query({})) == ("au", "jp", "us")
 
 
 def test_an_export_vin_names_no_missing_range():
 	assert searched_serial("JMAXXXXXXXXXXXXXX") is None
+
+
+def test_a_japanese_chassis_number_names_its_model_and_serial():
+	assert searched_serial("Z16A-0011338") == ("jp", "Z16A", "011338")
+	assert searched_serial("Z15A0300002") == ("jp", "Z15A", "300002")
+	assert searched_serial("Z16A-1011338") is None  # the ranges hold numbers below a million
+	assert chassis_on_record_key("Z16A0011338") == "Z16A-0011338"
+	assert chassis_on_record_key("JA3AM84J3NY000001") == ""
 
 
 def test_a_breakdown_names_its_top_values_and_sums_the_rest():

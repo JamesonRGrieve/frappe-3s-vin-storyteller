@@ -236,34 +236,50 @@ class MissingEntry:
 	note: str
 
 
+MISSING_MARKET_NAMES = (("us", "North America"), ("au", "Australia"), ("jp", "Japan"))
+CHASSIS_NUMBER = re.compile(r"^(Z1[56]A)-?0([0-9]{6})$")  # a Japanese GTO's: Z16A-0011338
+
+
 def missing_markets(query: SearchQuery) -> tuple[str, ...]:
-	"""Which missing-range markets ('us', 'au') the query's model, market and region filters can cover."""
-	markets = {"us", "au"}
+	"""Which missing-range markets ('us', 'au', 'jp') the query's model, market and region filters can cover."""
+	markets = {"us", "au", "jp"}
 	if query.models:
 		if "Stealth" not in query.models and "3000GT" not in query.models:
-			return ()
+			markets &= {"jp"}
 		if "3000GT" not in query.models:
 			markets.discard("au")  # the Australian cars are 3000GTs
+		if "GTO" not in query.models:
+			markets.discard("jp")  # the Japanese cars are GTOs
 	chosen = set(query.markets) | {
 		"North America" if r in NORTH_AMERICAN_REGIONS or r.startswith("North America") else r
 		for r in query.regions
 	}
 	if chosen:
-		markets &= {m for m, name in (("us", "North America"), ("au", "Australia")) if name in chosen}
+		markets &= {m for m, name in MISSING_MARKET_NAMES if name in chosen}
 	return tuple(sorted(markets))
 
 
 def searched_serial(text: str) -> tuple[str, str, str] | None:
-	"""(market or '', year letter or '', serial) a search text names: a full US/Australian VIN, or a 6-digit serial."""
+	"""(market or '', year letter or chassis model or '', serial) a search text names: a full US/Australian VIN, a
+	Japanese chassis number ('jp', 'Z16A', '011338'), or a 6-digit serial."""
 	if FULL_VIN.match(text):
 		if text.startswith(("JA3", "JB3")):
 			return "us", text[9], text[11:]
 		if text.startswith("JMF"):
 			return "au", text[9], text[11:]
 		return None
+	chassis = CHASSIS_NUMBER.match(text)
+	if chassis:
+		return "jp", chassis[1], chassis[2]
 	if re.fullmatch(r"[0-9]{6}", text):
 		return "", "", text
 	return None
+
+
+def chassis_on_record_key(text: str) -> str:
+	"""A Japanese chassis number as the record stores it ('Z16A-0011338'), or "" for any other text."""
+	chassis = CHASSIS_NUMBER.match(text)
+	return f"{chassis[1]}-0{chassis[2]}" if chassis else ""
 
 
 def missing_entry(row: tuple, vin: str = "") -> MissingEntry:

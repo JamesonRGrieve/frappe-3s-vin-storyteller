@@ -21,6 +21,7 @@ from vin_storyteller.search import (
 	MissingEntry,
 	MissingGroup,
 	SearchQuery,
+	chassis_on_record_key,
 	found_car,
 	in_built_range,
 	missing_entry,
@@ -939,11 +940,8 @@ class ProductionRecords:
 			markets = tuple(m for m in markets if m == named[0])
 		if not markets:
 			return ()
-		if (
-			named
-			and len(query.text) == 17
-			and self._one("SELECT 1 FROM Production WHERE VIN = %s", (query.text,))
-		):
+		whole = query.text if named and len(query.text) == 17 else chassis_on_record_key(query.text)
+		if whole and self._one("SELECT 1 FROM Production WHERE VIN = %s", (whole,)):
 			return ()  # on record: not missing
 		where = ["Market IN (" + ", ".join(["%s"] * len(markets)) + ")"]
 		params: list = list(markets)
@@ -961,13 +959,15 @@ class ProductionRecords:
 			if letter and market == "us":
 				where.append("ModelYear = %s")
 				params.append(YEAR_CODES.get(letter, ""))
+			if market == "jp":
+				where.append("VinPattern = %s")
+				params.append(f"{letter}-0")  # Z16A's numbers, not Z15A's
 		rows = self._rows(
 			"SELECT Market, ModelYear, VinPattern, FirstSerial, LastSerial, Note FROM MissingRange "
 			f"WHERE {' AND '.join(where)} ORDER BY Market DESC, ModelYear, FirstSerial",
 			tuple(params),
 		)
-		full_vin = query.text if named and len(query.text) == 17 else ""
-		return tuple(missing_entry(row, full_vin) for row in rows)
+		return tuple(missing_entry(row, whole if named else "") for row in rows)
 
 	def record_story(self, vin: str, name: str, at: datetime) -> None:
 		"""Log a story told, as the original storyteller did: the VIN, the visitor's name, the hour and the time."""

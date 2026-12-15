@@ -11,7 +11,8 @@ class LostVINReport(Document):
 	Closed On, from which the daily job (reports.clear_old_emails) counts before clearing the email address."""
 
 	def validate(self) -> None:
-		current = self.get("closed_on")  # a datetime from the database, the 'YYYY-MM-DD HH:MM:SS[.ffffff]' text a form sends
+		# A datetime from the database, or the 'YYYY-MM-DD HH:MM:SS[.ffffff]' text a form sends.
+		current = self.get("closed_on")
 		if isinstance(current, str) and current:
 			stamped = datetime.fromisoformat(current)
 		else:

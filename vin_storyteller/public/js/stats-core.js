@@ -539,37 +539,20 @@
 		return `mailto:${TAG_ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 	}
 
-	// The lost-VIN page's groups: missing ranges by market, then model year (a year not known sorts last), each with
-	// its ranges and how many serials they hold, and the totals.
-	function missingGroups(entries) {
-		const groups = new Map();
-		for (const entry of entries) {
-			const key = `${entry.market}|${entry.model_year}`;
-			if (!groups.has(key)) {
-				groups.set(key, {
-					market: entry.market,
-					marketName: MARKET_NAMES[entry.market] || entry.market,
-					year: entry.model_year,
-					ranges: [],
-					serials: 0,
-				});
-			}
-			const group = groups.get(key);
-			group.ranges.push(entry);
-			group.serials += entry.count;
+	// The lost-VIN page's groups and totals come from the API (missing_groups), which sums every range.
+	// The search parameters that list one lost-VIN group's ranges (the API's missing_groups entry): its market, and its
+	// model year when known. An Australian answer also carries the cars whose year isn't known: rangesOf picks the group's.
+	function groupQuery(group) {
+		const params = new URLSearchParams({ missing: "1", market: MARKET_NAMES[group.market] || group.market });
+		if (group.model_year) {
+			params.set("from", group.model_year);
+			params.set("to", group.model_year);
 		}
-		const marketRank = (m) => (m === "us" ? 0 : m === "au" ? 1 : 2);
-		const list = [...groups.values()].sort(
-			(a, b) =>
-				marketRank(a.market) - marketRank(b.market) ||
-				a.market.localeCompare(b.market) ||
-				(a.year || "9999").localeCompare(b.year || "9999"),
-		);
-		return {
-			groups: list,
-			ranges: entries.length,
-			serials: list.reduce((n, g) => n + g.serials, 0),
-		};
+		return params.toString();
+	}
+
+	function rangesOf(entries, group) {
+		return entries.filter((e) => e.market === group.market && e.model_year === group.model_year);
 	}
 
 	// --- the address: a filtered view is shareable -----------------------------------------------------------
@@ -701,7 +684,9 @@
 		carCells,
 		missingCells,
 		tagMailto,
-		missingGroups,
+		groupQuery,
+		rangesOf,
+		MARKET_NAMES,
 		TAG_ADDRESS,
 		SEARCH_FIELDS,
 		SORT_TITLES,

@@ -280,6 +280,33 @@ def missing_entry(row: tuple, vin: str = "") -> MissingEntry:
 	)
 
 
+@dataclass(frozen=True)
+class MissingGroup:
+	"""The known missing ranges of one market and model year, summed (the lost-VIN page's totals)."""
+
+	market: str  # 'us' / 'au'
+	model_year: str  # '1991', '' when not known (Australia)
+	ranges: int
+	serials: int
+	notes: tuple[str, ...]  # the ranges' notes, each once, in order
+
+
+def missing_groups(entries: list[MissingEntry]) -> tuple[MissingGroup, ...]:
+	"""Missing ranges summed by market (North America first) and model year (a year not known last)."""
+	sums: dict[tuple[str, str], tuple[int, int, dict[str, None]]] = {}
+	for entry in entries:
+		ranges, serials, notes = sums.get((entry.market, entry.model_year), (0, 0, {}))
+		if entry.note:
+			notes[entry.note] = None
+		sums[entry.market, entry.model_year] = (ranges + 1, serials + entry.count, notes)
+	order = sorted(sums, key=lambda key: (key[0] != "us", key[0], key[1] or "9999"))
+	groups: list[MissingGroup] = []
+	for market, year in order:
+		ranges, serials, notes = sums[market, year]
+		groups.append(MissingGroup(market, year, ranges, serials, tuple(notes)))
+	return tuple(groups)
+
+
 def calendar_built(built: str) -> str:
 	"""A 'YYMMP' build date as a sortable key: 2000's '00…' after the 1990s."""
 	return ("1" if built[:2] < "50" else "0") + built if built else ""

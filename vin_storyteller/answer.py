@@ -196,7 +196,8 @@ def search_answer(
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
 ) -> dict:
-	"""The API response body for a car search: status found (cars, total, page, pages, truncated) | invalid."""
+	"""The API response body for a car search: status found (cars, total, page, pages, truncated; missing ranges,
+	and for "missing only" their sums by market and model year) | invalid."""
 	try:
 		query = parse_query(params)
 	except InvalidSearch as error:
@@ -207,9 +208,11 @@ def search_answer(
 		with open_records() as records:
 			if query.missing_only:
 				matching, truncated, names = [], False, {}
+				groups = records.missing_summary(query)
 			else:
 				matching, truncated = records.matching_cars(query)
 				names = records.breakdown_names() if matching else {}
+				groups = ()
 			missing, missing_total = records.missing_ranges(query)
 	except database_errors as error:
 		raise RecordsUnavailable from error
@@ -225,6 +228,9 @@ def search_answer(
 		"breakdown": breakdown(matching, names) if matching else {},
 		"missing": [asdict(entry) for entry in missing],
 		"missing_total": missing_total,
+		# "Missing only": every range summed by market and model year, not only the listed ones.
+		"missing_groups": [asdict(group) for group in groups],
+		"missing_serials": sum(group.serials for group in groups),
 	}
 
 

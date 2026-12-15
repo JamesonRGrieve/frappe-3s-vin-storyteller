@@ -10,7 +10,7 @@ import pytest
 from vin_storyteller.answer import SEARCH_TOO_BROAD, RecordsUnavailable, search_answer
 from vin_storyteller.records import add_record
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.search import InvalidSearch, SearchQuery, parse_query
+from vin_storyteller.search import InvalidSearch, MissingEntry, SearchQuery, missing_groups, parse_query
 
 
 @pytest.fixture
@@ -133,6 +133,42 @@ def test_missing_only_lists_the_gaps_the_filters_cover(records):
 	assert australia["missing"] and {g["market"] for g in australia["missing"]} == {"au"}
 	assert all(g["vin"].startswith("JMFJF5S24*J") for g in australia["missing"])
 	assert run(records, missing="1", **{"from": "1997", "to": "1997"})["missing_total"] == 0
+
+
+def test_missing_only_sums_every_range_by_market_and_year_not_only_the_listed_ones(records):
+	body = run(records, missing="1")
+	groups = body["missing_groups"]
+	assert body["missing_total"] > len(body["missing"])  # more ranges than one answer lists
+	assert sum(g["ranges"] for g in groups) == body["missing_total"]
+	assert body["missing_serials"] == sum(g["serials"] for g in groups) >= body["missing_total"]
+	assert groups[0]["market"] == "us" and groups[-1]["market"] == "au"
+	us_years = [g["model_year"] for g in groups if g["market"] == "us"]
+	assert us_years == sorted(us_years) and any(g["notes"] for g in groups)
+	serial = run(records, q="000600")  # a search, not "missing only": its ranges, no sums
+	assert serial["missing"] and serial["missing_groups"] == [] and serial["missing_serials"] == 0
+
+
+def test_missing_groups_sum_ranges_serials_and_notes_in_order():
+	def entry(market, year, first, last, note=""):
+		return MissingEntry(market, year, f"X{first}-{last}", first, last, int(last) - int(first) + 1, note)
+
+	groups = missing_groups(
+		[
+			entry("au", "", "000011", "000017"),
+			entry("us", "1995", "008484", "008484", "a"),
+			entry("au", "1994", "000001", "000001"),
+			entry("us", "1991", "000100", "000109", "b"),
+			entry("us", "1995", "009000", "009001", "a"),
+			entry("us", "1995", "009100", "009100", "c"),
+		]
+	)
+	assert [(g.market, g.model_year, g.ranges, g.serials, g.notes) for g in groups] == [
+		("us", "1991", 1, 10, ("b",)),
+		("us", "1995", 3, 4, ("a", "c")),
+		("au", "1994", 1, 1, ()),
+		("au", "", 1, 7, ()),
+	]
+	assert missing_groups([]) == ()
 
 
 def test_an_australian_vin_in_a_gap_and_a_car_on_record_is_never_missing(records):

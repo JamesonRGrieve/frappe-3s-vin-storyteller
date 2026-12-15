@@ -19,10 +19,12 @@ from vin_storyteller.search import (
 	PAGE_SIZE,
 	FoundCar,
 	MissingEntry,
+	MissingGroup,
 	SearchQuery,
 	found_car,
 	in_built_range,
 	missing_entry,
+	missing_groups,
 	missing_markets,
 	searched_serial,
 	sorted_cars,
@@ -921,26 +923,34 @@ class ProductionRecords:
 	def missing_ranges(self, query: SearchQuery) -> tuple[tuple[MissingEntry, ...], int]:
 		"""The known missing VIN ranges a search covers (for a full VIN not on record, a serial, or "missing only"),
 		at most MISSING_MAX, and how many there are."""
+		entries = self._missing(query)
+		return entries[:MISSING_MAX], len(entries)
+
+	def missing_summary(self, query: SearchQuery) -> tuple[MissingGroup, ...]:
+		"""Every known missing range a search covers, summed by market and model year."""
+		return missing_groups(list(self._missing(query)))
+
+	def _missing(self, query: SearchQuery) -> tuple[MissingEntry, ...]:
 		named = searched_serial(query.text) if query.text else None
 		if not named and not query.missing_only:
-			return (), 0
+			return ()
 		markets = missing_markets(query)
 		if named and named[0]:
 			markets = tuple(m for m in markets if m == named[0])
 		if not markets:
-			return (), 0
+			return ()
 		if (
 			named
 			and len(query.text) == 17
 			and self._one("SELECT 1 FROM Production WHERE VIN = %s", (query.text,))
 		):
-			return (), 0  # on record: not missing
+			return ()  # on record: not missing
 		where = ["Market IN (" + ", ".join(["%s"] * len(markets)) + ")"]
 		params: list = list(markets)
 		if query.year_from or query.year_to:
 			years = list(query.model_years())
 			if not years:
-				return (), 0
+				return ()
 			australian = bool(set(years) & AUSTRALIAN_YEARS)
 			where.append("(ModelYear IN (" + ", ".join(["%s"] * len(years)) + ") OR ModelYear = %s)")
 			params += [*years, "" if australian else "-"]
@@ -957,7 +967,7 @@ class ProductionRecords:
 			tuple(params),
 		)
 		full_vin = query.text if named and len(query.text) == 17 else ""
-		return tuple(missing_entry(row, full_vin) for row in rows[:MISSING_MAX]), len(rows)
+		return tuple(missing_entry(row, full_vin) for row in rows)
 
 	def record_story(self, vin: str, name: str, at: datetime) -> None:
 		"""Log a story told, as the original storyteller did: the VIN, the visitor's name, the hour and the time."""

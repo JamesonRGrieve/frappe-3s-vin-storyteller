@@ -212,13 +212,16 @@ with a *Send your VIN tag* link (an email to lostvin@3shub.ca with the VIN in th
 them. A full VIN not on record whose serial falls in a gap, or a bare 6-digit serial, returns its gap; *Missing VINs
 only* (`missing=1`) lists the gaps the filters cover (at most 500 an answer). The search answer adds `missing`
 (`market`, `model_year`, `vin` (the VIN, or the range as a pattern such as `J*3******MY000518-000704` (`*` for an unknown character)), `first`,
-`last`, `count`, `note`) and `missing_total`. The ranges are regenerated whenever found cars are loaded.
+`last`, `count`, `note`) and `missing_total`; *Missing VINs only* also adds `missing_groups` (every range the filters
+cover, not only the listed ones, summed by market and model year: `market`, `model_year`, `ranges`, `serials`, `notes`)
+and `missing_serials`. The ranges are regenerated whenever found cars are loaded.
 
 **Lost VINs** (`/storyteller/lost`, `templates/includes/lostvins.html`, `public/js/lostvins.js`) is the crowdsourcing
 page for those gaps: how to help (find the VIN, check it, email a photo of the VIN tag to lostvin@3shub.ca), a VIN or
-chassis-number check (on record → its story; in a gap or not on record → the *Send your VIN tag* email), and every
-range from `missing=1`, grouped by market and model year (`stats-core.missingGroups`), each with its email link. It
-uses the search API only; no endpoint of its own.
+chassis-number check (on record → its story; in a gap or not on record → the *Send your VIN tag* email), and the
+totals and one collapsed group per market and model year from `missing_groups`. A group lists its ranges, each with
+its email link, when it is opened (`missing=1` with the group's market and year, `stats-core.groupQuery`). It uses
+the search API only; no endpoint of its own.
 
 A car's **region** comes from its factory record (`stats.region_of`):
 
@@ -407,6 +410,10 @@ codes for the same colour or equipment, so a spec run can read smaller than it r
 8. **The lost-VIN page.** A published Web Page `<prefix>/storyteller/lost` with
    `{% include "vin_storyteller/templates/includes/lostvins.html" %}` as its `main_section_html` (dynamic template,
    like the page above).
+
+A site built with Frappe Builder can serve these pages as Builder Pages holding a copy of the templates' markup
+instead, inside the site's own header and footer. A copy doesn't follow the app: after each release that changes a
+template, its CSS or its JS, re-copy the changed markup and set every `?v=` to the new release.
 
 ## Development
 

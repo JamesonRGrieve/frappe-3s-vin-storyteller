@@ -164,11 +164,29 @@
 .vst-lost-address { font-weight: 700; color: var(--vst-fiji-hi); }
 .vst-lost-answer:empty { display: none; }
 .vst-lost-answer a { font-weight: 700; color: var(--vst-fiji-hi); }
-.vst-lost-group { margin: 0 0 24px; }
-.vst-lost-group-h { margin: 0 0 4px; font-size: 17px; }
-.vst-lost-group .vst-note { margin: 0 0 8px; }
-.vst-lost-table th, .vst-lost-table td { white-space: normal; }
-.vst-lost-table tbody th { white-space: nowrap; }
+/* A market and model year: a closed summary line until opened, then its note once and its ranges as a list. */
+.vst-lost-group { margin: 0 0 10px; border: 1px solid var(--vst-line); border-radius: 8px; }
+.vst-lost-group-h {
+	display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px;
+	padding: 12px 14px; min-height: 44px; cursor: pointer; font-size: 17px; font-weight: 700;
+}
+.vst-lost-group-size { font-size: 15px; font-weight: 600; color: var(--vst-soft); }
+.vst-lost-group > .vst-note { margin: 0 14px 10px; }
+.vst-lost-ranges { list-style: none; margin: 0; padding: 0 14px 12px; }
+.vst-lost-range {
+	display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px;
+	padding: 8px 0; border-top: 1px solid var(--vst-line);
+}
+.vst-lost-vin { overflow-wrap: anywhere; font-size: 14px; }
+.vst-lost-count { white-space: nowrap; color: var(--vst-soft); }
+.vst-lost-send { white-space: nowrap; font-weight: 700; color: var(--vst-fiji-hi); }
+/* Phones: the VIN pattern on its own line, the count and the link under it. */
+@media (max-width: 560px) {
+	.vst-lost-range { grid-template-columns: auto auto; justify-content: space-between; }
+	.vst-lost-vin { grid-column: 1 / -1; }
+	.vst-lost-check { display: grid; gap: 10px; }
+	.vst-lost-check .vst-stats-field input { width: 100%; min-width: 0; }
+}
 
 /* Find cars: removable narrowed-by chips and the breakdown of the matching cars (card 391). */
 .vst-production .vst-stats-search-narrowed { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0; }

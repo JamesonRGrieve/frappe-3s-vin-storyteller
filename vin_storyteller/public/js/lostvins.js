@@ -57,40 +57,69 @@
 		list.append(item);
 	}
 
-	function groupTable(group) {
-		const figure = element("section", "vst-lost-group");
-		const heading = `${group.marketName}${group.year ? `, ${group.year} model year` : ", model year not known"}`;
-		figure.append(
-			element("h4", "vst-lost-group-h", heading),
+	function plural(n, one, many) {
+		return `${core.formatNumber(n)} ${n === 1 ? one : many}`;
+	}
+
+	// One range: its VIN pattern, how many cars, and the mailto. A list item, not a table row, so it wraps on a phone.
+	function rangeItem(entry) {
+		const item = element("li", "vst-lost-range");
+		item.append(
+			element("code", "vst-lost-vin", entry.vin),
+			element("span", "vst-lost-count", plural(entry.count, "car", "cars")),
+			link("Send your VIN tag", core.tagMailto(entry), "vst-lost-send"),
+		);
+		return item;
+	}
+
+	// The group's ranges, asked for when it is first opened (a group can hold more ranges than one answer lists).
+	async function fillRanges(root, group, list, more) {
+		list.replaceChildren(element("li", "vst-note", MESSAGES.busy));
+		let body;
+		try {
+			body = await fetchJson(`${root.dataset.searchEndpoint}?${core.groupQuery(group)}`);
+		} catch (error) {
+			list.replaceChildren(element("li", "vst-note", failure(error)));
+			return false;
+		}
+		const ranges = body?.status === "found" ? core.rangesOf(body.missing || [], group) : [];
+		if (!ranges.length) {
+			list.replaceChildren(element("li", "vst-note", body?.message || MESSAGES.failed));
+			return false;
+		}
+		list.replaceChildren(...ranges.map(rangeItem));
+		if (ranges.length < group.ranges) {
+			more.textContent = `The first ${core.formatNumber(ranges.length)} of ${core.formatNumber(group.ranges)} ranges are listed. Check your VIN above to see if it falls in one of the rest.`;
+			more.hidden = false;
+		}
+		return true;
+	}
+
+	function groupBlock(root, group) {
+		const block = document.createElement("details");
+		block.className = "vst-lost-group";
+		const name = core.MARKET_NAMES[group.market] || group.market;
+		const year = group.model_year ? `${group.model_year} model year` : "model year not known";
+		const summary = element("summary", "vst-lost-group-h");
+		summary.append(
+			element("span", "vst-lost-group-name", `${name}, ${year}`),
 			element(
-				"p",
-				"vst-note",
-				`${core.formatNumber(group.serials)} ${group.serials === 1 ? "serial" : "serials"} in ${group.ranges.length} ${group.ranges.length === 1 ? "range" : "ranges"}`,
+				"span",
+				"vst-lost-group-size",
+				`${plural(group.serials, "car", "cars")} in ${plural(group.ranges, "range", "ranges")}`,
 			),
 		);
-		const wrap = element("div", "vst-stats-table-wrap");
-		const table = element("table", "vst-spec vst-stats-table vst-stats-results vst-lost-table");
-		const head = element("tr");
-		for (const title of ["VIN or range", "Serials", "Note", ""]) {
-			const th = element("th", "", title);
-			th.scope = "col";
-			head.append(th);
-		}
-		table.append(element("thead"), element("tbody"));
-		table.tHead.append(head);
-		for (const entry of group.ranges) {
-			const tr = element("tr", "vst-missing");
-			const vin = element("th");
-			vin.scope = "row";
-			vin.textContent = entry.vin;
-			const send = element("td");
-			send.append(link("Send your VIN tag", core.tagMailto(entry)));
-			tr.append(vin, element("td", "vst-num", core.formatNumber(entry.count)), element("td", "", entry.note), send);
-			table.tBodies[0].append(tr);
-		}
-		wrap.append(table);
-		figure.append(wrap);
-		return figure;
+		block.append(summary);
+		for (const note of group.notes || []) block.append(element("p", "vst-note", note));
+		const list = element("ul", "vst-lost-ranges");
+		const more = element("p", "vst-note");
+		more.hidden = true;
+		block.append(list, more);
+		let loaded = false;
+		block.addEventListener("toggle", async () => {
+			if (block.open && !loaded) loaded = await fillRanges(root, group, list, more);
+		});
+		return block;
 	}
 
 	async function listMissing(root) {
@@ -109,19 +138,18 @@
 			setStatus(status, body?.message || MESSAGES.failed, "error");
 			return;
 		}
-		const missing = core.missingGroups(body.missing || []);
-		if (!missing.ranges) {
+		const summary = body.missing_groups || [];
+		if (!summary.length) {
 			setStatus(status, MESSAGES.none);
 			return;
 		}
-		const listed = body.missing_total > missing.ranges ? ` (the first ${core.formatNumber(missing.ranges)} listed)` : "";
-		setStatus(status, listed ? `${core.formatNumber(body.missing_total)} missing ranges${listed}.` : "");
+		setStatus(status, "");
 		totals.replaceChildren();
-		tile(totals, core.formatNumber(missing.serials), "cars missing from the factory records");
+		// Every range counts here, not only the ones an answer lists (missing_groups and missing_serials cover them all).
+		tile(totals, core.formatNumber(body.missing_serials), "cars missing from the factory records");
 		tile(totals, core.formatNumber(body.missing_total), "missing ranges");
-		tile(totals, core.formatNumber(missing.groups.length), "market and model year groups");
 		totals.hidden = false;
-		groups.replaceChildren(...missing.groups.map(groupTable));
+		groups.replaceChildren(...summary.map((group) => groupBlock(root, group)));
 	}
 
 	function checkVin(root) {

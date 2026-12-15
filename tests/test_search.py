@@ -141,7 +141,7 @@ def searched(records: ProductionRecords, **params: str) -> dict[str, Any]:
 	"""A search's answer body, typed for the tests below."""
 
 	@contextmanager
-	def session() -> Generator[ProductionRecords, None, None]:
+	def session() -> Generator[ProductionRecords]:
 		yield records
 
 	return cast(dict[str, Any], search_answer(params, session, (sqlite3.Error,)))

@@ -57,11 +57,24 @@
 		list.append(item);
 	}
 
+	/** @typedef {{market: string, model_year: string, vin: string, first: string, last: string, count: number, note: string}} MissingEntry */
+	/** @typedef {{market: string, model_year: string, ranges: number, serials: number, notes: string[]}} MissingGroup */
+
+	/**
+	 * @param {number} n
+	 * @param {string} one
+	 * @param {string} many
+	 * @returns {string}
+	 */
 	function plural(n, one, many) {
 		return `${core.formatNumber(n)} ${n === 1 ? one : many}`;
 	}
 
 	// One range: its VIN pattern, how many cars, and the mailto. A list item, not a table row, so it wraps on a phone.
+	/**
+	 * @param {MissingEntry} entry
+	 * @returns {HTMLElement}
+	 */
 	function rangeItem(entry) {
 		const item = element("li", "vst-lost-range");
 		item.append(
@@ -73,6 +86,13 @@
 	}
 
 	// The group's ranges, asked for when it is first opened (a group can hold more ranges than one answer lists).
+	/**
+	 * @param {HTMLElement} root
+	 * @param {MissingGroup} group
+	 * @param {HTMLElement} list
+	 * @param {HTMLElement} more
+	 * @returns {Promise<boolean>}
+	 */
 	async function fillRanges(root, group, list, more) {
 		list.replaceChildren(element("li", "vst-note", MESSAGES.busy));
 		let body;
@@ -95,6 +115,11 @@
 		return true;
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @param {MissingGroup} group
+	 * @returns {HTMLDetailsElement}
+	 */
 	function groupBlock(root, group) {
 		const block = document.createElement("details");
 		block.className = "vst-lost-group";

@@ -3,7 +3,9 @@
 provenance, regions named as the charts name them."""
 
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Any
 
 import pytest
 
@@ -135,21 +137,35 @@ def test_missing_only_lists_the_gaps_the_filters_cover(records):
 	assert run(records, missing="1", **{"from": "1997", "to": "1997"})["missing_total"] == 0
 
 
-def test_missing_only_sums_every_range_by_market_and_year_not_only_the_listed_ones(records):
-	body = run(records, missing="1")
-	groups = body["missing_groups"]
-	assert body["missing_total"] > len(body["missing"])  # more ranges than one answer lists
-	assert sum(g["ranges"] for g in groups) == body["missing_total"]
-	assert body["missing_serials"] == sum(g["serials"] for g in groups) >= body["missing_total"]
+def searched(records: ProductionRecords, **params: str) -> dict[str, Any]:
+	"""A search's answer body, typed for the tests below."""
+
+	@contextmanager
+	def session() -> Iterator[ProductionRecords]:
+		yield records
+
+	body: dict[str, Any] = search_answer(params, session, (sqlite3.Error,))
+	return body
+
+
+def test_missing_only_sums_every_range_by_market_and_year_not_only_the_listed_ones(
+	records: ProductionRecords,
+) -> None:
+	body = searched(records, missing="1")
+	groups: list[dict[str, Any]] = body["missing_groups"]
+	total: int = body["missing_total"]
+	assert total > len(body["missing"])  # more ranges than one answer lists
+	assert sum(int(g["ranges"]) for g in groups) == total
+	assert body["missing_serials"] == sum(int(g["serials"]) for g in groups) >= total
 	assert groups[0]["market"] == "us" and groups[-1]["market"] == "au"
-	us_years = [g["model_year"] for g in groups if g["market"] == "us"]
+	us_years = [str(g["model_year"]) for g in groups if g["market"] == "us"]
 	assert us_years == sorted(us_years) and any(g["notes"] for g in groups)
-	serial = run(records, q="000600")  # a search, not "missing only": its ranges, no sums
+	serial = searched(records, q="000600")  # a search, not "missing only": its ranges, no sums
 	assert serial["missing"] and serial["missing_groups"] == [] and serial["missing_serials"] == 0
 
 
-def test_missing_groups_sum_ranges_serials_and_notes_in_order():
-	def entry(market, year, first, last, note=""):
+def test_missing_groups_sum_ranges_serials_and_notes_in_order() -> None:
+	def entry(market: str, year: str, first: str, last: str, note: str = "") -> MissingEntry:
 		return MissingEntry(market, year, f"X{first}-{last}", first, last, int(last) - int(first) + 1, note)
 
 	groups = missing_groups(

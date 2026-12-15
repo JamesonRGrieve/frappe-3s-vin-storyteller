@@ -520,7 +520,10 @@
 	}
 
 	const TAG_ADDRESS = "lostvin@3shub.ca"; // lost-VIN reports (operator, 2026-11-12)
+	/** @type {Record<string, string>} */
 	const MARKET_NAMES = { us: "North America", au: "Australia" };
+
+	/** @typedef {{market: string, model_year: string}} MarketYear */
 
 	// A missing range's table cells, in SEARCH_COLUMNS order: the VIN or range, its year, what is missing.
 	function missingCells(entry) {
@@ -542,6 +545,10 @@
 	// The lost-VIN page's groups and totals come from the API (missing_groups), which sums every range.
 	// The search parameters that list one lost-VIN group's ranges (the API's missing_groups entry): its market, and its
 	// model year when known. An Australian answer also carries the cars whose year isn't known: rangesOf picks the group's.
+	/**
+	 * @param {MarketYear} group
+	 * @returns {string}
+	 */
 	function groupQuery(group) {
 		const params = new URLSearchParams({ missing: "1", market: MARKET_NAMES[group.market] || group.market });
 		if (group.model_year) {
@@ -551,6 +558,12 @@
 		return params.toString();
 	}
 
+	/**
+	 * @template {MarketYear} T
+	 * @param {T[]} entries
+	 * @param {MarketYear} group
+	 * @returns {T[]}
+	 */
 	function rangesOf(entries, group) {
 		return entries.filter((e) => e.market === group.market && e.model_year === group.model_year);
 	}

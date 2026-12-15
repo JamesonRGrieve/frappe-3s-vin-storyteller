@@ -23,6 +23,9 @@ class TestLostVINReport(ProductionRecordTestCase):
 		report.save(ignore_permissions=True)
 		report.reload()
 		self.assertEqual(str(report.get("closed_on")), str(closed))
+		report.set("closed_on", "2026-01-02 03:04:05")  # as the desk form sends it
+		report.save(ignore_permissions=True)
+		self.assertEqual(str(report.get("closed_on")), "2026-01-02 03:04:05")
 		report.set("status", "Read")
 		report.save(ignore_permissions=True)
 		self.assertIsNone(report.get("closed_on"))

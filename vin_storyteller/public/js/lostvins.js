@@ -288,8 +288,52 @@
 		return REPORT_MESSAGES.failed;
 	}
 
-	// The VIN tag form: sent as multipart (the photo in `photo`) with the Turnstile token; the answer is the report's
-	// reference, or the reason it was refused.
+	/** @typedef {{status?: string, message?: string, reference?: string}} ReportAnswer */
+
+	/**
+	 * @param {ReportAnswer} body
+	 * @returns {string}
+	 */
+	function reportAnswer(body) {
+		if (body.status !== "sent") return body.message || REPORT_MESSAGES.failed;
+		return body.reference
+			? `Thank you. Your report is ${body.reference}; we'll email you if we need anything else.`
+			: "Thank you. Your report was sent.";
+	}
+
+	// Post the form (multipart, the photo in `photo`) with its Turnstile token; what to tell the visitor, and whether
+	// the report was sent.
+	/**
+	 * @param {HTMLFormElement} form
+	 * @returns {Promise<{text: string, sent: boolean}>}
+	 */
+	async function sendReport(form) {
+		const data = new FormData(form);
+		const token = await humanToken(form);
+		if (token) data.set(TOKEN_FIELD, token);
+		const response = await fetch(form.dataset.endpoint || "", {
+			method: "POST",
+			body: data,
+			headers: { Accept: "application/json" },
+			credentials: "same-origin",
+		});
+		if (!response.ok) return { text: reportFailure(response), sent: false };
+		/** @type {ReportAnswer} */
+		const body = (await response.json()).message || {};
+		return { text: reportAnswer(body), sent: body.status === "sent" };
+	}
+
+	/**
+	 * @param {HTMLFormElement} form
+	 * @returns {boolean}
+	 */
+	function photoTooLarge(form) {
+		const input = /** @type {HTMLInputElement} */ (form.elements.namedItem("photo"));
+		const photo = input.files?.[0];
+		return Boolean(photo && photo.size > PHOTO_MAX_BYTES);
+	}
+
+	// The VIN tag form: the answer is the report's reference, or the reason it was refused.
 	/** @param {HTMLElement} root */
 	function reportForm(root) {
 		const form = /** @type {HTMLFormElement | null} */ (root.querySelector(".vst-lost-report"));
@@ -298,8 +342,7 @@
 		const button = /** @type {HTMLButtonElement} */ (form.querySelector('button[type="submit"]'));
 		form.addEventListener("submit", async (event) => {
 			event.preventDefault();
-			const photo = /** @type {HTMLInputElement} */ (form.elements.namedItem("photo")).files?.[0];
-			if (photo && photo.size > PHOTO_MAX_BYTES) {
+			if (photoTooLarge(form)) {
 				answer.textContent = REPORT_MESSAGES.large;
 				return;
 			}
@@ -307,29 +350,9 @@
 			button.disabled = true;
 			answer.textContent = REPORT_MESSAGES.sending;
 			try {
-				const data = new FormData(form);
-				const token = await humanToken(form);
-				if (token) data.set(TOKEN_FIELD, token);
-				const response = await fetch(form.dataset.endpoint || "", {
-					method: "POST",
-					body: data,
-					headers: { Accept: "application/json" },
-					credentials: "same-origin",
-				});
-				if (!response.ok) {
-					answer.textContent = reportFailure(response);
-					return;
-				}
-				/** @type {{status?: string, message?: string, reference?: string}} */
-				const body = (await response.json()).message || {};
-				if (body.status === "sent") {
-					form.reset();
-					answer.textContent = body.reference
-						? `Thank you. Your report is ${body.reference}; we'll email you if we need anything else.`
-						: "Thank you. Your report was sent.";
-				} else {
-					answer.textContent = body.message || REPORT_MESSAGES.failed;
-				}
+				const result = await sendReport(form);
+				if (result.sent) form.reset();
+				answer.textContent = result.text;
 			} catch {
 				answer.textContent = REPORT_MESSAGES.failed;
 			} finally {

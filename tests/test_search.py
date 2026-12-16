@@ -216,7 +216,8 @@ def test_a_japanese_chassis_number_on_record_is_never_missing(
 		"VALUES ('jp', '91', 'Z16A-0', '000130', '000135', '')"
 	)
 	assert searched(records, q="Z16A-0000133")["missing_total"] == 1
-	assert searched(records, q="Z16A0000132")["missing_total"] == 0  # Z16A-0000132 is on record
+	add_record(connection, "Z16A-0000133", "Mitsubishi recall 1153", "qmark")
+	assert searched(records, q="Z16A0000133")["missing_total"] == 0  # on record now
 
 
 def test_japanese_ranges_are_listed_for_japan_and_the_gto_only(records: ProductionRecords) -> None:
@@ -224,6 +225,7 @@ def test_japanese_ranges_are_listed_for_japan_and_the_gto_only(records: Producti
 	assert japan["missing"] and {g["market"] for g in japan["missing"]} == {"jp"}
 	assert all(g["vin"].startswith(("Z16A-0", "Z15A-0")) for g in japan["missing"])
 	assert {g["market"] for g in searched(records, missing="1", model="GTO")["missing_groups"]} == {"jp"}
+	assert searched(records, missing="1", model="GTO", market="Australia")["missing_total"] == 0  # no such cars
 	assert "jp" not in {g["market"] for g in searched(records, missing="1", model="3000GT")["missing_groups"]}
 	assert "jp" not in {
 		g["market"] for g in searched(records, missing="1", market="Australia")["missing_groups"]

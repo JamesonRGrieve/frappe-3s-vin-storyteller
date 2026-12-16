@@ -225,7 +225,8 @@ def test_japanese_ranges_are_listed_for_japan_and_the_gto_only(records: Producti
 	assert japan["missing"] and {g["market"] for g in japan["missing"]} == {"jp"}
 	assert all(g["vin"].startswith(("Z16A-0", "Z15A-0")) for g in japan["missing"])
 	assert {g["market"] for g in searched(records, missing="1", model="GTO")["missing_groups"]} == {"jp"}
-	assert searched(records, missing="1", model="GTO", market="Australia")["missing_total"] == 0  # no such cars
+	no_such_cars = searched(records, missing="1", model="GTO", market="Australia")
+	assert no_such_cars["missing_total"] == 0
 	assert "jp" not in {g["market"] for g in searched(records, missing="1", model="3000GT")["missing_groups"]}
 	assert "jp" not in {
 		g["market"] for g in searched(records, missing="1", market="Australia")["missing_groups"]

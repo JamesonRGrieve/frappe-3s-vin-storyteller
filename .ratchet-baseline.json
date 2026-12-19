@@ -1,16 +1,20 @@
 {
 	"python_type_errors": 1116,
-	"python_test_type_errors": 2286,
-	"python_type_completeness": 0.0,
+	"python_test_type_errors": 2278,
+	"python_type_completeness": 88.6598,
 	"python_dead_code": 6,
 	"js_type_errors": 732,
-	"js_type_coverage": 48.51,
+	"js_type_coverage": 48.71,
 	"js_lint": 38,
 	"suppressions": 0,
+	"python_explicit_any": 4,
 	"todo_unlinked": 3,
 	"dry_todo": 0,
 	"doctype_test_gaps": 0,
 	"css_important": 12,
 	"css_raw_colours": 106,
-	"test_count": 414
+	"test_count": 414,
+	"methods": {
+		"python_type_completeness": 2
+	}
 }

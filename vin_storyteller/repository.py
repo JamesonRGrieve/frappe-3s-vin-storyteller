@@ -50,6 +50,7 @@ from vin_storyteller.story import (
 	Gap,
 	HistoryRecord,
 	LineRow,
+	MakerName,
 	ModelCount,
 	Neighbour,
 	OptionFit,
@@ -205,7 +206,7 @@ class ProductionRecords:
 		"""What this car shares with the rest of the factory record, across every model."""
 		paint = self.paint_family(car.exterior)  # the same paint under every code it was recorded with
 		marks = ", ".join(["%s"] * len(paint))
-		scopes = [("year", "p.ModelYear = %s", (car.model_year,))]
+		scopes: list[tuple[str, str, tuple[str, ...]]] = [("year", "p.ModelYear = %s", (car.model_year,))]
 		exterior_known = car.exterior.strip() not in NOT_RECORDED_CODES | {""}
 		interior_known = car.interior.strip() not in NOT_RECORDED_CODES | {""}
 		if exterior_known:
@@ -263,7 +264,7 @@ class ProductionRecords:
 		)
 		if not row or not row[0]:
 			return ()
-		items = []
+		items: list[Coded] = []
 		for code in row[0].split(","):
 			label = self._one(
 				"SELECT Description FROM OptionItem WHERE ItemCode = %s AND Language = %s ORDER BY Source DESC LIMIT 1",
@@ -419,8 +420,8 @@ class ProductionRecords:
 			built=describe_production_date(car.built),
 			built_in_period=self._count("DateOfManufacture = %s", (car.built,), chassis),
 			built_in_month=self._count("SUBSTR(DateOfManufacture, 1, 4) = %s", (car.built[0:4],), chassis),
-			year_started=describe_production_date(year_start[0]),
-			model_started=describe_production_date(model_start[0]),
+			year_started=describe_production_date(cast("str", year_start[0])),
+			model_started=describe_production_date(cast("str", model_start[0])),
 			in_year=self._plant_year_position(car, vin),
 			in_model=Position(
 				self._count(same_line + earlier, (*line, car.serial), chassis) + 1,
@@ -524,7 +525,7 @@ class ProductionRecords:
 		)
 		return (paint, *(a for a in aliases if a != paint))
 
-	def _code_scope(self, kind: str, code: str, model_code: str) -> tuple[str, tuple]:
+	def _code_scope(self, kind: str, code: str, model_code: str) -> tuple[str, tuple[str, ...]]:
 		if kind not in CODE_KINDS:
 			raise ValueError(kind)
 		if kind == "option":  # an option code means something per chassis model code
@@ -561,8 +562,8 @@ class ProductionRecords:
 				scoped,
 			)
 		)
-		names = ()
-		same_paint = ()
+		names: tuple[MakerName, ...] = ()
+		same_paint: tuple[str, ...] = ()
 		if kind == "paint":
 			same_paint = tuple(c for c in params if c != code)
 			paint = self.paint_row(code)
@@ -637,14 +638,15 @@ class ProductionRecords:
 				scoped,
 			)
 			aliases = self._paint_aliases()
-			merged: dict[str, list] = {}
+			merged: dict[str, list[str | int]] = {}
 			for c, m, d, n in rows:  # a paint's "A" form counts under its paint code
-				code = aliases.get(c.strip(), c.strip())
+				stripped = c.strip()
+				code = aliases.get(stripped, stripped)
 				entry = merged.setdefault(code, [code, paint_names(m, d)[0], 0])
 				if entry[1] == MISSING:
 					entry[1] = paint_names(m, d)[0]
-				entry[2] += int(n)
-			found = [tuple(e) for e in merged.values()]
+				entry[2] = cast("int", entry[2]) + int(n)
+			found = [cast("tuple[str, str, int]", tuple(e)) for e in merged.values()]
 		else:
 			return ()
 		pairings = [
@@ -714,10 +716,11 @@ class ProductionRecords:
 			f"WHERE p.{FACTORY} AND {column} <> %s GROUP BY {scope}, {column}, m.Model",
 			(*FACTORY_PROVENANCES, PLACEHOLDER_CODES[kind]),
 		)
-		aliases = self._paint_aliases() if kind == "paint" else {}
+		aliases: dict[str, str] = self._paint_aliases() if kind == "paint" else {}
 		models: dict[tuple[str, str], dict[str, int]] = {}
 		for model_code, code, model, n in rows:
-			code = aliases.get(code.strip(), code.strip())  # a paint's "A" form counts under its paint code
+			stripped = code.strip()
+			code = aliases.get(stripped, stripped)  # a paint's "A" form counts under its paint code
 			per = models.setdefault((model_code, code), {})
 			per[model_name(model)] = per.get(model_name(model), 0) + int(n)
 		catalogue: dict[tuple[str, str], int] = {}
@@ -771,8 +774,36 @@ class ProductionRecords:
 			FACTORY_PROVENANCES,
 		)
 		return tuple(
-			StatsRow(year or "", key or "", manufacturer, model, trim, *(v or "" for v in codes), int(n))
-			for year, key, manufacturer, model, trim, *codes, n in rows
+			StatsRow(
+				year or "",
+				key or "",
+				manufacturer,
+				model,
+				trim,
+				model_code or "",
+				grade or "",
+				equipment or "",
+				exterior or "",
+				interior or "",
+				built_month or "",
+				vin_region or "",
+				int(n),
+			)
+			for (
+				year,
+				key,
+				manufacturer,
+				model,
+				trim,
+				model_code,
+				grade,
+				equipment,
+				exterior,
+				interior,
+				built_month,
+				vin_region,
+				n,
+			) in rows
 		)
 
 	def stats_catalogue(self) -> Catalogue:
@@ -851,7 +882,8 @@ class ProductionRecords:
 	def matching_cars(self, query: SearchQuery) -> tuple[list[FoundCar], bool]:
 		"""Every car matching `query` (at most MAX_SCAN read), in the query's order, and whether the scan was cut
 		short."""
-		where, params = ["1 = 1"], []
+		where: list[str] = ["1 = 1"]
+		params: list[object] = []
 		if query.text:
 			where.append("(p.VIN LIKE %s OR p.Exterior = %s OR p.Interior = %s OR p.Equipment = %s)")
 			params += [f"%{query.text}%", query.text, query.text, query.text]
@@ -950,8 +982,8 @@ class ProductionRecords:
 		whole = query.text if named and len(query.text) == 17 else chassis_on_record_key(query.text)
 		if whole and self._one("SELECT 1 FROM Production WHERE VIN = %s", (whole,)):
 			return ()  # on record: not missing
-		where = ["Market IN (" + ", ".join(["%s"] * len(markets)) + ")"]
-		params: list = list(markets)
+		where: list[str] = ["Market IN (" + ", ".join(["%s"] * len(markets)) + ")"]
+		params: list[object] = list(markets)
 		if query.year_from or query.year_to:
 			years = list(query.model_years())
 			if not years:

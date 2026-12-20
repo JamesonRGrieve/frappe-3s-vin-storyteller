@@ -15,9 +15,9 @@ CODE_PAGES_PER_WINDOW of them an hour (counted apart from VIN lookups).
 """
 
 import urllib.parse
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import closing, contextmanager
-from typing import Protocol
+from typing import Protocol, cast
 
 import pymysql
 from pymysql.connections import Connection
@@ -67,7 +67,7 @@ DEFAULT_DB = "3s_production"
 DEFAULT_PORT = 3306
 
 
-def _connect(**extra: str) -> Connection:
+def _connect(init_command: str | None = None) -> Connection:
 	conf = frappe.conf
 	return pymysql.connect(
 		host=conf.get("vin_storyteller_db_host", "localhost"),
@@ -78,12 +78,12 @@ def _connect(**extra: str) -> Connection:
 		charset="utf8mb4",
 		connect_timeout=CONNECT_TIMEOUT_S,
 		read_timeout=READ_TIMEOUT_S,
-		**extra,
+		init_command=init_command,
 	)
 
 
 @contextmanager
-def _records() -> Iterator[ProductionRecords]:
+def _records() -> Generator[ProductionRecords]:
 	"""A read-only session on the production record, configured in site_config.json."""
 	with closing(_connect(init_command="SET SESSION TRANSACTION READ ONLY")) as connection:
 		yield ProductionRecords(connection)
@@ -118,7 +118,7 @@ NAME_REQUIRED = "Please enter your name. Every story told is logged with the nam
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def tell(vin: str = "", name: str = "") -> dict:
+def tell(vin: str = "", name: str = "") -> dict[str, object]:
 	try:
 		normalized = (
 			normalize_chassis(vin)
@@ -143,11 +143,11 @@ def tell(vin: str = "", name: str = "") -> dict:
 		return {"status": "error", "message": UNAVAILABLE}
 
 
-def _cached(key: str | None, build: Callable[[], dict]) -> dict:
+def _cached(key: str | None, build: Callable[[], dict[str, object]]) -> dict[str, object]:
 	"""A code page or index answer, from the cache when it holds one; errors and invalid requests are never cached."""
 	cache_key = f"vin_storyteller:page:{key}" if key else None  # get_value/set_value add the site prefix
 	if cache_key and (hit := frappe.cache.get_value(cache_key)):
-		return hit
+		return cast("dict[str, object]", hit)
 	try:
 		body = build()
 	except RecordsUnavailable:
@@ -159,7 +159,7 @@ def _cached(key: str | None, build: Callable[[], dict]) -> dict:
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def code(kind: str = "", code: str = "", model: str = "") -> dict:
+def code(kind: str = "", code: str = "", model: str = "") -> dict[str, object]:
 	"""A paint, interior or option code's page: its production stats from the factory records."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	return _cached(
@@ -168,7 +168,7 @@ def code(kind: str = "", code: str = "", model: str = "") -> dict:
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def codes(kind: str = "") -> dict:
+def codes(kind: str = "") -> dict[str, object]:
 	"""Every paint, interior or option code in the factory records, with its total and models."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	key = f"index:{kind}" if kind in CODE_KINDS else None
@@ -176,7 +176,7 @@ def codes(kind: str = "") -> dict:
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def stats() -> dict:
+def stats() -> dict[str, object]:
 	"""The production statistics page's data: every factory-record car, counted by model year, model, region,
 	paint, interior, model line, transmission, build month, colour pair and exact-spec rarity."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
@@ -184,7 +184,7 @@ def stats() -> dict:
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def search(**params: str) -> dict:
+def search(**params: str) -> dict[str, object]:
 	"""Car search for the stats page: q (VIN fragment or code), model, market, region, from, to, paint, interior,
 	option, page. Full VINs (operator, 2026-11-12). Counted with the code pages; answers cached for CODE_CACHE_S."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
@@ -197,7 +197,7 @@ def search(**params: str) -> dict:
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def search_export(**params: str) -> dict | None:
+def search_export(**params: str) -> dict[str, object] | None:
 	"""The same search as `search`, every matching car (up to the scan limit) as a CSV download. Counted with the
 	code pages; not cached (a download is a one-off)."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
@@ -268,7 +268,7 @@ def share_image(vin: str = "") -> Response:
 	"""A story's share card, 1200x630 PNG, cached per key for SHARE_CACHE_S."""
 	_count_lookup("shares", SHARES_PER_WINDOW, CODE_PAGES_LIMITED)
 	key = f"vin_storyteller:share:{''.join((vin or '').split()).upper()[:20]}"
-	png = frappe.cache.get_value(key)
+	png: bytes = cast("bytes", frappe.cache.get_value(key))
 	if not png:
 		try:
 			found = _share_inputs(vin)

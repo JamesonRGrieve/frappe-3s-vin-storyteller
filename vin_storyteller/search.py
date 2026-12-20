@@ -86,7 +86,10 @@ class SearchQuery:
 
 	def key(self) -> str:
 		"""The cache key of this search."""
-		return "|".join(str(v) if not isinstance(v, tuple) else ",".join(v) for v in asdict(self).values())
+		return "|".join(
+			str(v) if not isinstance(v, tuple) else ",".join(cast("tuple[str, ...]", v))
+			for v in asdict(self).values()
+		)
 
 
 def _list(params: Mapping[str, object], name: str) -> tuple[str, ...]:

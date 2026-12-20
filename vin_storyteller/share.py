@@ -11,13 +11,16 @@ from __future__ import annotations
 
 import io
 import re
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
+from typing import cast
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from vin_storyteller.story import COMMON_TIER, MISSING, TIER_NAMES, Story, rarity_tier
+from vin_storyteller.story import COMMON_TIER, MISSING, TIER_NAMES, Coded, Position, Story, rarity_tier
+from vin_storyteller.swatches import Entry
 
 WIDTH, HEIGHT = 1200, 630
 NAVY, NAVY_2 = (10, 17, 50), (17, 26, 68)
@@ -65,7 +68,7 @@ class CardText:
 	description: str  # the preview's one-paragraph text
 
 
-def _named(coded, what: str, hint: str = "") -> str:
+def _named(coded: Coded, what: str, hint: str = "") -> str:
 	if not coded.code:
 		return ""
 	name = coded.description if coded.description and coded.description != MISSING else ""
@@ -74,50 +77,61 @@ def _named(coded, what: str, hint: str = "") -> str:
 	return f"{what}: {hint} ({coded.code})" if hint else f"{what}: code {coded.code}"
 
 
-def swatch_hints(swatches: dict, story: Story) -> tuple[str | None, str]:
+def swatch_hints(swatches: Mapping[str, object], story: Story) -> tuple[str | None, str]:
 	"""From swatches.json: the paint's colour (a code's "A" form takes its plain code's) and, for an interior the
 	record doesn't name, its colour and material where they are known ('Red leather')."""
-	paints = swatches.get("paint", {})
+	paints: Mapping[str, Entry] = cast("Mapping[str, Entry]", swatches.get("paint", {}))
 	paint = paints.get(story.exterior.code) or {}
-	plain = paints.get(paint.get("same_paint_as", "")) or {}
+	plain = paints.get(cast("str", paint.get("same_paint_as", ""))) or {}
 	# As swatch-core.js paintValue: a Dodge is drawn in Dodge's published value where there is one.
 	dodge = paint.get("dodge_hex") or plain.get("dodge_hex")
-	hex_value = dodge if dodge and story.manufacturer == "Dodge" else paint.get("hex") or plain.get("hex")
-	interior = swatches.get("interior", {}).get(story.interior.code) or {}
-	material = interior.get("material") if interior.get("material") not in (None, "", "unknown") else ""
-	hint = " ".join(p for p in ((interior.get("colour") or "").lower(), material) if p)
+	hex_value = cast(
+		"str | None",
+		dodge if dodge and story.manufacturer == "Dodge" else paint.get("hex") or plain.get("hex"),
+	)
+	interiors: Mapping[str, Entry] = cast("Mapping[str, Entry]", swatches.get("interior", {}))
+	interior = interiors.get(story.interior.code) or {}
+	material = cast(
+		"str", interior.get("material") if interior.get("material") not in (None, "", "unknown") else ""
+	)
+	hint = " ".join(p for p in (cast("str", interior.get("colour") or "").lower(), material) if p)
 	return hex_value, hint[:1].upper() + hint[1:]  # 'Red leather', as the colour chart writes it
 
 
-def _tone(text: str, tones) -> str | None:
+def _tone(text: str, tones: Iterable[Sequence[str]]) -> str | None:
 	"""The representative tone for the first colour word in `text` (swatches.json interior_tones)."""
 	lowered = (text or "").lower()
 	return next((hex_value for word, hex_value in tones if re.search(rf"\b{word}\b", lowered)), None)
 
 
-def interior_look(swatches: dict, story: Story) -> tuple[str | None, str]:
+def interior_look(swatches: Mapping[str, object], story: Story) -> tuple[str | None, str]:
 	"""The interior tile's colour and material, resolved as the animated swatch does (swatch-core.js interiorSwatch):
 	a colour sampled from photos first, else the tone of a colour word in the record's description, else in the
 	table's colour; leather or cloth from the description, else the table. (None, 'unknown') when nothing is on file."""
-	entry = swatches.get("interior", {}).get(story.interior.code) or {}
-	tones = swatches.get("interior_tones", [])
-	named = (
+	interiors: Mapping[str, Entry] = cast("Mapping[str, Entry]", swatches.get("interior", {}))
+	entry = interiors.get(story.interior.code) or {}
+	tones = cast("list[list[str]]", swatches.get("interior_tones", []))
+	named = cast(
+		"str",
 		story.interior.description
 		if story.interior.description not in ("", MISSING)
-		else entry.get("description", "")
+		else entry.get("description", ""),
 	)
-	colour = _hex(entry.get("sampled_hex")) and entry.get("sampled_hex")
-	colour = colour or _tone(named, tones) or _tone(entry.get("colour", ""), tones)
+	sampled = cast("str | None", entry.get("sampled_hex"))
+	colour = _hex(sampled) and sampled
+	colour = colour or _tone(named, tones) or _tone(cast("str", entry.get("colour", "")), tones)
 	if re.search(r"\bleather\b", named, re.IGNORECASE):
 		material = "leather"
 	elif re.search(r"\b(cloth|fabric|velour|tricot)\b", named, re.IGNORECASE):
 		material = "cloth"
 	else:
-		material = entry.get("material") if entry.get("material") in ("leather", "cloth") else "unknown"
+		material = cast(
+			"str", entry.get("material") if entry.get("material") in ("leather", "cloth") else "unknown"
+		)
 	return colour, material
 
 
-def _chip_heading(coded, hint: str = "") -> str:
+def _chip_heading(coded: Coded, hint: str = "") -> str:
 	if not coded.code:
 		return "Not on record"
 	name = coded.description if coded.description and coded.description != MISSING else hint
@@ -133,7 +147,7 @@ def card_text(story: Story, interior_hint: str = "") -> CardText:
 		else ""
 	)
 
-	def place(p, scope: str) -> str:
+	def place(p: Position, scope: str) -> str:
 		return f"#{p.position:,} of {p.total:,} {scope}" if p.total else ""
 
 	positions, spec_line, tier = (), "", None
@@ -200,7 +214,7 @@ def _hex(value: str | None) -> tuple[int, int, int] | None:
 	if len(text) != 6:
 		return None
 	try:
-		return tuple(int(text[i : i + 2], 16) for i in (0, 2, 4))
+		return int(text[0:2], 16), int(text[2:4], 16), int(text[4:6], 16)
 	except ValueError:
 		return None
 
@@ -308,17 +322,18 @@ def _iridescent(image: Image.Image, box: tuple[int, int, int, int], strength: fl
 def _spectral_text(image: Image.Image, xy: tuple[int, int], text: str, font: ImageFont.FreeTypeFont) -> None:
 	"""`text` filled with the holographic gradient."""
 	box = ImageDraw.Draw(image).textbbox(xy, text, font=font)
-	w, h = box[2] - xy[0] + 2, box[3] - xy[1] + 2
+	w, h = int(box[2] - xy[0] + 2), int(box[3] - xy[1] + 2)
 	mask = Image.new("L", (w, h), 0)
 	ImageDraw.Draw(mask).text((0, 0), text, font=font, fill=255)
 	image.paste(_spectrum(w, h, 1.0, (0, 0, 0)), xy, mask)
 
 
-def _badge(image: Image.Image, draw, text: CardText, y: int) -> int:
+def _badge(image: Image.Image, draw: ImageDraw.ImageDraw, text: CardText, y: int) -> int:
 	"""The rarity badge at `y`, laid out from its text's ink boxes with even padding; returns its bottom."""
-	tier, iridescence = TIER_STYLES[text.tier]
+	tier_key = cast("str", text.tier)
+	tier, iridescence = TIER_STYLES[tier_key]
 	label_font, body_font = _font("Barlow-SemiBold.ttf", 20), _font("Barlow-Medium.ttf", 22)
-	label = TIER_NAMES[text.tier].upper()
+	label = TIER_NAMES[tier_key].upper()
 	body = text.rarity.split(": ", 1)[-1]
 	body = body[:1].upper() + body[1:]
 	pad, gap = 20, 10  # the same padding on every side; the gap between the tier name and the text
@@ -328,7 +343,7 @@ def _badge(image: Image.Image, draw, text: CardText, y: int) -> int:
 	line_height = line_box[3] - line_box[1]
 	pitch = line_height + 8
 	body_top = y + pad + (label_box[3] - label_box[1]) + gap
-	bottom = body_top + pitch * (len(lines) - 1) + line_height + pad
+	bottom = int(body_top + pitch * (len(lines) - 1) + line_height + pad)
 	box = (LEFT, y, LEFT + LEFT_WIDTH, bottom)
 	draw.rounded_rectangle(
 		box, radius=14, fill=tuple(int(c * 0.12 + n * 0.88) for c, n in zip(tier, NAVY, strict=True))
@@ -338,7 +353,7 @@ def _badge(image: Image.Image, draw, text: CardText, y: int) -> int:
 	else:
 		draw.rounded_rectangle(box, radius=14, outline=tier, width=2)
 	if iridescence >= 1:  # the one-of-one's name shimmers through the spectrum
-		_spectral_text(image, (LEFT + pad, y + pad - label_box[1]), label, label_font)
+		_spectral_text(image, (LEFT + pad, int(y + pad - label_box[1])), label, label_font)
 	else:
 		draw.text((LEFT + pad, y + pad - label_box[1]), label, font=label_font, fill=tier)
 	for i, chunk in enumerate(lines):
@@ -346,7 +361,7 @@ def _badge(image: Image.Image, draw, text: CardText, y: int) -> int:
 	return bottom
 
 
-def _options(draw, text: CardText, y: int) -> None:
+def _options(draw: ImageDraw.ImageDraw, text: CardText, y: int) -> None:
 	"""The option list from `y` down to BOTTOM: one column at 19 px when every item fits on a line, else two columns
 	at 18 px where a long item wraps onto a second, indented line. What the space can't hold is counted ('+3 more')."""
 	kicker = _font("Barlow-SemiBold.ttf", 18)
@@ -369,7 +384,8 @@ def _options(draw, text: CardText, y: int) -> None:
 	rows = (BOTTOM - y) // pitch
 	# Each item's lines; items fill the first column, then the second.
 	blocks = [_wrap(draw, item, font, width - indent)[:2] for item in items]
-	placed, column, row = [], 0, 0
+	placed: list[tuple[int, int, list[str]]] = []
+	column, row = 0, 0
 	for lines in blocks:
 		if row + len(lines) > rows:
 			column, row = column + 1, 0
@@ -403,7 +419,9 @@ def _options(draw, text: CardText, y: int) -> None:
 		)
 
 
-def _colour_block(image, draw, y: int, kicker: str, heading: str, chip: Image.Image) -> int:
+def _colour_block(
+	image: Image.Image, draw: ImageDraw.ImageDraw, y: int, kicker: str, heading: str, chip: Image.Image
+) -> int:
 	"""A heading (kind and name) above its chip, in the colour column; returns its bottom."""
 	draw.text((RIGHT, y), kicker, font=_font("Barlow-SemiBold.ttf", 18), fill=KICKER)
 	name_font = _fit(draw, heading, "Barlow-SemiBold.ttf", 26, RIGHT_WIDTH, 18)
@@ -483,7 +501,8 @@ def render_card(
 
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, width: int) -> list[str]:
 	"""`text` broken into lines no wider than `width`."""
-	lines, current = [], ""
+	lines: list[str] = []
+	current = ""
 	for word in text.split():
 		trial = f"{current} {word}".strip()
 		if current and draw.textlength(trial, font=font) > width:

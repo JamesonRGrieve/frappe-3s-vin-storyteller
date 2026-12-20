@@ -70,7 +70,7 @@ def applied(connection: Connection) -> set[str]:
 def migrate(connection: Connection, dialect: str, directory: Path = MIGRATIONS_DIR) -> list[str]:
 	"""Apply every pending migration in order; returns the versions applied this run."""
 	done = applied(connection)
-	ran = []
+	ran: list[str] = []
 	for path in available(directory):
 		if path.stem in done:
 			continue

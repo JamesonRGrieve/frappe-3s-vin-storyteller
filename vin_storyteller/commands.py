@@ -17,7 +17,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from contextlib import closing
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import click
 
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 CONNECT_TIMEOUT_S = 10
 
 
-def _with_admin_connection[T](context: _dict, work: Callable[[Connection], T]) -> T:
+def _with_admin_connection[T](context: _dict[str, object], work: Callable[[Connection], T]) -> T:
 	"""Run `work(connection)` on the production record as the admin user named in the environment."""
 	import pymysql
 
@@ -42,7 +42,7 @@ def _with_admin_connection[T](context: _dict, work: Callable[[Connection], T]) -
 		user, password = admin_credentials(os.environ)
 	except MissingCredentials as error:
 		raise click.UsageError(str(error)) from error
-	frappe.init(site=get_site(context))
+	frappe.init(site=cast("str", get_site(context)))
 	try:
 		conf = frappe.conf
 		connection = pymysql.connect(
@@ -62,7 +62,7 @@ def _with_admin_connection[T](context: _dict, work: Callable[[Connection], T]) -
 
 @click.command("vin-storyteller-migrate")
 @pass_context
-def migrate_production_record(context: _dict) -> None:
+def migrate_production_record(context: _dict[str, object]) -> None:
 	"""Apply pending VIN Storyteller schema migrations."""
 	from vin_storyteller.migrations import migrate
 
@@ -74,7 +74,7 @@ def migrate_production_record(context: _dict) -> None:
 @click.argument("vin")
 @click.argument("provenance")
 @pass_context
-def add_production_record(context: _dict, vin: str, provenance: str) -> None:
+def add_production_record(context: _dict[str, object], vin: str, provenance: str) -> None:
 	"""Add a car the CAPS export is missing, proven by another source named in PROVENANCE."""
 	from vin_storyteller.records import RecordRefused, add_record
 	from vin_storyteller.story import InvalidVin
@@ -94,7 +94,7 @@ def add_production_record(context: _dict, vin: str, provenance: str) -> None:
 @click.argument("provenance")
 @click.argument("source")
 @pass_context
-def add_listed_records(context: _dict, listing: str, provenance: str, source: str) -> None:
+def add_listed_records(context: _dict[str, object], listing: str, provenance: str, source: str) -> None:
 	"""Add the Australian-delivered cars of an owners' listing: a TSV of vin, colour, location, url (the listing page),
 	each car cited to that page. Cars already on record are skipped and reported."""
 	import csv

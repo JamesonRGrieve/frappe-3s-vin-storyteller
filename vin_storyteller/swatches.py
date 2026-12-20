@@ -46,6 +46,7 @@ import sys
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from pathlib import Path
+from typing import TypedDict, cast
 
 MODELS = ("3000GT", "Stealth", "GTO")
 PLACEHOLDERS = frozenset({"EXT", "INT"})
@@ -55,6 +56,17 @@ SAFE_URL = re.compile(r"^https?://[^\s<>\"']+$", re.IGNORECASE)
 FINISHES = frozenset({"solid", "metallic", "pearl"})
 # A suffix letter is evidence for a material only when this share of the decided cars carrying it agree.
 LETTER_AGREEMENT = 0.9
+
+# One code's entry in swatches.json: a mix of text, numbers, flags and lists, keyed by field name.
+Entry = dict[str, object]
+
+
+class Decision(TypedDict):
+	"""How an interior's material was decided."""
+
+	material: str
+	confidence: str
+	basis: str
 
 
 def read_tsv(path: str | Path) -> list[dict[str, str]]:
@@ -101,7 +113,7 @@ def normalize_hex(value: str | None) -> str:
 	return text if HEX.match(text) else ""
 
 
-def _usage(row: Mapping[str, str]) -> dict:
+def _usage(row: Mapping[str, str]) -> Entry:
 	counts = model_counts(row)
 	return {
 		"models": [model for model in MODELS if counts[model]],
@@ -111,10 +123,10 @@ def _usage(row: Mapping[str, str]) -> dict:
 
 def paint_table(
 	code_rows: Iterable[Mapping[str, str]], hex_rows: Iterable[Mapping[str, str]]
-) -> dict[str, dict]:
+) -> dict[str, Entry]:
 	"""code -> name, Dodge name, finish, hex (published or ""), flake_hex, source, status, notes, usage."""
 	researched = {(row.get("code") or "").strip().upper(): row for row in hex_rows}
-	table: dict[str, dict] = {}
+	table: dict[str, Entry] = {}
 	for row in code_rows:
 		if not in_scope(row):
 			continue
@@ -168,9 +180,9 @@ def _material_from_description(description: str) -> str:
 MATERIAL_SOURCES = frozenset({"document", "listings"})
 
 
-def interior_materials(rows: Iterable[Mapping[str, str]]) -> dict[str, dict]:
+def interior_materials(rows: Iterable[Mapping[str, str]]) -> dict[str, Decision]:
 	"""code -> leather or cloth from a car's factory document or its sellers' agreeing words (interior_materials.tsv)."""
-	materials: dict[str, dict] = {}
+	materials: dict[str, Decision] = {}
 	for row in rows:
 		code = (row.get("code") or "").strip().upper()
 		material = (row.get("material") or "").strip().lower()
@@ -184,7 +196,7 @@ def interior_materials(rows: Iterable[Mapping[str, str]]) -> dict[str, dict]:
 	return materials
 
 
-def decide_material(row: Mapping[str, str], cited: Mapping[str, dict] | None = None) -> dict | None:
+def decide_material(row: Mapping[str, str], cited: Mapping[str, Decision] | None = None) -> Decision | None:
 	"""The material from the code's own evidence (description, a car's factory document or its sellers' agreeing words,
 	US leather-seat items, then GTO K03), or None."""
 	description = known(row.get("description"))
@@ -193,7 +205,7 @@ def decide_material(row: Mapping[str, str], cited: Mapping[str, dict] | None = N
 		return {"material": material, "confidence": "decided", "basis": f'description "{description}"'}
 	code = (row.get("code") or "").strip().upper()
 	if cited and code in cited:
-		return dict(cited[code])
+		return cited[code].copy()
 	# US Mitsubishi 3000GTs: ASA USA's option items say when a car has leather seats (K03, K67 ...). Only "every car
 	# with this code has one" is evidence: leather standard on a grade needs no option item, so its absence is not
 	# evidence of cloth.
@@ -221,7 +233,7 @@ def decide_material(row: Mapping[str, str], cited: Mapping[str, dict] | None = N
 	return None
 
 
-def evidence_cars(row: Mapping[str, str], decision: Mapping[str, str]) -> int:
+def evidence_cars(row: Mapping[str, str], decision: Decision) -> int:
 	"""How many cars a decision was observed on: every car for a description, the GTOs for K03."""
 	if decision["basis"].startswith("description"):
 		return sum(model_counts(row).values())
@@ -234,20 +246,22 @@ def _suffix(code: str) -> str:
 	return code[-1:] if code[-1:].isalpha() else ""
 
 
-def letter_evidence(decided: Mapping[str, tuple[dict, int]]) -> dict[str, dict]:
+def letter_evidence(decided: Mapping[str, tuple[Decision, int]]) -> dict[str, Entry]:
 	"""Per suffix letter: evidence cars by material among the decided codes, and the codes behind them."""
-	evidence: dict[str, dict] = defaultdict(
+	evidence: dict[str, Entry] = defaultdict(
 		lambda: {"leather": 0, "cloth": 0, "codes": {"leather": [], "cloth": []}}
 	)
 	for code, (decision, cars) in sorted(decided.items()):
 		letter = _suffix(code)
 		if letter:
-			evidence[letter][decision["material"]] += cars
-			evidence[letter]["codes"][decision["material"]].append(code)
+			counts = cast("dict[str, int]", evidence[letter])
+			counts[decision["material"]] += cars
+			codes = cast("dict[str, list[str]]", evidence[letter]["codes"])
+			codes[decision["material"]].append(code)
 	return dict(evidence)
 
 
-def infer_from_letter(code: str, evidence: Mapping[str, dict]) -> dict:
+def infer_from_letter(code: str, evidence: Mapping[str, Entry]) -> Decision:
 	letter = _suffix(code)
 	seen = evidence.get(letter)
 	if not seen:
@@ -256,24 +270,26 @@ def infer_from_letter(code: str, evidence: Mapping[str, dict]) -> dict:
 			"confidence": "",
 			"basis": f"no decided code ends in {letter or 'this'}",
 		}
-	total = seen["leather"] + seen["cloth"]
+	counts = cast("dict[str, int]", seen)
+	codes = cast("dict[str, list[str]]", seen["codes"])
+	total = counts["leather"] + counts["cloth"]
 	for material, other in (("leather", "cloth"), ("cloth", "leather")):
-		if total and seen[material] / total >= LETTER_AGREEMENT:
-			against = f"; against: {', '.join(seen['codes'][other])}" if seen["codes"][other] else ""
+		if total and counts[material] / total >= LETTER_AGREEMENT:
+			against = f"; against: {', '.join(codes[other])}" if codes[other] else ""
 			return {
 				"material": material,
 				"confidence": "inferred",
 				"basis": (
-					f"suffix letter {letter}: {seen[material]:,} of {total:,} decided cars ending {letter} are "
-					f"{material} ({', '.join(seen['codes'][material])}){against}"
+					f"suffix letter {letter}: {counts[material]:,} of {total:,} decided cars ending {letter} are "
+					f"{material} ({', '.join(codes[material])}){against}"
 				),
 			}
 	return {
 		"material": "unknown",
 		"confidence": "",
 		"basis": (
-			f"suffix letter {letter} is mixed: leather {seen['leather']:,} cars "
-			f"({', '.join(seen['codes']['leather'])}), cloth {seen['cloth']:,} ({', '.join(seen['codes']['cloth'])})"
+			f"suffix letter {letter} is mixed: leather {counts['leather']:,} cars "
+			f"({', '.join(codes['leather'])}), cloth {counts['cloth']:,} ({', '.join(codes['cloth'])})"
 		),
 	}
 
@@ -281,9 +297,9 @@ def infer_from_letter(code: str, evidence: Mapping[str, dict]) -> dict:
 COLOUR_CONFIDENCES = frozenset({"document", "named", "listings", "catalogue", "letter"})
 
 
-def interior_colours(rows: Iterable[Mapping[str, str]]) -> dict[str, dict]:
+def interior_colours(rows: Iterable[Mapping[str, str]]) -> dict[str, dict[str, str]]:
 	"""code -> colour word, how it was found (named | catalogue | letter) and the evidence."""
-	colours: dict[str, dict] = {}
+	colours: dict[str, dict[str, str]] = {}
 	for row in rows:
 		code = (row.get("code") or "").strip().upper()
 		word = (row.get("colour") or "").strip()
@@ -297,9 +313,9 @@ def interior_colours(rows: Iterable[Mapping[str, str]]) -> dict[str, dict]:
 	return colours
 
 
-def interior_samples(rows: Iterable[Mapping[str, str]]) -> dict[str, dict]:
+def interior_samples(rows: Iterable[Mapping[str, str]]) -> dict[str, dict[str, str | int]]:
 	"""code -> the colour measured from listing photos of cars with this code, and how many cars it came from."""
-	samples: dict[str, dict] = {}
+	samples: dict[str, dict[str, str | int]] = {}
 	for row in rows:
 		code = (row.get("code") or "").strip().upper()
 		value = normalize_hex(row.get("hex"))
@@ -348,20 +364,22 @@ def delta_e(first: str, second: str) -> float:
 	return ((l1 - l2) ** 2 + (a1 - a2) ** 2 + (b1 - b2) ** 2) ** 0.5
 
 
-def weigh_sample(colour: Mapping[str, str], sample: Mapping) -> dict:
+def weigh_sample(colour: Mapping[str, str], sample: Mapping[str, str | int]) -> Entry:
 	"""The sample as shipped: set aside when it is thin and misses an evidenced colour's shade (operator 2026-11-23)."""
 	if not sample:
 		return {}
 	tone = word_tone(colour.get("colour", ""))
-	thin = sample["sampled_cars"] < THIN_SAMPLE_CARS
+	sampled_hex = cast("str", sample["sampled_hex"])
+	sampled_cars = cast("int", sample["sampled_cars"])
+	thin = sampled_cars < THIN_SAMPLE_CARS
 	if thin and tone and colour.get("colour_confidence") in EVIDENCED_COLOURS:
-		miss = delta_e(sample["sampled_hex"], tone)
+		miss = delta_e(sampled_hex, tone)
 		if miss > SAMPLE_MISS_DELTA_E:
 			return {
 				"sample_set_aside": {
-					"hex": sample["sampled_hex"],
-					"cars": sample["sampled_cars"],
-					"reason": f"sampled from {sample['sampled_cars']} car(s); misses the {colour['colour_confidence']} "
+					"hex": sampled_hex,
+					"cars": sampled_cars,
+					"reason": f"sampled from {sampled_cars} car(s); misses the {colour['colour_confidence']} "
 					f"colour {colour['colour']!r} by Delta E {miss:.0f}",
 				}
 			}
@@ -373,13 +391,13 @@ def interior_table(
 	colour_rows: Iterable[Mapping[str, str]] = (),
 	sample_rows: Iterable[Mapping[str, str]] = (),
 	material_rows: Iterable[Mapping[str, str]] = (),
-) -> dict[str, dict]:
+) -> dict[str, Entry]:
 	"""code -> description, material (leather | cloth | unknown), confidence, basis, colour word, usage."""
 	rows = [row for row in rows if in_scope(row)]
 	cited = interior_materials(material_rows)
 	colours = interior_colours(colour_rows)
 	samples = interior_samples(sample_rows)
-	decided: dict[str, tuple[dict, int]] = {}
+	decided: dict[str, tuple[Decision, int]] = {}
 	for row in rows:
 		decision = decide_material(row, cited)
 		if decision:
@@ -391,7 +409,7 @@ def interior_table(
 	evidence = letter_evidence(
 		{c: d for c, d in decided.items() if not d[0]["basis"].startswith("ASA USA") and d[0] != cited.get(c)}
 	)
-	table: dict[str, dict] = {}
+	table: dict[str, Entry] = {}
 	for row in rows:
 		code = row["code"].strip().upper()
 		decision = decided[code][0] if code in decided else infer_from_letter(code, evidence)
@@ -411,7 +429,7 @@ GRADE_VARIANTS = ({"caps_code": "BA4", "paint_code": "B34"}, {"caps_code": "HA8"
 NAME_FIELDS = ("name", "mitsubishi_name", "dodge_name")
 
 
-def apply_aliases(paint: dict[str, dict], alias_rows: Iterable[Mapping[str, str]]) -> dict[str, dict]:
+def apply_aliases(paint: dict[str, Entry], alias_rows: Iterable[Mapping[str, str]]) -> dict[str, Entry]:
 	"""One paint, two codes: CAPS's "A" form (TA7, the R/T, R/T Turbo and VR-4 grades' code for T87) takes its paint
 	code's names, and its published value when it has none; the paint code lists its other codes (`also_codes`) so a
 	page can show each paint once."""
@@ -422,8 +440,9 @@ def apply_aliases(paint: dict[str, dict], alias_rows: Iterable[Mapping[str, str]
 		if not entry or not source:
 			continue
 		entry["same_paint_as"] = target
-		if code not in source.setdefault("also_codes", []):
-			source["also_codes"] = sorted([*source["also_codes"], code])
+		also_codes = cast("list[str]", source.setdefault("also_codes", []))
+		if code not in also_codes:
+			source["also_codes"] = sorted([*also_codes, code])
 		# Same paint, same names: the paint code's (cited) names replace whatever the record held for the alias.
 		for field in NAME_FIELDS:
 			entry[field] = source.get(field) or entry.get(field, "")
@@ -475,7 +494,7 @@ def build(
 	interior_colour_rows: str | Path | None = None,
 	interior_sample_rows: str | Path | None = None,
 	interior_material_rows: str | Path | None = None,
-) -> dict:
+) -> dict[str, object]:
 	paint = paint_table(read_tsv(paint_codes), read_tsv(paint_hex))
 	if paint_aliases:
 		apply_aliases(paint, read_tsv(paint_aliases))

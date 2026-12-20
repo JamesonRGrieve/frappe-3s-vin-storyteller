@@ -3,7 +3,8 @@
 code rules they rest on."""
 
 import sqlite3
-from contextlib import contextmanager
+from collections.abc import Callable
+from contextlib import AbstractContextManager, contextmanager
 
 import pytest
 
@@ -48,7 +49,7 @@ def never_opened():
 	raise AssertionError("the database must not be opened for an invalid request")
 
 
-def test_a_paint_page(open_records):
+def test_a_paint_page(open_records: Callable[[], AbstractContextManager[ProductionRecords]]):
 	body = code_answer("paint", " t87 ", None, open_records, DB_ERRORS)
 	assert body["status"] == "found"
 	page = body["page"]
@@ -62,7 +63,9 @@ def test_a_paint_page(open_records):
 	assert page["pairings"] == ({"code": "12A", "description": "Grey", "count": 5},)
 
 
-def test_an_option_page_needs_its_model_code(open_records):
+def test_an_option_page_needs_its_model_code(
+	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
+):
 	assert code_answer("option", "XA1", "z16a", open_records, DB_ERRORS)["page"]["model_code"] == "Z16A"
 	assert code_answer("option", "XA1", None, never_opened, DB_ERRORS) == {
 		"status": "invalid",
@@ -70,7 +73,9 @@ def test_an_option_page_needs_its_model_code(open_records):
 	}
 
 
-def test_a_paint_page_ignores_a_model_code(open_records):
+def test_a_paint_page_ignores_a_model_code(
+	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
+):
 	assert code_answer("paint", "T87", "Z16A", open_records, DB_ERRORS)["page"]["model_code"] == ""
 
 
@@ -97,14 +102,14 @@ def test_a_not_recorded_placeholder_is_no_code(kind, placeholder):
 	assert code_answer(kind, placeholder, "Z16A", never_opened, DB_ERRORS)["status"] == "invalid"
 
 
-def test_a_code_nobody_carries(open_records):
+def test_a_code_nobody_carries(open_records: Callable[[], AbstractContextManager[ProductionRecords]]):
 	assert code_answer("interior", "77Q", None, open_records, DB_ERRORS) == {
 		"status": "not_found",
 		"message": CODE_NOT_FOUND,
 	}
 
 
-def test_an_index(open_records):
+def test_an_index(open_records: Callable[[], AbstractContextManager[ProductionRecords]]):
 	body = index_answer("paint", open_records, DB_ERRORS)
 	assert body["status"] == "found" and body["kind"] == "paint"
 	assert body["codes"][0] == {

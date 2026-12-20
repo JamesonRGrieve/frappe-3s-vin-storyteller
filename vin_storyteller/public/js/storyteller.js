@@ -1,15 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // VIN Storyteller front end: asks the storyteller API for a VIN's story and renders it as text nodes only.
 // Pure helpers live in storyteller-core.js (globalThis.VinStorytellerCore), loaded first.
+
+/** @typedef {import("./storyteller-core.js").StoryCoreApi} StoryCoreApi */
+/** @typedef {import("./storyteller-core.js").Story} Story */
+/** @typedef {import("./storyteller-core.js").Rarity} Rarity */
+/** @typedef {import("./storyteller-core.js").HistoryRecord} HistoryRecord */
+/** @typedef {import("./storyteller-core.js").Breakdown} Breakdown */
+/** @typedef {import("./swatch.js").SwatchApi} SwatchApi */
+/** @typedef {import("./swatch-core.js").SwatchCoreApi} SwatchCoreApi */
+/** @typedef {{addData(data: string): void, make(): void, createSvgTag(options: {cellSize: number, margin: number, scalable: boolean}): string}} QrCode */
+/** @typedef {(typeNumber: number, errorCorrectionLevel: string) => QrCode} QrFactory The vendored qrcode library */
+/** @typedef {typeof globalThis & {VinStorytellerCore: StoryCoreApi, VinSwatch?: SwatchApi, VinSwatchCore?: SwatchCoreApi, qrcode?: QrFactory}} StoryGlobals */
+/** @typedef {HTMLElement & {currentStory?: Story}} StoryRoot The page's root, remembering the story shown */
+/** @typedef {{status: string, message?: string, story?: Story}} StoryReply The storyteller API's answer */
 (() => {
 	"use strict";
 
-	const core = globalThis.VinStorytellerCore;
+	const globals = /** @type {StoryGlobals} */ (globalThis);
+	const core = globals.VinStorytellerCore;
 	const MESSAGES = {
 		invalid: "Please enter a valid 17 character VIN. VINs never contain the letters I, O or Q.",
 		name: "Please enter your name. Every story told is logged with the name given.",
 		busy: "Reading the production record…",
 		failed: "The storyteller is unavailable right now. Please try again later.",
+		/** @param {number} limit */
 		limited: (limit) => `You've used your ${limit} lookups for this hour. Please try again in an hour.`,
 	};
 	const BUTTON_LABEL = "Tell its story";
@@ -18,6 +33,13 @@
 	const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 	const HTTP_TOO_MANY_REQUESTS = 429;
 
+	/**
+	 * @template {keyof HTMLElementTagNameMap} K
+	 * @param {K} tag
+	 * @param {string} [className]
+	 * @param {string} [text]
+	 * @returns {HTMLElementTagNameMap[K]}
+	 */
 	function element(tag, className, text) {
 		const node = document.createElement(tag);
 		if (className) node.className = className;
@@ -26,36 +48,60 @@
 	}
 
 	// The status line: hidden when empty; `tone` (busy | error | notice) picks its colour.
+	/**
+	 * @param {HTMLElement} root
+	 * @param {string} text
+	 * @param {string} [tone]
+	 */
 	function setStatus(root, text, tone = "notice") {
-		const status = root.querySelector(".vst-status");
+		const status = /** @type {HTMLElement} */ (root.querySelector(".vst-status"));
 		status.textContent = text;
 		status.dataset.tone = tone;
 		status.hidden = !text;
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @param {boolean} busy
+	 */
 	function setBusy(root, busy) {
-		const button = root.querySelector(".vst-submit");
+		const button = /** @type {HTMLButtonElement} */ (root.querySelector(".vst-submit"));
 		button.disabled = busy;
 		button.setAttribute("aria-busy", String(busy));
-		button.querySelector(".vst-submit-label").textContent = busy ? BUSY_LABEL : BUTTON_LABEL;
+		/** @type {HTMLElement} */ (button.querySelector(".vst-submit-label")).textContent = busy ? BUSY_LABEL : BUTTON_LABEL;
 	}
 
 	// Live feedback while typing: the character count and, once something is wrong, why.
+	/**
+	 * @param {HTMLElement} root
+	 * @param {HTMLInputElement} input
+	 */
 	function showCheck(root, input) {
 		const check = core.vinCheck(input.value);
-		const count = root.querySelector(".vst-count");
+		const count = /** @type {HTMLElement} */ (root.querySelector(".vst-count"));
 		count.textContent = check.count;
 		count.dataset.state = check.state;
-		root.querySelector(".vst-check").textContent = check.message;
+		/** @type {HTMLElement} */ (root.querySelector(".vst-check")).textContent = check.message;
 		if (check.state === "bad") input.setAttribute("aria-invalid", "true");
 		else input.removeAttribute("aria-invalid");
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @param {string} field
+	 * @param {string} text
+	 */
 	function setText(root, field, text) {
-		root.querySelector(`[data-field="${field}"]`).textContent = text;
+		/** @type {HTMLElement} */ (root.querySelector(`[data-field="${field}"]`)).textContent = text;
 	}
 
 	// A spec row; with an address, its value links to that code's page (card 330).
+	/**
+	 * @param {string} label
+	 * @param {string} value
+	 * @param {string | null} [href]
+	 * @returns {HTMLTableRowElement}
+	 */
 	function specRow(label, value, href = null) {
 		const row = element("tr");
 		const th = element("th", "", label);
@@ -73,8 +119,19 @@
 	}
 
 	// A partial story's codes are unknown, so they link nowhere; codeHref refuses placeholders and empty codes.
+	/**
+	 * @param {HTMLElement} root
+	 * @param {string} kind
+	 * @param {string} code
+	 * @param {string} [model]
+	 * @returns {string | null}
+	 */
 	const codeLink = (root, kind, code, model = "") => core.codeHref(kind, code, model, root.dataset.codeRoutes);
 
+	/**
+	 * @param {Rarity} rarity
+	 * @returns {HTMLLIElement}
+	 */
 	function badge(rarity) {
 		const parts = core.badgeParts(rarity);
 		const item = element("li", `vst-badge vst-tier-${rarity.tier}`);
@@ -86,6 +143,10 @@
 		return item;
 	}
 
+	/**
+	 * @param {HistoryRecord} record
+	 * @returns {HTMLLIElement}
+	 */
 	function historyItem(record) {
 		const parts = core.historyParts(record);
 		const item = element("li", "vst-history-item");
@@ -103,6 +164,10 @@
 		return item;
 	}
 
+	/**
+	 * @param {Breakdown} b
+	 * @returns {HTMLLIElement}
+	 */
 	function breakdownItem(b) {
 		const parts = core.breakdownParts(b);
 		const item = element("li", "vst-breakdown");
@@ -113,23 +178,27 @@
 
 	// The car's paint and interior, drawn by swatch.js (globalThis.VinSwatch) when it has loaded; the
 	// captions come from VinSwatchCore so they say plainly when a colour isn't on file.
+	/**
+	 * @param {HTMLElement} result
+	 * @param {Story} story
+	 */
 	function renderSwatches(result, story) {
-		const section = result.querySelector(".vst-swatches");
-		const swatch = globalThis.VinSwatch;
-		const swatchCore = globalThis.VinSwatchCore;
+		const section = /** @type {HTMLElement} */ (result.querySelector(".vst-swatches"));
+		const swatch = globals.VinSwatch;
+		const swatchCore = globals.VinSwatchCore;
 		section.hidden = !(swatch && swatchCore && core.swatchesShown(story));
 		if (section.hidden) return;
-		const figures = section.querySelectorAll(".vst-swatch");
+		const figures = /** @type {NodeListOf<HTMLElement>} */ (section.querySelectorAll(".vst-swatch"));
 		core.swatchRequests(story).forEach((request, i) => {
-			const figure = figures[i];
-			figure.querySelector(".vst-swatch-title").textContent = request.description === "MISSING" ? "" : request.description;
-			figure.querySelector(".vst-swatch-detail").textContent = "";
-			swatch
-				.render(figure.querySelector(".vst-swatch-chip"), request)
+			const figure = /** @type {HTMLElement} */ (figures[i]);
+			/** @type {HTMLElement} */ (figure.querySelector(".vst-swatch-title")).textContent = request.description === "MISSING" ? "" : request.description;
+			/** @type {HTMLElement} */ (figure.querySelector(".vst-swatch-detail")).textContent = "";
+			/** @type {SwatchApi} */ (swatch)
+				.render(/** @type {HTMLElement} */ (figure.querySelector(".vst-swatch-chip")), request)
 				.then((model) => {
-					const parts = swatchCore.captionParts(model, request.code);
-					figure.querySelector(".vst-swatch-title").textContent = parts.title;
-					figure.querySelector(".vst-swatch-detail").textContent = parts.detail;
+					const parts = /** @type {SwatchCoreApi} */ (swatchCore).captionParts(model, request.code);
+					/** @type {HTMLElement} */ (figure.querySelector(".vst-swatch-title")).textContent = parts.title;
+					/** @type {HTMLElement} */ (figure.querySelector(".vst-swatch-detail")).textContent = parts.detail;
 				})
 				.catch(() => {
 					figure.hidden = true;
@@ -139,19 +208,28 @@
 
 	// --- the printable build sheet (card 391) ---
 
+	/** @type {Promise<QrFactory> | null} */
 	let qrLoading = null;
+	/**
+	 * @param {string} src
+	 * @returns {Promise<QrFactory>}
+	 */
 	function loadQr(src) {
-		if (typeof globalThis.qrcode === "function") return Promise.resolve(globalThis.qrcode);
+		if (typeof globals.qrcode === "function") return Promise.resolve(globals.qrcode);
 		qrLoading ||= new Promise((resolve, reject) => {
 			const script = document.createElement("script");
 			script.src = src;
-			script.onload = () => resolve(globalThis.qrcode);
+			script.onload = () => resolve(/** @type {QrFactory} */ (globals.qrcode));
 			script.onerror = reject;
 			document.head.append(script);
 		});
 		return qrLoading;
 	}
 
+	/**
+	 * @param {Story} story
+	 * @returns {Promise<string>}
+	 */
 	async function reference(story) {
 		if (!globalThis.crypto?.subtle) return "";
 		const bytes = new TextEncoder().encode(core.referenceSource(story));
@@ -159,18 +237,28 @@
 		return core.formatReference([...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join(""));
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @param {Story} story
+	 * @returns {Promise<void>}
+	 */
 	async function showReference(root, story) {
-		const holder = root.querySelector(".vst-reference");
+		const holder = /** @type {HTMLElement} */ (root.querySelector(".vst-reference"));
 		const ref = await reference(story).catch(() => "");
-		holder.querySelector(".vst-reference-value").textContent = ref;
+		/** @type {HTMLElement} */ (holder.querySelector(".vst-reference-value")).textContent = ref;
 		holder.hidden = !ref;
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @param {Story} story
+	 * @returns {Promise<void>}
+	 */
 	async function fillSheet(root, story) {
-		const sheet = root.querySelector(".vst-sheet");
+		const sheet = /** @type {HTMLElement} */ (root.querySelector(".vst-sheet"));
 		const address = core.storyAddress(location.origin, story.vin);
-		sheet.querySelector(".vst-sheet-name").textContent = story.vehicle_name;
-		sheet.querySelector(".vst-sheet-table tbody").replaceChildren(
+		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-name")).textContent = story.vehicle_name;
+		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-table tbody")).replaceChildren(
 			...core.sheetRows(story).map(([label, value]) => {
 				const tr = element("tr");
 				const th = element("th", "", label);
@@ -179,12 +267,12 @@
 				return tr;
 			}),
 		);
-		sheet.querySelector(".vst-sheet-reference").textContent = await reference(story).catch(() => "");
-		sheet.querySelector(".vst-sheet-address").textContent = address;
-		sheet.querySelector(".vst-sheet-printed").textContent = `Printed ${new Date().toISOString().slice(0, 10)}.`;
-		const qrHolder = sheet.querySelector(".vst-sheet-qr");
+		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-reference")).textContent = await reference(story).catch(() => "");
+		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-address")).textContent = address;
+		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-printed")).textContent = `Printed ${new Date().toISOString().slice(0, 10)}.`;
+		const qrHolder = /** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-qr"));
 		try {
-			const qrcode = await loadQr(sheet.dataset.qrSrc);
+			const qrcode = await loadQr(/** @type {string} */ (sheet.dataset.qrSrc));
 			const code = qrcode(0, "M");
 			code.addData(address);
 			code.make();
@@ -195,35 +283,39 @@
 		}
 	}
 
+	/**
+	 * @param {StoryRoot} root
+	 * @param {Story} story
+	 */
 	function render(root, story) {
-		const result = root.querySelector(".vst-result");
-		result.querySelector(".vst-name").textContent = story.vehicle_name;
-		result.querySelector(".vst-built").textContent = core.builtText(story);
-		result.querySelector(".vst-stats").hidden = Boolean(story.partial);
-		result.querySelector(".vst-timeline").hidden = Boolean(story.partial);
-		result.querySelector(".vst-vin-value").textContent = story.vin;
+		const result = /** @type {HTMLElement} */ (root.querySelector(".vst-result"));
+		/** @type {HTMLElement} */ (result.querySelector(".vst-name")).textContent = story.vehicle_name;
+		/** @type {HTMLElement} */ (result.querySelector(".vst-built")).textContent = core.builtText(story);
+		/** @type {HTMLElement} */ (result.querySelector(".vst-stats")).hidden = Boolean(story.partial);
+		/** @type {HTMLElement} */ (result.querySelector(".vst-timeline")).hidden = Boolean(story.partial);
+		/** @type {HTMLElement} */ (result.querySelector(".vst-vin-value")).textContent = story.vin;
 		root.currentStory = story;
 		showReference(root, story);
-		const share = result.querySelector(".vst-share");
-		const shareStatus = result.querySelector(".vst-share-status");
+		const share = /** @type {HTMLButtonElement} */ (result.querySelector(".vst-share"));
+		const shareStatus = /** @type {HTMLElement} */ (result.querySelector(".vst-share-status"));
 		shareStatus.textContent = "";
 		share.onclick = async () => {
-			const url = core.shareHref(location.origin, root.currentStory.vin);
+			const url = core.shareHref(location.origin, /** @type {Story} */ (root.currentStory).vin);
 			try {
 				if (navigator.share) {
-					await navigator.share({ title: root.currentStory.vehicle_name, url });
+					await navigator.share({ title: /** @type {Story} */ (root.currentStory).vehicle_name, url });
 					return;
 				}
 				await navigator.clipboard.writeText(url);
 				shareStatus.textContent = "Link copied: it shows this car's card wherever you paste it.";
 			} catch (error) {
-				if (error?.name !== "AbortError") shareStatus.textContent = url;
+				if (/** @type {{name?: string} | null | undefined} */ (error)?.name !== "AbortError") shareStatus.textContent = url;
 			}
 		};
-		const print = result.querySelector(".vst-print:not(.vst-share)");
+		const print = /** @type {HTMLButtonElement} */ (result.querySelector(".vst-print:not(.vst-share)"));
 		print.onclick = async () => {
 			print.disabled = true;
-			await fillSheet(root, root.currentStory);
+			await fillSheet(root, /** @type {Story} */ (root.currentStory));
 			print.disabled = false;
 			globalThis.print();
 		};
@@ -244,8 +336,8 @@
 		setText(result, "built_in_period", core.formatNumber(story.built_in_period));
 		setText(result, "built_in_month", core.formatNumber(story.built_in_month));
 		// Card 391: each count opens the stats page's search for exactly those cars.
-		result.querySelectorAll(".vst-explore[data-explore]").forEach((link) => {
-			const href = core.exploreHref(story, link.dataset.explore);
+		/** @type {NodeListOf<HTMLAnchorElement>} */ (result.querySelectorAll(".vst-explore[data-explore]")).forEach((link) => {
+			const href = core.exploreHref(story, /** @type {string} */ (link.dataset.explore));
 			if (href) link.href = href;
 			else link.removeAttribute("href");
 			link.hidden = !href;
@@ -253,13 +345,13 @@
 
 		if (story.rarest) result.dataset.rarity = story.rarest;
 		else delete result.dataset.rarity;
-		const badges = result.querySelector(".vst-badges");
+		const badges = /** @type {HTMLElement} */ (result.querySelector(".vst-badges"));
 		badges.replaceChildren(...story.rarities.map(badge));
 		badges.hidden = story.rarities.length === 0;
 		renderSwatches(result, story);
 
-		result.querySelector(".vst-timeline").textContent = core.timelineText(story);
-		result.querySelector(".vst-spec tbody").replaceChildren(
+		/** @type {HTMLElement} */ (result.querySelector(".vst-timeline")).textContent = core.timelineText(story);
+		/** @type {HTMLElement} */ (result.querySelector(".vst-spec tbody")).replaceChildren(
 			specRow("Model year", story.model_year || "Not known"),
 			specRow("Manufacturer", story.manufacturer),
 			specRow("Model", story.model),
@@ -277,24 +369,24 @@
 			specRow(core.keyLabel(story.vin), story.vin),
 		);
 		const items = [...core.equipmentItemsText(story.equipment_items || []), ...core.featuresText(story.features)];
-		const fitted = result.querySelector(".vst-equipment");
+		const fitted = /** @type {HTMLElement} */ (result.querySelector(".vst-equipment"));
 		const source = core.equipmentSourceText(story.equipment_source);
-		fitted.querySelector(".vst-equipment-list").replaceChildren(
+		/** @type {HTMLElement} */ (fitted.querySelector(".vst-equipment-list")).replaceChildren(
 			...items.map((text) => element("li", "", text)),
 			...(source && items.length ? [element("li", "vst-equipment-source", source)] : []),
 		);
-		fitted.querySelector("#vst-equipment-h").textContent = core.equipmentHeading(story);
+		/** @type {HTMLElement} */ (fitted.querySelector("#vst-equipment-h")).textContent = core.equipmentHeading(story);
 		fitted.hidden = items.length === 0;
 
 		const breakdowns = story.breakdowns || [];
-		const shared = result.querySelector(".vst-shared");
-		shared.querySelector(".vst-breakdowns").replaceChildren(...breakdowns.map(breakdownItem));
+		const shared = /** @type {HTMLElement} */ (result.querySelector(".vst-shared"));
+		/** @type {HTMLElement} */ (shared.querySelector(".vst-breakdowns")).replaceChildren(...breakdowns.map(breakdownItem));
 		shared.hidden = breakdowns.length === 0;
 
-		result.querySelector(".vst-provenance").textContent = core.provenanceText(story.provenance);
+		/** @type {HTMLElement} */ (result.querySelector(".vst-provenance")).textContent = core.provenanceText(story.provenance);
 
-		const history = result.querySelector(".vst-history");
-		history.querySelector(".vst-history-list").replaceChildren(...story.history.map(historyItem));
+		const history = /** @type {HTMLElement} */ (result.querySelector(".vst-history"));
+		/** @type {HTMLElement} */ (history.querySelector(".vst-history-list")).replaceChildren(...story.history.map(historyItem));
 		history.hidden = story.history.length === 0;
 
 		result.hidden = false;
@@ -302,8 +394,14 @@
 		result.scrollIntoView({ behavior: matchMedia(REDUCED_MOTION).matches ? "auto" : "smooth", block: "start" });
 	}
 
+	/**
+	 * @param {StoryRoot} root
+	 * @param {string} vin
+	 * @param {string} name
+	 * @returns {Promise<void>}
+	 */
 	async function tell(root, vin, name) {
-		root.querySelector(".vst-result").hidden = true;
+		/** @type {HTMLElement} */ (root.querySelector(".vst-result")).hidden = true;
 		setStatus(root, MESSAGES.busy, "busy");
 		setBusy(root, true);
 		try {
@@ -317,10 +415,10 @@
 				setStatus(root, MESSAGES.failed, "error");
 				return;
 			}
-			const { message: reply } = await response.json();
+			const { message: reply } = /** @type {{message: StoryReply}} */ (await response.json());
 			if (reply.status === "found") {
 				setStatus(root, "");
-				render(root, reply.story);
+				render(root, /** @type {Story} */ (reply.story));
 			} else {
 				setStatus(root, reply.message || MESSAGES.failed, reply.status === "not_found" ? "notice" : "error");
 			}
@@ -331,9 +429,10 @@
 		}
 	}
 
+	/** @param {StoryRoot} root */
 	function mount(root) {
-		const form = root.querySelector(".vst-form");
-		const input = form.querySelector("input[name=vin]");
+		const form = /** @type {HTMLFormElement} */ (root.querySelector(".vst-form"));
+		const input = /** @type {HTMLInputElement} */ (form.querySelector("input[name=vin]"));
 		input.addEventListener("input", () => showCheck(root, input));
 		// Prefilled from the address (the stats page's search links here); the visitor still gives a name and submits.
 		const handed = core.vinFromAddress(location.search);
@@ -353,7 +452,7 @@
 				return;
 			}
 			input.removeAttribute("aria-invalid");
-			const visitor = form.querySelector("input[name=name]");
+			const visitor = /** @type {HTMLInputElement} */ (form.querySelector("input[name=name]"));
 			const name = core.normalizeName(visitor.value);
 			if (!name) {
 				visitor.setAttribute("aria-invalid", "true");
@@ -366,5 +465,5 @@
 		});
 	}
 
-	document.querySelectorAll(".vst").forEach(mount);
+	/** @type {NodeListOf<StoryRoot>} */ (document.querySelectorAll(".vst")).forEach(mount);
 })();

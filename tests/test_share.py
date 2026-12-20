@@ -3,7 +3,7 @@
 
 import io
 import sqlite3
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import replace
 from typing import cast
 
@@ -44,10 +44,8 @@ def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records: P
 	assert share_story("not a vin", session_of(records), (sqlite3.Error,)) is None
 	assert share_story("JA3AM84J3NY999999", session_of(records), (sqlite3.Error,)) is None
 
-	@contextmanager
-	def broken():
+	def broken() -> AbstractContextManager[ProductionRecords]:
 		raise sqlite3.OperationalError("down")
-		yield
 
 	with pytest.raises(RecordsUnavailable):
 		share_story("JA3AM84J3NY000001", broken, (sqlite3.Error,))

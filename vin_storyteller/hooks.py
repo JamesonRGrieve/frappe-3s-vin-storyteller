@@ -9,12 +9,12 @@ app_description = (
 )
 app_email = "info@zephyrex.ca"
 app_license = "AGPL-3.0-or-later"
-app_version = _version
+app_version: str = _version
 
-required_apps = ["frappe"]
+required_apps: list[str] = ["frappe"]
 
 # frappe-public-site-router: list every code page (behind the dynamic code-page Web Pages) in the site's sitemap.
-public_site_sitemap_routes = ["vin_storyteller.api.sitemap_routes"]
+public_site_sitemap_routes: list[str] = ["vin_storyteller.api.sitemap_routes"]
 
 # Templates stamp the app's commit on its asset URLs (?v=), so a CDN never serves stale code after a deploy.
-jinja = {"methods": ["vin_storyteller.assets.vin_storyteller_asset_version"]}
+jinja: dict[str, list[str]] = {"methods": ["vin_storyteller.assets.vin_storyteller_asset_version"]}

@@ -115,7 +115,7 @@ class ProductionRecordTestCase(IntegrationTestCase):
 		self.clear_cache()
 		self.bind_request()
 
-	def bind_request(self):
+	def bind_request(self) -> None:
 		"""A GET request from CLIENT through Cloudflare, as the endpoints are called on the live site (the limits
 		count per client); the test runner has no request of its own."""
 		environ = EnvironBuilder(
@@ -127,7 +127,7 @@ class ProductionRecordTestCase(IntegrationTestCase):
 			setattr(frappe.local, name, value)
 
 	@staticmethod
-	def clear_cache():
+	def clear_cache() -> None:
 		"""The app's rate-limit counters and cached answers, so each test starts with none."""
 		frappe.cache.delete_keys("vin_storyteller:")
 

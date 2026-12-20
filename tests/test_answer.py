@@ -66,10 +66,8 @@ def test_database_failure_is_raised_as_unavailable(tmp_path: Path):
 def test_other_errors_are_not_swallowed(
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 ):
-	@contextmanager
-	def opener():
+	def opener() -> AbstractContextManager[ProductionRecords]:
 		raise RuntimeError("bug")
-		yield
 
 	with pytest.raises(RuntimeError):
 		answer("JA3AM84J3NY000004", opener, DB_ERRORS)

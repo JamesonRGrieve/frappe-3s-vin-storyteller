@@ -123,4 +123,4 @@ def add_listed_records(context: _dict[str, object], listing: str, provenance: st
 		click.echo(f"  refused: {reason}")
 
 
-commands = [migrate_production_record, add_production_record, add_listed_records]
+commands: list[click.Command] = [migrate_production_record, add_production_record, add_listed_records]

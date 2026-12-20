@@ -4,7 +4,7 @@
 searches that can match nothing, catalogue lists that name only group markers, and the small helpers' edges."""
 
 import sqlite3
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import cast
@@ -53,10 +53,8 @@ def session_of(records: ProductionRecords):
 	return session
 
 
-@contextmanager
-def broken():
+def broken() -> AbstractContextManager[ProductionRecords]:
 	raise sqlite3.OperationalError("down")
-	yield
 
 
 # answer.py

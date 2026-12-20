@@ -72,8 +72,8 @@ def _connect(init_command: str | None = None) -> Connection:
 	return pymysql.connect(
 		host=conf.get("vin_storyteller_db_host", "localhost"),
 		port=int(conf.get("vin_storyteller_db_port", DEFAULT_PORT)),
-		user=conf.get("vin_storyteller_db_user"),
-		password=conf.get("vin_storyteller_db_password"),
+		user=cast("str", conf.get("vin_storyteller_db_user")),
+		password=cast("str", conf.get("vin_storyteller_db_password")),
 		database=conf.get("vin_storyteller_db_name", DEFAULT_DB),
 		charset="utf8mb4",
 		connect_timeout=CONNECT_TIMEOUT_S,
@@ -110,7 +110,7 @@ def _count_lookup(counter: str = "lookups", limit: int = LOOKUPS_PER_WINDOW, mes
 	key = frappe.cache.make_key(f"vin_storyteller:{counter}:{client}")
 	if not frappe.cache.get(key):
 		frappe.cache.setex(key, WINDOW_S, 0)
-	if frappe.cache.incrby(key, 1) > limit:
+	if cast("int", frappe.cache.incrby(key, 1)) > limit:
 		frappe.throw(message, frappe.RateLimitExceededError)
 
 

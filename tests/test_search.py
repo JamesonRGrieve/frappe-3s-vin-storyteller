@@ -4,7 +4,7 @@ provenance, regions named as the charts name them."""
 
 import sqlite3
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from typing import cast
 
 import pytest
@@ -88,10 +88,8 @@ def test_an_open_or_invalid_search_is_refused_and_errors_surface(records: Produc
 	assert run(records) == {"status": "invalid", "message": SEARCH_TOO_BROAD}
 	assert run(records, q="!")["status"] == "invalid"
 
-	@contextmanager
-	def broken():
+	def broken() -> AbstractContextManager[ProductionRecords]:
 		raise sqlite3.OperationalError("down")
-		yield
 
 	with pytest.raises(RecordsUnavailable):
 		search_answer({"q": "JA3"}, broken, (sqlite3.Error,))

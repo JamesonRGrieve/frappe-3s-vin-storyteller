@@ -4,7 +4,7 @@ database (conftest.py)."""
 
 import sqlite3
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from typing import cast
 
 import pytest
@@ -262,10 +262,8 @@ def test_rarity_counts_cars_by_their_exact_specs_run(
 
 
 def test_the_stats_answer_reports_an_unreadable_record(records: ProductionRecords):
-	@contextmanager
-	def broken():
+	def broken() -> AbstractContextManager[ProductionRecords]:
 		raise sqlite3.OperationalError("down")
-		yield
 
 	with pytest.raises(RecordsUnavailable):
 		stats_answer(broken, (sqlite3.Error,))

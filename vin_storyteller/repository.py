@@ -128,7 +128,7 @@ def _full_date(built: str) -> str:
 class ProductionRecords:
 	def __init__(self, connection: Connection, paramstyle: str = "format") -> None:
 		self.connection = connection
-		self.placeholder = PARAMSTYLES[paramstyle]
+		self.placeholder: str = PARAMSTYLES[paramstyle]
 
 	def _rows(self, sql: str, params: tuple[object, ...]) -> list[Row]:
 		cursor = self.connection.cursor()

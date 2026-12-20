@@ -128,10 +128,8 @@ def test_an_index(open_records: Callable[[], AbstractContextManager[ProductionRe
 
 
 def test_database_failures_surface_as_unavailable():
-	@contextmanager
-	def broken():
+	def broken() -> AbstractContextManager[ProductionRecords]:
 		raise sqlite3.OperationalError("down")
-		yield
 
 	with pytest.raises(RecordsUnavailable):
 		code_answer("paint", "T87", None, broken, DB_ERRORS)

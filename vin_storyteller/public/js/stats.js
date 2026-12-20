@@ -395,15 +395,26 @@
 		 * @param {World | null} world
 		 */
 		constructor(root, stats, swatches, world) {
+			/** @type {HTMLElement} */
 			this.root = root;
+			/** @type {Stats} */
 			this.stats = stats;
+			/** @type {SwatchData | null} */
 			this.swatches = swatches;
+			/** @type {ReturnType<typeof palette>} */
 			this.colours = palette(root);
-			this.charts = /** @type {Map<string, Chart>} */ (new Map());
-			this.clicks = /** @type {Map<string, ((p: ChartParams) => void) | undefined>} */ (new Map()); // the latest click handler per chart (options are rebuilt on every filter)
+			/** @type {Map<string, Chart>} */
+			this.charts = new Map();
+			// the latest click handler per chart (options are rebuilt on every filter)
+			/** @type {Map<string, ((p: ChartParams) => void) | undefined>} */
+			this.clicks = new Map();
+			/** @type {string} */
 			this.notice = "";
+			/** @type {Filter} */
 			this.filter = core.parseState(location.search);
-			this.table = /** @type {TableState} */ ({ facet: "paint", search: "", sort: null, descending: true });
+			/** @type {TableState} */
+			this.table = { facet: "paint", search: "", sort: null, descending: true };
+			/** @type {boolean} */
 			this.hasMap = Boolean(world && globals.topojson && globals.echarts);
 			if (this.hasMap) {
 				const countries = /** @type {Topojson} */ (globals.topojson).feature(/** @type {World} */ (world), /** @type {World} */ (world).objects.countries);

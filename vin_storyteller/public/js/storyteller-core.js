@@ -429,7 +429,7 @@
 	 */
 	function exploreHref(story, kind) {
 		if (!story || story.partial || !STORY_CODE.test(story.line_code || "")) return null;
-		let search = null;
+		let search = /** @type {Record<string, string> | null} */ (null);
 		if (kind === "twins") search = twinsSearch(story);
 		else if (kind === "period" || kind === "month") search = builtSearch(story, kind);
 		return search && `${STATS_PATH}?${new URLSearchParams(search).toString()}#find`;

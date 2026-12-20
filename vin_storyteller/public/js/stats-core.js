@@ -144,7 +144,7 @@
 	 * @returns {string[]}
 	 */
 	function orderedModels(models) {
-		return [...models].sort((a, b) => modelSlot(a) - modelSlot(b) || a.localeCompare(b));
+		return [.../** @type {Iterable<string>} */ (models)].sort((a, b) => modelSlot(a) - modelSlot(b) || a.localeCompare(b));
 	}
 
 	// A filter: models, markets and regions are arrays of names (empty = every one); from/to bound the model year.
@@ -194,8 +194,11 @@
 	 * @returns {Map<number, number>}
 	 */
 	function sumBy(rows, position) {
-		const totals = new Map();
-		for (const row of rows) totals.set(row[position], (totals.get(row[position]) || 0) + row[CARS]);
+		const totals = /** @type {Map<number, number>} */ (new Map());
+		for (const row of rows) {
+			const key = /** @type {number} */ (row[position]);
+			totals.set(key, (totals.get(key) || 0) + row[CARS]);
+		}
 		return totals;
 	}
 
@@ -258,8 +261,8 @@
 	 * @returns {{countries: Map<string, number>, unmapped: RegionTotal[]}}
 	 */
 	function countryTotals(regions) {
-		const countries = new Map();
-		const unmapped = [];
+		const countries = /** @type {Map<string, number>} */ (new Map());
+		const unmapped = /** @type {RegionTotal[]} */ ([]);
 		for (const region of regions) {
 			if (region.country) countries.set(region.country, (countries.get(region.country) || 0) + region.count);
 			else unmapped.push(region);
@@ -494,9 +497,9 @@
 		for (const row of totalRows(stats, filter)) {
 			const region = /** @type {StatsRegion} */ (stats.regions[row[REGION]]);
 			const model = /** @type {string} */ (stats.models[row[MODEL]]);
-			const market = markets.get(region.market) || new Map();
+			const market = markets.get(region.market) || /** @type {Map<string, Map<string, number>>} */ (new Map());
 			markets.set(region.market, market);
-			const models = market.get(region.name) || new Map();
+			const models = market.get(region.name) || /** @type {Map<string, number>} */ (new Map());
 			market.set(region.name, models);
 			models.set(model, (models.get(model) || 0) + row[CARS]);
 		}

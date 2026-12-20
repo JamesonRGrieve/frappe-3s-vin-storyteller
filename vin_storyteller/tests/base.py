@@ -85,7 +85,7 @@ class ProductionRecordTestCase(IntegrationTestCase):
 	"""Loads the production run into the site's database for the class; `migrated = False` leaves it as the CAPS
 	dump was loaded, for a test that runs the migrations itself."""
 
-	migrated = True
+	migrated: bool = True
 
 	@classmethod
 	def setUpClass(cls):

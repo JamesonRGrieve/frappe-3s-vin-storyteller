@@ -1,12 +1,88 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // VIN Storyteller: pure helpers (no DOM). Loaded as a plain script before storyteller.js, and by the
 // Node unit tests; exposes globalThis.VinStorytellerCore.
+
+/** @typedef {{code: string, description: string}} Coded A factory code and what it means */
+/** @typedef {{position: number, total: number}} Position */
+/** @typedef {{model: string, count: number}} ModelCount */
+/** @typedef {{scope: string, total: number, by_model: ModelCount[], description: string}} Breakdown */
+/** @typedef {{scope: string, total: number, tier: string, description: string, tier_name: string}} Rarity */
+/** @typedef {{kind: string, title: string, url: string | null, date: string | null, source: string | null, provenance: string}} HistoryRecord */
+/**
+ * @typedef {{
+ *   vin: string, provenance: string, history: HistoryRecord[], model_year: string, manufacturer: string,
+ *   model: string, trim: string, exterior: Coded, interior: Coded, equipment: Coded, built: string,
+ *   built_in_period: number, built_in_month: number, year_started: string, model_started: string,
+ *   in_year: Position, in_model: Position, in_colour: Position, among_identical: Position, partial: boolean,
+ *   classification: Coded, model_code: string, in_interior: Position, in_colours: Position, line_code: string,
+ *   built_code: string, series: string, equipment_items: Coded[], features: string[], breakdowns: Breakdown[],
+ *   equipment_source: string, vehicle_name: string, rarities: Rarity[], rarest: string | null,
+ * }} Story A story, as the API answers it (story.Story.as_dict)
+ */
+/** @typedef {{manufacturer: string, name: string}} MakerName */
+/** @typedef {{code: string, description: string, count: number}} Pairing */
+/** @typedef {{classification: Coded, model_year: string, items: Coded[], cars: number, source: string}} OptionFit */
+/** @typedef {{description: string, cars: number, decoded: boolean}} CatalogueItem */
+/** @typedef {{name: string, model_code: string, count: number}} LineCount */
+/** @typedef {{source: string, cars: number, listed: number, by_line: LineCount[], first_built: string, last_built: string, items: CatalogueItem[]}} CatalogueOption */
+/**
+ * @typedef {{
+ *   kind: string, code: string, model_code: string, description: string, names: MakerName[], total: number,
+ *   by_model: ModelCount[], by_line: LineCount[], first_built: string, last_built: string, pairings: Pairing[],
+ *   fits: OptionFit[], same_paint: string[], catalogue: CatalogueOption | null,
+ * }} CodePage
+ */
+/** @typedef {{code: string, model_code: string, description: string, total: number, by_model: ModelCount[], catalogue_cars: number}} CodeIndexEntry */
+/** @typedef {{kind: string, code: string, model: string, invalid?: boolean}} CodeRoute */
+/** @typedef {{count: string, state: string, ready: boolean, message: string}} VinCheck */
+/** @typedef {{mitsubishi_name?: string, name?: string, description?: string, dodge_name?: string, colour?: string, material?: string, finish?: string, model_years?: string[], hex?: string, sampled_hex?: string, same_paint_as?: string}} SwatchInfo A code's entry in swatches.json */
+/** @typedef {{paint?: Record<string, SwatchInfo>, interior?: Record<string, SwatchInfo>}} SwatchData */
+/** @typedef {{code: string, also: string[], name: string, dodge_name: string, detail: string, years: string, hex: string, total: number, by_model: ModelCount[]}} ChartEntry A chart card */
+/** @typedef {{kind: string, code: string, description: string, make?: string}} SwatchRequest */
+/**
+ * @typedef {{
+ *   CODE_KINDS: readonly string[], KIND_NAMES: Record<string, string>, KIND_PLURALS: Record<string, string>,
+ *   referenceSource: (story: Story) => string, formatReference: (hex: string | null | undefined) => string,
+ *   storyAddress: (origin: string | null | undefined, vin: string) => string,
+ *   shareHref: (origin: string | null | undefined, vin: string) => string,
+ *   sheetRows: (story: Story) => [string, string][], CHART_SORTS: Record<string, string>,
+ *   yearsText: (years: string[] | null | undefined) => string, hueKey: (hex: string | null | undefined) => [number, number, number],
+ *   chartEntries: (kind: "paint" | "interior", codes: CodeIndexEntry[] | null | undefined, data: SwatchData | null | undefined, sort?: string) => ChartEntry[],
+ *   chartCardParts: (card: ChartEntry) => {codes: string, name: string, dodge: string, detail: string, years: string, cars: string, models: string},
+ *   indexHref: (kind: string) => string,
+ *   codeHref: (kind: string, rawCode: unknown, rawModel: unknown, style?: string) => string | null,
+ *   exploreHref: (story: Story | null | undefined, kind: string) => string | null,
+ *   parseCodeRoute: (pathname: unknown, search: string | undefined) => CodeRoute | null,
+ *   codeTitle: (page: CodePage) => string, codeNamesText: (page: CodePage) => string,
+ *   spanText: (page: {first_built?: string, last_built?: string}) => string,
+ *   shareText: (count: number, total: number) => string, pairingText: (p: Pairing) => string,
+ *   fitParts: (fit: OptionFit) => {grade: string, items: string[], cars: string},
+ *   indexEntryParts: (entry: CodeIndexEntry) => {code: string, description: string, total: string, models: string},
+ *   catalogueParts: (catalogue: CatalogueOption) => {total: string, label: string, span: string, lines: [string, string][], rule: string, items: string[], some: string[], source: string},
+ *   equipmentHeading: (story: Story) => string, equipmentCodeText: (story: Story) => string,
+ *   normalizeVin: (raw: unknown) => string, normalizeName: (raw: unknown) => string,
+ *   isValidVin: (vin: string) => boolean, isChassisNumber: (raw: unknown) => boolean, isFrameNumber: (raw: unknown) => boolean,
+ *   vinFromAddress: (search: string | undefined) => string, keyLabel: (key: string) => string,
+ *   vinCheck: (raw: unknown) => VinCheck, isSafeUrl: (url: unknown) => boolean,
+ *   formatNumber: (n: number | string) => string, positionText: (p: Position) => string, codedText: (c: Coded) => string,
+ *   builtText: (story: Story) => string, provenanceText: (p: string) => string,
+ *   modelCountText: (c: ModelCount) => string, modelNoun: (c: ModelCount) => string, listText: (items: string[]) => string,
+ *   breakdownParts: (b: Breakdown) => {total: string, label: string, models: string},
+ *   equipmentItemsText: (items: Coded[]) => string[], equipmentSourceText: (source: string) => string,
+ *   featuresText: (features: string[] | null | undefined) => string[],
+ *   badgeParts: (rarity: Rarity) => {tier: string, count: string, scope: string},
+ *   historyParts: (record: HistoryRecord) => {meta: string, title: string, url: string | null, source: string},
+ *   timelineText: (story: Story) => string, swatchesShown: (story: Story) => boolean,
+ *   swatchRequests: (story: Story) => SwatchRequest[],
+ * }} StoryCoreApi The API on globalThis.VinStorytellerCore
+ */
 (() => {
 	"use strict";
 
 	const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/;
 	const SAFE_URL = /^https?:\/\/[^\s<>"']+$/i;
 
+	/** @type {Record<string, string>} */
 	const HISTORY_KINDS = {
 		auction: "Auction",
 		photo: "Photos",
@@ -16,6 +92,7 @@
 		article: "Article",
 		other: "Record",
 	};
+	/** @type {Record<string, string>} */
 	const PROVENANCE_NAMES = {
 		"CAPS 1999": "Mitsubishi's factory production record (the 1999 CAPS export)",
 		"CAPS 2004": "Mitsubishi's factory production record (the 2004 CAPS build, which holds cars the 1999 export lost)",
@@ -23,10 +100,12 @@
 		"PartsSouq EU": "Mitsubishi's European parts catalogue, read per VIN on PartsSouq in November 2026",
 	};
 	// Where a car's own option list was read (VehicleOption.Source), when it stands in for the catalogue's contents.
+	/** @type {Record<string, string>} */
 	const OPTION_SOURCES = {
 		"PartsSouq 2026-11": "this car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)",
 	};
 	// Model.Model as a count: "1 GTO", "2 Stealths".
+	/** @type {Record<string, string>} */
 	const MODEL_PLURALS = { "3000GT": "3000GTs", Stealth: "Stealths", GTO: "GTOs" };
 	const LOCALE = "en-CA";
 	const VIN_LENGTH = 17;
@@ -37,26 +116,66 @@
 	const CHASSIS_SO_FAR = /^Z(1([56](A(-?[0-9]{0,7})?)?)?)?$/;
 	// Export-market 3000GT frame number (1992-94 cars, e.g. DMNZ16APY00001): 14 characters, dashes ignored.
 	const FRAME = /^(?=[A-Z0-9]{14}$)[A-Z]{2,3}Z16A[A-Z0-9]+$/;
+	/**
+	 * @param {unknown} raw
+	 * @returns {boolean}
+	 */
 	const isFrameNumber = (raw) => FRAME.test(normalizeVin(raw).replace(/-/g, ""));
 
+	/**
+	 * @param {unknown} raw
+	 * @returns {string}
+	 */
 	const normalizeVin = (raw) => String(raw ?? "").replace(/\s+/g, "").toUpperCase();
 	const NAME_MAX = 100; // StoriesTold.Name
 	// The visitor's name as logged with their story: whitespace collapsed; "" when blank or too long.
+	/**
+	 * @param {unknown} raw
+	 * @returns {string}
+	 */
 	const normalizeName = (raw) => {
 		const name = String(raw ?? "").trim().replace(/\s+/g, " ");
 		return name.length <= NAME_MAX ? name : "";
 	};
+	/**
+	 * @param {string} vin
+	 * @returns {boolean}
+	 */
 	const isValidVin = (vin) => VIN_PATTERN.test(vin);
+	/**
+	 * @param {unknown} raw
+	 * @returns {boolean}
+	 */
 	const isChassisNumber = (raw) => CHASSIS.test(normalizeVin(raw));
 	// A VIN, chassis or frame number handed in the address (?vin=…, e.g. from the stats page's search), or "".
+	/**
+	 * @param {string | undefined} search
+	 * @returns {string}
+	 */
 	const vinFromAddress = (search) => {
 		const vin = normalizeVin(new URLSearchParams(search || "").get("vin"));
 		return isValidVin(vin) || isChassisNumber(vin) || isFrameNumber(vin) ? vin : "";
 	};
+	/**
+	 * @param {unknown} url
+	 * @returns {boolean}
+	 */
 	const isSafeUrl = (url) => typeof url === "string" && SAFE_URL.test(url);
+	/**
+	 * @param {number | string} n
+	 * @returns {string}
+	 */
 	const formatNumber = (n) => Number(n).toLocaleString(LOCALE);
+	/**
+	 * @param {Position} p
+	 * @returns {string}
+	 */
 	const positionText = (p) => `#${formatNumber(p.position)} of ${formatNumber(p.total)}`;
 	const UNDECODED = "MISSING"; // the record's placeholder for a code nobody has deciphered yet
+	/**
+	 * @param {Coded} c
+	 * @returns {string}
+	 */
 	const codedText = (c) => {
 		// No code: a car on record from another source than the factory export, or an item of a car's own option
 		// list, which the catalogue page names without item codes.
@@ -66,6 +185,10 @@
 	// The "Built in …" line, or for a car that isn't in the factory export, where its record came from.
 	// A car from a parts catalogue's vehicle page has its codes (and usually its build month), but still no place
 	// in the factory counts.
+	/**
+	 * @param {Story} story
+	 * @returns {string}
+	 */
 	const builtText = (story) => {
 		if (!story.partial) return `Built in ${story.built}.`;
 		const source = PROVENANCE_NAMES[story.provenance] || story.provenance;
@@ -76,35 +199,75 @@
 		return `Not in Mitsubishi's factory export: this car is on record from ${source}, so its build date, ` +
 			"colours and equipment aren't known yet.";
 	};
+	/**
+	 * @param {string} p
+	 * @returns {string}
+	 */
 	const provenanceText = (p) => `Production record source: ${PROVENANCE_NAMES[p] || p}.`;
 	// A model count's noun alone: "3000GT", "Stealths".
+	/**
+	 * @param {ModelCount} c
+	 * @returns {string}
+	 */
 	const modelNoun = (c) => (c.count === 1 ? c.model : MODEL_PLURALS[c.model] || `${c.model}s`);
+	/**
+	 * @param {ModelCount} c
+	 * @returns {string}
+	 */
 	const modelCountText = (c) =>
 		`${formatNumber(c.count)} ${c.count === 1 ? c.model : MODEL_PLURALS[c.model] || `${c.model}s`}`;
 	// "and"-joined list: "a", "a and b", "a, b and c".
+	/**
+	 * @param {string[]} items
+	 * @returns {string}
+	 */
 	const listText = (items) =>
 		items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 	// One cross-model line: the total sharing it and, when more than one model does, of which models.
+	/**
+	 * @param {Breakdown} b
+	 * @returns {{total: string, label: string, models: string}}
+	 */
 	function breakdownParts(b) {
 		let models = "";
 		if (b.by_model.length > 1) models = `of which ${listText(b.by_model.map(modelCountText))}`;
 		else if (b.by_model.length === 1 && b.total > 1) {
-			models = `all ${MODEL_PLURALS[b.by_model[0].model] || b.by_model[0].model}`;
+			models = `all ${MODEL_PLURALS[/** @type {ModelCount} */ (b.by_model[0]).model] || /** @type {ModelCount} */ (b.by_model[0]).model}`;
 		}
 		return { total: formatNumber(b.total), label: `${b.total === 1 ? "car" : "cars"} ${b.description}`, models };
 	}
 	// What the record key is called: a VIN, a JDM chassis number or an export frame number.
+	/**
+	 * @param {string} key
+	 * @returns {string}
+	 */
 	const keyLabel = (key) => (key.length === 17 ? "VIN" : /^Z1[56]A-/.test(key) ? "Chassis number" : "Frame number");
 	// What the equipment code fits, item by item, for the spec table.
+	/**
+	 * @param {Coded[]} items
+	 * @returns {string[]}
+	 */
 	const equipmentItemsText = (items) => items.map(codedText);
 	// Where the option contents came from, when it isn't Mitsubishi's per-grade catalogue entry ('' when it is).
+	/**
+	 * @param {string} source
+	 * @returns {string}
+	 */
 	const equipmentSourceText = (source) =>
 		source ? `Option contents from ${OPTION_SOURCES[source] || source}.` : "";
 	// Factory-fitted equipment the parts catalogue gives the car's grade and build date (e.g. headlamp washers).
+	/**
+	 * @param {string[] | null | undefined} features
+	 * @returns {string[]}
+	 */
 	const featuresText = (features) => (features || []).map((f) => `${f} · fitted at the factory (parts catalogue)`);
 
 	// Live feedback while typing: the count so far and, once something is wrong, why. `ready` means the VIN
 	// can be looked up; nothing here blocks submitting (the submit handler validates again).
+	/**
+	 * @param {unknown} raw
+	 * @returns {VinCheck}
+	 */
 	function vinCheck(raw) {
 		const vin = normalizeVin(raw);
 		if (CHASSIS.test(vin)) return { count: "JDM chassis", state: "ready", ready: true, message: "" };
@@ -122,6 +285,10 @@
 		return { count, state: vin.length ? "typing" : "empty", ready: false, message: "" };
 	}
 
+	/**
+	 * @param {Rarity} rarity
+	 * @returns {{tier: string, count: string, scope: string}}
+	 */
 	function badgeParts(rarity) {
 		return {
 			tier: rarity.tier_name || rarity.tier, // the tier's name comes with the story (story.RARITY_TIERS)
@@ -130,6 +297,10 @@
 		};
 	}
 
+	/**
+	 * @param {HistoryRecord} record
+	 * @returns {{meta: string, title: string, url: string | null, source: string}}
+	 */
 	function historyParts(record) {
 		return {
 			meta: [record.date, HISTORY_KINDS[record.kind] || HISTORY_KINDS.other].filter(Boolean).join(" · "),
@@ -141,6 +312,10 @@
 		};
 	}
 
+	/**
+	 * @param {Story} story
+	 * @returns {string}
+	 */
 	function timelineText(story) {
 		return (
 			`Production for the ${story.model_year} model year started in ${story.year_started}, and the first ` +
@@ -155,14 +330,25 @@
 	// once it serves dynamic routes; both are read, and links are written in the page's data-code-routes style.
 	const CODES_PATH = "/storyteller";
 	const CODE_KINDS = Object.freeze(["paint", "interior", "option"]);
+	/** @type {Record<string, string>} */
 	const KIND_NAMES = Object.freeze({ paint: "Paint", interior: "Interior", option: "Option" });
+	/** @type {Record<string, string>} */
 	const KIND_PLURALS = Object.freeze({ paint: "Paint codes", interior: "Interior codes", option: "Option codes" });
 	// What CAPS writes when it holds no code for a car; never a code page.
+	/** @type {Record<string, string>} */
 	const PLACEHOLDERS = { paint: "EXT", interior: "INT", option: "EQU" };
 	const CODE = /^[A-Z0-9]{2,4}$/;
 	const MODEL_CODE = /^[A-Z][0-9]{2}[A-Z]$/;
 	const ROUTE = /^\/storyteller\/(paint|interior|option)(?:\/([^?#]*))?$/;
+	/**
+	 * @param {unknown} raw
+	 * @returns {string}
+	 */
 	const canonical = (raw) => String(raw ?? "").trim().toUpperCase();
+	/**
+	 * @param {string} segment
+	 * @returns {string}
+	 */
 	const decoded = (segment) => {
 		try {
 			return decodeURIComponent(segment);
@@ -170,9 +356,18 @@
 			return ""; // a malformed escape is no code
 		}
 	};
+	/**
+	 * @param {string} kind
+	 * @param {string} code
+	 * @returns {boolean}
+	 */
 	const isCode = (kind, code) => CODE_KINDS.includes(kind) && CODE.test(code) && code !== PLACEHOLDERS[kind];
 
 	// The address of a kind's index.
+	/**
+	 * @param {string} kind
+	 * @returns {string}
+	 */
 	const indexHref = (kind) => `${CODES_PATH}/${kind}`;
 
 	// The address of a code's page, or null when it has none (no code, a not-recorded placeholder, an option with no
@@ -184,6 +379,11 @@
 	const STORY_CODE = /^[A-Z0-9-]{1,8}$/;
 	const BUILT = /^[0-9]{4}[0-3]$/;
 
+	/**
+	 * @param {Story | null | undefined} story
+	 * @param {string} kind
+	 * @returns {string | null}
+	 */
 	function exploreHref(story, kind) {
 		const params = new URLSearchParams();
 		if (!story || story.partial || !STORY_CODE.test(story.line_code || "")) return null;
@@ -193,9 +393,9 @@
 			params.set("from", story.model_year);
 			params.set("to", story.model_year);
 			params.set("find_line", story.line_code);
-			params.set("find_paint", codes[0]);
-			params.set("find_interior", codes[1]);
-			params.set("find_option", codes[2]);
+			params.set("find_paint", /** @type {string} */ (codes[0]));
+			params.set("find_interior", /** @type {string} */ (codes[1]));
+			params.set("find_option", /** @type {string} */ (codes[2]));
 			params.set("find_exact", "1");
 			params.set("find_sort", "vin");
 		} else if (kind === "period" || kind === "month") {
@@ -209,6 +409,13 @@
 		return `${STATS_PATH}?${params.toString()}#find`;
 	}
 
+	/**
+	 * @param {string} kind
+	 * @param {unknown} rawCode
+	 * @param {unknown} rawModel
+	 * @param {string} [style]
+	 * @returns {string | null}
+	 */
 	function codeHref(kind, rawCode, rawModel, style = "query") {
 		const code = canonical(rawCode);
 		const model = canonical(rawModel);
@@ -223,15 +430,20 @@
 
 	// What a code page's address asks for: { kind, code, model } (code "" for the kind's index, and `invalid` when the
 	// address names something that can't be a code), or null when it isn't a code page's address.
+	/**
+	 * @param {unknown} pathname
+	 * @param {string | undefined} search
+	 * @returns {CodeRoute | null}
+	 */
 	function parseCodeRoute(pathname, search) {
 		const match = ROUTE.exec(String(pathname ?? "").replace(/\/+$/, ""));
 		if (!match) return null;
-		const kind = match[1];
+		const kind = /** @type {string} */ (match[1]);
 		const segments = (match[2] || "").split("/").filter(Boolean).map((s) => canonical(decoded(s)));
 		const params = new URLSearchParams(search || "");
 		let code = canonical(params.get("code"));
 		let model = canonical(params.get("model"));
-		if (segments.length) [code, model] = kind === "option" ? [segments[1] || "", segments[0]] : [segments[0], ""];
+		if (segments.length) [code, model] = kind === "option" ? [segments[1] || "", /** @type {string} */ (segments[0])] : [/** @type {string} */ (segments[0]), ""];
 		if (kind !== "option") model = "";
 		if (!segments.length && !code && !model) return { kind, code: "", model: "" };
 		const valid = isCode(kind, code) && (kind !== "option" || MODEL_CODE.test(model));
@@ -239,6 +451,10 @@
 	}
 
 	// A code page's heading: "Paint T87 · Fiji Blue", "Option 302 · Z16A".
+	/**
+	 * @param {CodePage} page
+	 * @returns {string}
+	 */
 	function codeTitle(page) {
 		const label = `${KIND_NAMES[page.kind] || page.kind} ${page.code}`;
 		if (page.kind === "option") return `${label} · ${page.model_code}`;
@@ -246,6 +462,10 @@
 	}
 
 	// What the code is called: a paint by each manufacturer, else its description, else not decoded yet.
+	/**
+	 * @param {CodePage} page
+	 * @returns {string}
+	 */
 	function codeNamesText(page) {
 		const also = page.same_paint?.length ? ` · Also recorded as ${page.same_paint.join(", ")}` : "";
 		if (page.names?.length) return page.names.map((n) => `${n.manufacturer}: ${n.name}`).join(" · ") + also;
@@ -254,6 +474,10 @@
 		return "Not yet decoded. If you know what this code means, please email storyteller@3shub.com." + also;
 	}
 
+	/**
+	 * @param {{first_built?: string, last_built?: string}} page
+	 * @returns {string}
+	 */
 	function spanText(page) {
 		if (!page.first_built) return "";
 		if (page.first_built === page.last_built) return `Every one was built in ${page.first_built}.`;
@@ -261,6 +485,11 @@
 	}
 
 	// A share of the code's total: "48%", or "0.4%" under ten percent.
+	/**
+	 * @param {number} count
+	 * @param {number} total
+	 * @returns {string}
+	 */
 	function shareText(count, total) {
 		if (!total) return "";
 		const share = (count * 100) / total;
@@ -268,12 +497,20 @@
 	}
 
 	// A paint's interior or an interior's paint on a code page.
+	/**
+	 * @param {Pairing} p
+	 * @returns {string}
+	 */
 	const pairingText = (p) => {
 		if (!p.code) return "Not on record";
 		return p.description === UNDECODED ? p.code : `${p.description} · ${p.code}`;
 	};
 
 	// What an option code fits for one grade and model year.
+	/**
+	 * @param {OptionFit} fit
+	 * @returns {{grade: string, items: string[], cars: string}}
+	 */
 	function fitParts(fit) {
 		return {
 			grade: `${fit.model_year} · ${codedText(fit.classification)}`,
@@ -283,6 +520,10 @@
 	}
 
 	// One row of a kind's index. Cars on record from a parts catalogue are counted apart from the factory total.
+	/**
+	 * @param {CodeIndexEntry} entry
+	 * @returns {{code: string, description: string, total: string, models: string}}
+	 */
 	function indexEntryParts(entry) {
 		const catalogue = entry.catalogue_cars
 			? `${formatNumber(entry.catalogue_cars)} ${entry.total ? "more " : ""}on record from the parts catalogue`
@@ -298,14 +539,21 @@
 	// An option code's cars on record from a parts catalogue (card 388), decoded from their own option lists by
 	// the 3-cars rule: an item counts when at least CATALOGUE_MIN_CARS of the cars, and at least half, list it.
 	const CATALOGUE_MIN_CARS = 3;
+	/** @type {Record<string, string>} */
 	const CATALOGUE_SOURCES = {
 		"PartsSouq 2026-11": "each car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)",
 	};
+	/**
+	 * @param {CatalogueOption} catalogue
+	 * @returns {{total: string, label: string, span: string, lines: [string, string][], rule: string, items: string[], some: string[], source: string}}
+	 */
 	function catalogueParts(catalogue) {
 		const listed = catalogue.listed;
+		/** @param {CatalogueItem} item */
 		const itemText = (item) =>
 			item.cars === listed ? item.description : `${item.description} · ${formatNumber(item.cars)} of ${formatNumber(listed)} cars`;
 		const decoded = catalogue.items.filter((item) => item.decoded);
+		/** @type {string} */
 		let rule;
 		if (listed < CATALOGUE_MIN_CARS) {
 			rule = `Too few of these cars have their own option list to decode the code: it takes at least ${CATALOGUE_MIN_CARS}.`;
@@ -329,9 +577,17 @@
 	}
 
 	// The story's equipment heading: a car on record from a parts catalogue has no factory record to speak for it.
+	/**
+	 * @param {Story} story
+	 * @returns {string}
+	 */
 	const equipmentHeading = (story) =>
 		story.partial && story.equipment_source ? "Equipment in the parts catalogue" : "Equipment from the factory";
 	// The option code in the spec table: an undecoded code whose contents are listed reads as the code alone.
+	/**
+	 * @param {Story} story
+	 * @returns {string}
+	 */
 	const equipmentCodeText = (story) => {
 		const equipment = story.equipment;
 		if (equipment.code && equipment.description === UNDECODED && (story.equipment_items || []).length) {
@@ -344,6 +600,10 @@
 	// What a build sheet's reference is computed from: the car's key and every factory-record field it prints. The
 	// page shows the same reference, so a printed sheet can be checked against the record (a changed record gives a
 	// different reference).
+	/**
+	 * @param {Story} story
+	 * @returns {string}
+	 */
 	function referenceSource(story) {
 		return [
 			"3shub-build-sheet-v1",
@@ -362,23 +622,42 @@
 	}
 
 	// '3SH-' and the first 8 hex digits of the source's SHA-256, in two groups: '3SH-1A2B-3C4D'.
+	/**
+	 * @param {string | null | undefined} hex
+	 * @returns {string}
+	 */
 	function formatReference(hex) {
 		const h = String(hex || "").toUpperCase();
 		return /^[0-9A-F]{8}/.test(h) ? `3SH-${h.slice(0, 4)}-${h.slice(4, 8)}` : "";
 	}
 
 	// The address a sheet's QR code and link open: the story page with the VIN filled in.
+	/**
+	 * @param {string | null | undefined} origin
+	 * @param {string} vin
+	 * @returns {string}
+	 */
 	function storyAddress(origin, vin) {
 		return `${String(origin || "").replace(/\/$/, "")}/storyteller?vin=${encodeURIComponent(vin)}`;
 	}
 
 	// A story's share link (card 391): its link-preview page, which sends people on to the story.
+	/**
+	 * @param {string | null | undefined} origin
+	 * @param {string} vin
+	 * @returns {string}
+	 */
 	function shareHref(origin, vin) {
 		return `${String(origin || "").replace(/\/$/, "")}/api/method/vin_storyteller.api.share?vin=${encodeURIComponent(vin)}`;
 	}
 
 	// The sheet's rows: [label, value], from the factory record only.
+	/**
+	 * @param {Story} story
+	 * @returns {[string, string][]}
+	 */
 	function sheetRows(story) {
+		/** @type {[string, string][]} */
 		const rows = [
 			[keyLabel(story.vin), story.vin],
 			["Model year", story.model_year || "Not known"],
@@ -407,10 +686,15 @@
 	// --- the colour chart (card 391): every paint or interior as a swatch card, from the kind's index and swatches.json
 
 	// Model years as calendar ranges: ['00', '91', '92', '95', '96'] -> '1991–1992, 1995–1996, 2000'.
+	/**
+	 * @param {string[] | null | undefined} years
+	 * @returns {string}
+	 */
 	function yearsText(years) {
 		const full = [...new Set((years || []).filter((y) => /^[0-9]{2}$/.test(y)))]
 			.map((y) => Number(y) + (Number(y) < 50 ? 2000 : 1900))
 			.sort((a, b) => a - b);
+		/** @type {[number, number][]} */
 		const runs = [];
 		for (const year of full) {
 			const last = runs.at(-1);
@@ -422,10 +706,14 @@
 
 	// A colour's hue (0-360) and lightness from '#rrggbb', for ordering the chart like a paint chip book: greys
 	// (low saturation) first, light to dark, then by hue.
+	/**
+	 * @param {string | null | undefined} hex
+	 * @returns {[number, number, number]}
+	 */
 	function hueKey(hex) {
 		const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
 		if (!m) return [2, 0, 0];
-		const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16) / 255);
+		const [r, g, b] = /** @type {[number, number, number]} */ (m.slice(1).map((h) => parseInt(h, 16) / 255));
 		const max = Math.max(r, g, b);
 		const min = Math.min(r, g, b);
 		const light = (max + min) / 2;
@@ -441,8 +729,16 @@
 
 	// The chart's cards: one per paint (a code's "A" form, e.g. WA5, folds into its plain code W75 with its cars
 	// added) or per interior, with its names, years and cars by model, in the chosen order.
+	/**
+	 * @param {"paint" | "interior"} kind
+	 * @param {CodeIndexEntry[] | null | undefined} codes
+	 * @param {SwatchData | null | undefined} data
+	 * @param {string} [sort]
+	 * @returns {ChartEntry[]}
+	 */
 	function chartEntries(kind, codes, data, sort = "cars") {
 		const table = data?.[kind] || {};
+		/** @type {Map<string, Omit<ChartEntry, "by_model"> & {by_model: Map<string, number>}>} */
 		const cards = new Map();
 		for (const entry of codes || []) {
 			const info = table[entry.code] || {};
@@ -461,22 +757,34 @@
 					by_model: new Map(),
 				});
 			}
-			const card = cards.get(home);
+			const card = /** @type {NonNullable<ReturnType<typeof cards.get>>} */ (cards.get(home));
 			if (home !== entry.code) card.also.push(entry.code);
 			card.total += entry.total;
 			for (const m of entry.by_model || []) card.by_model.set(m.model, (card.by_model.get(m.model) || 0) + m.count);
 		}
 		const list = [...cards.values()].map((c) => ({ ...c, also: c.also.sort(), by_model: [...c.by_model].map(([model, count]) => ({ model, count })) }));
+		/**
+		 * @param {ChartEntry} a
+		 * @param {ChartEntry} b
+		 */
 		const byCode = (a, b) => a.code.localeCompare(b.code);
+		/**
+		 * @param {ChartEntry} a
+		 * @param {ChartEntry} b
+		 */
 		const keyed = (a, b) => {
 			const [x, y] = [hueKey(a.hex), hueKey(b.hex)];
-			for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
+			for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return /** @type {number} */ (x[i]) - /** @type {number} */ (y[i]);
 			return byCode(a, b);
 		};
 		return list.sort(sort === "code" ? byCode : sort === "colour" ? keyed : (a, b) => b.total - a.total || byCode(a, b));
 	}
 
 	// A chart card's lines of text.
+	/**
+	 * @param {ChartEntry} card
+	 * @returns {{codes: string, name: string, dodge: string, detail: string, years: string, cars: string, models: string}}
+	 */
 	function chartCardParts(card) {
 		const codes = [card.code, ...card.also].join(" / ");
 		const detail = card.detail ? card.detail.charAt(0).toUpperCase() + card.detail.slice(1) : "";
@@ -495,14 +803,22 @@
 
 	// The paint and interior swatches show when the record has either code; a car known only from another
 	// source has neither, and gets no swatches rather than two empty panels.
+	/**
+	 * @param {Story} story
+	 * @returns {boolean}
+	 */
 	const swatchesShown = (story) => Boolean(story.exterior?.code || story.interior?.code);
 	// What each swatch draws: its kind, the car's code and the record's description for it.
+	/**
+	 * @param {Story} story
+	 * @returns {SwatchRequest[]}
+	 */
 	const swatchRequests = (story) => [
 		{ kind: "paint", code: story.exterior?.code || "", description: story.exterior?.description || "", make: story.manufacturer || "" },
 		{ kind: "interior", code: story.interior?.code || "", description: story.interior?.description || "" },
 	];
 
-	globalThis.VinStorytellerCore = Object.freeze({
+	/** @type {typeof globalThis & {VinStorytellerCore: StoryCoreApi}} */ (globalThis).VinStorytellerCore = Object.freeze({
 		CODE_KINDS,
 		KIND_NAMES,
 		KIND_PLURALS,

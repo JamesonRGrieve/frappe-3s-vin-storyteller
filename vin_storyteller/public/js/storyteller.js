@@ -264,7 +264,7 @@
 			specRow("Manufacturer", story.manufacturer),
 			specRow("Model", story.model),
 			specRow("Trim", story.trim || "—"),
-			...(story.classification && story.classification.code
+			...(story.classification?.code
 				? [specRow("Grade", core.codedText(story.classification))]
 				: []),
 			specRow("Exterior colour", core.codedText(story.exterior), codeLink(root, "paint", story.exterior.code)),

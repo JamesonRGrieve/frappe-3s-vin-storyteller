@@ -248,13 +248,13 @@
 		const interiors = top(interiorTotals, topInteriors);
 		const cells = [];
 		let max = 0;
-		paints.forEach((paint, x) =>
+		paints.forEach((paint, x) => {
 			interiors.forEach((interior, y) => {
 				const n = pairs.get(`${paint}|${interior}`) || 0;
 				if (n) cells.push([x, y, n]);
 				max = Math.max(max, n);
-			}),
-		);
+			});
+		});
 		return { paints, interiors, cells, max };
 	}
 
@@ -591,7 +591,10 @@
 		const params = new URLSearchParams();
 		for (const key of STATE_KEYS) {
 			const value = state[key];
-			if (Array.isArray(value)) value.forEach((v) => params.append(key, v));
+			if (Array.isArray(value))
+				value.forEach((v) => {
+					params.append(key, v);
+				});
 			else if (value) params.set(key, value);
 		}
 		const query = params.toString();

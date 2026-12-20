@@ -247,8 +247,8 @@
 
 	// What the code is called: a paint by each manufacturer, else its description, else not decoded yet.
 	function codeNamesText(page) {
-		const also = page.same_paint && page.same_paint.length ? ` · Also recorded as ${page.same_paint.join(", ")}` : "";
-		if (page.names && page.names.length) return page.names.map((n) => `${n.manufacturer}: ${n.name}`).join(" · ") + also;
+		const also = page.same_paint?.length ? ` · Also recorded as ${page.same_paint.join(", ")}` : "";
+		if (page.names?.length) return page.names.map((n) => `${n.manufacturer}: ${n.name}`).join(" · ") + also;
 		if (page.description && page.description !== UNDECODED) return page.description + also;
 		if (page.catalogue?.items?.some((item) => item.decoded)) return "Decoded from the parts catalogue, below." + also;
 		return "Not yet decoded. If you know what this code means, please email storyteller@3shub.com." + also;
@@ -442,7 +442,7 @@
 	// The chart's cards: one per paint (a code's "A" form, e.g. WA5, folds into its plain code W75 with its cars
 	// added) or per interior, with its names, years and cars by model, in the chosen order.
 	function chartEntries(kind, codes, data, sort = "cars") {
-		const table = (data && data[kind]) || {};
+		const table = data?.[kind] || {};
 		const cards = new Map();
 		for (const entry of codes || []) {
 			const info = table[entry.code] || {};

@@ -229,7 +229,9 @@
 			chart.hidden = view !== "chart";
 			table.hidden = view === "chart";
 			tools.querySelector('select[name="chart-sort"]').closest("label").hidden = view !== "chart";
-			tools.querySelectorAll(".vst-chart-view").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+			tools.querySelectorAll(".vst-chart-view").forEach((b) => {
+				b.setAttribute("aria-pressed", String(b.dataset.view === view));
+			});
 		};
 		tools.querySelectorAll(".vst-chart-view").forEach((button) => {
 			button.onclick = () => show(button.dataset.view);

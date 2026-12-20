@@ -218,7 +218,9 @@
 			const settle = () => {
 				clearTimeout(timer);
 				timer = setTimeout(() => {
-					this.charts.forEach((chart) => chart.resize());
+					this.charts.forEach((chart) => {
+						chart.resize();
+					});
 					if (this.root.clientWidth !== width) {
 						width = this.root.clientWidth;
 						this.render();
@@ -815,7 +817,9 @@
 			items
 				.slice()
 				.sort((a, b) => label(a.value).localeCompare(label(b.value)))
-				.forEach((e) => select.append(new Option(label(e.value), String(e.index))));
+				.forEach((e) => {
+					select.append(new Option(label(e.value), String(e.index)));
+				});
 			const seats = items.find((e) => /SEAT HEATER|HEATED SEAT/i.test(e.value.name));
 			select.value = String((seats || items[0])?.index ?? "");
 			select.addEventListener("change", () => this.draw(this.root.querySelector('[data-chart="option"]'), "option", this.optionChart()));
@@ -1121,9 +1125,9 @@
 				this.table.search = event.target.value;
 				this.renderTable();
 			});
-			section.querySelectorAll(".vst-stats-csv").forEach((button) =>
-				button.addEventListener("click", () => this.download(button.dataset.table)),
-			);
+			section.querySelectorAll(".vst-stats-csv").forEach((button) => {
+				button.addEventListener("click", () => this.download(button.dataset.table));
+			});
 		}
 
 		tableData() {
@@ -1242,7 +1246,9 @@
 	}
 
 	function boot() {
-		document.querySelectorAll(".vst-production[data-stats-endpoint]").forEach((root) => start(root));
+		document.querySelectorAll(".vst-production[data-stats-endpoint]").forEach((root) => {
+			start(root);
+		});
 	}
 
 	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

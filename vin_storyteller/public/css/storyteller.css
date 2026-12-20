@@ -381,10 +381,10 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-chart-chip { aspect-ratio: 16 / 10; border-radius: 14px; background: var(--vst-c-rgba-255-255-255-0-04); }
 .vst-chart-chip.vsw { border-radius: 14px; }
 .vst-chart-card p { margin: 0; }
-.vst-chart-title { margin-top: 10px !important; font-weight: 700; letter-spacing: 0.04em; }
+.vst-chart-card .vst-chart-title { margin-top: 10px; font-weight: 700; letter-spacing: 0.04em; }
 .vst-chart-name { font-weight: 700; font-size: 16px; }
 .vst-chart-dodge, .vst-chart-detail, .vst-chart-years, .vst-chart-cars { color: var(--vst-soft); font-size: 13px; line-height: 1.45; }
-.vst-chart-cars { margin-top: 4px !important; }
+.vst-chart-card .vst-chart-cars { margin-top: 4px; }
 
 /* The printable build sheet (card 391): hidden on screen; when printing, only it shows. */
 .vst-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 10px 0 0; }

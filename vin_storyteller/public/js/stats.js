@@ -2,10 +2,49 @@
 // VIN Storyteller production statistics (/storyteller/stats): the DOM part. Fetches the stats once, keeps the filter
 // in the address, and redraws every chart (Apache ECharts, vendored) and the table when it changes. Pure helpers are
 // in stats-core.js; page text is set with text nodes, and every value an ECharts tooltip shows (HTML) is escaped.
+
+/** @typedef {import("./stats-core.js").StatsCoreApi} StatsCoreApi */
+/** @typedef {import("./stats-core.js").Stats} Stats */
+/** @typedef {import("./stats-core.js").Filter} Filter */
+/** @typedef {import("./stats-core.js").Summary} Summary */
+/** @typedef {import("./stats-core.js").AnyValue} AnyValue */
+/** @typedef {import("./stats-core.js").StatsFacets} StatsFacets */
+/** @typedef {import("./stats-core.js").SearchFields} SearchFields */
+/** @typedef {import("./stats-core.js").SearchForm} SearchForm */
+/** @typedef {import("./stats-core.js").SearchFieldName} SearchFieldName */
+/** @typedef {import("./stats-core.js").FoundCar} FoundCar */
+/** @typedef {import("./stats-core.js").MissingEntry} MissingEntry */
+/** @typedef {import("./stats-core.js").Share} Share */
+/** @typedef {import("./stats-core.js").Table} Table */
+/** @typedef {import("./storyteller-core.js").SwatchData} SwatchData */
+/** @typedef {{series: string[], other: string, seqLow: string, seqHigh: string, text: string, soft: string, grid: string, surface: string}} Palette The page's chart colours */
+/** @typedef {{dataIndex: number, name: string, value: number, data: unknown, treePathInfo: {name: string}[]}} ChartParams What ECharts hands a formatter or click handler */
+/** @typedef {{formatter?: (p: ChartParams) => string, valueFormatter?: (v: number | string) => string, [key: string]: unknown}} TooltipOption */
+/** @typedef {{label?: {formatter?: (p: ChartParams) => string, [key: string]: unknown}, [key: string]: unknown}} SeriesOption */
+/** @typedef {{tooltip?: TooltipOption, series?: SeriesOption[], toolbox: {feature: Record<string, unknown>, [key: string]: unknown}, grid?: Record<string, unknown>, onClick?: (p: ChartParams) => void, [key: string]: unknown}} ChartOption An ECharts option, plus the page's own onClick */
+/** @typedef {{setOption(option: Record<string, unknown>, opts?: {notMerge: boolean}): void, resize(): void, dispose(): void, on(event: string, handler: (p: ChartParams) => void): void}} Chart */
+/** @typedef {{init(el: HTMLElement, theme: null, opts: {renderer: string}): Chart, registerMap(name: string, geo: unknown): void}} Echarts */
+/** @typedef {{objects: {countries: unknown}}} World */
+/** @typedef {{feature(world: World, object: unknown): {features: {properties?: {name?: string}}[]}}} Topojson */
+/** @typedef {typeof globalThis & {VinStatsCore: StatsCoreApi, echarts?: Echarts, topojson?: Topojson}} StatsGlobals */
+/** @typedef {{status?: string, message?: string, stats: Stats}} StatsReply The stats API's answer */
+/** @typedef {Share & {percent: number, count: number}} ShareRow A breakdown value of the search answer */
+/** @typedef {{status?: string, message?: string, cars: FoundCar[], total: number, page: number, pages: number, truncated: boolean, missing?: MissingEntry[], missing_total?: number, breakdown?: Record<string, ShareRow[]>}} StatsSearchReply */
+/** @typedef {{active: boolean, page: number, cars: FoundCar[], section: HTMLElement, fields: SearchFields, exact?: boolean}} SearchState The car search's state */
+/** @typedef {{facet: string, search: string, sort: number | null, descending: boolean}} TableState */
+/** @typedef {HTMLFormElement & {elements: {market: HTMLSelectElement, region: HTMLSelectElement, from: HTMLSelectElement, to: HTMLSelectElement}}} FiltersForm */
+/** @typedef {HTMLFormElement & {elements: Record<SearchFieldName, HTMLInputElement> & {missing: HTMLInputElement, desc: HTMLInputElement}}} SearchFormElement */
+/** @typedef {import("./stats-core.js").RegionTotal} RegionTotal */
+/** @typedef {import("./stats-core.js").TreeNode} TreeNode */
+/** @typedef {import("./stats-core.js").FacetEntry<import("./stats-core.js").CodedValue>} CodedEntry */
+/** @typedef {import("./stats-core.js").FacetEntry<import("./stats-core.js").RarityValue>} RarityEntry */
+/** @typedef {import("./stats-core.js").FacetEntry<import("./stats-core.js").NamedValue>} NamedEntry */
+/** @typedef {import("./swatch-core.js").PaintEntry} PaintEntry */
 (() => {
 	"use strict";
 
-	const core = globalThis.VinStatsCore;
+	const globals = /** @type {StatsGlobals} */ (globalThis);
+	const core = globals.VinStatsCore;
 	const MESSAGES = {
 		busy: "Counting the production record…",
 		failed: "The production record is unavailable right now. Please try again later.",
@@ -47,6 +86,13 @@
 
 	const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
+	/**
+	 * @template {keyof HTMLElementTagNameMap} K
+	 * @param {K} tag
+	 * @param {string} [className]
+	 * @param {string} [text]
+	 * @returns {HTMLElementTagNameMap[K]}
+	 */
 	function element(tag, className, text) {
 		const node = document.createElement(tag);
 		if (className) node.className = className;
@@ -54,21 +100,34 @@
 		return node;
 	}
 
+	/**
+	 * @param {unknown} value
+	 * @returns {string}
+	 */
 	function escapeHtml(value) {
 		return String(value ?? "").replace(
 			/[&<>"']/g,
-			(c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+			(c) => /** @type {string} */ (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
 		);
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @param {string} text
+	 * @param {string} [tone]
+	 */
 	function setStatus(root, text, tone = "notice") {
-		const status = root.querySelector(".vst-status");
+		const status = /** @type {HTMLElement} */ (root.querySelector(".vst-status"));
 		status.textContent = text;
 		status.dataset.tone = tone;
 		status.hidden = !text;
 	}
 
 	// A (?) toggletip: the button reveals its note on click or keyboard, and the note is read out.
+	/**
+	 * @param {string} note
+	 * @returns {HTMLSpanElement}
+	 */
 	function help(note) {
 		const wrap = element("span", "vst-help");
 		const button = element("button", "vst-help-button", "?");
@@ -93,10 +152,19 @@
 		return wrap;
 	}
 
+	/**
+	 * @param {Element} root
+	 * @param {string} name
+	 * @returns {string}
+	 */
 	function css(root, name) {
 		return getComputedStyle(root).getPropertyValue(name).trim();
 	}
 
+	/**
+	 * @param {Element} root
+	 * @returns {Palette}
+	 */
 	function palette(root) {
 		return {
 			series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => css(root, `--vst-series-${i}`)),
@@ -110,12 +178,22 @@
 		};
 	}
 
+	/**
+	 * @param {string} kind
+	 * @param {unknown} code
+	 * @returns {string | null}
+	 */
 	function codeHref(kind, code) {
-		return CODE.test(code || "") ? `/storyteller/${kind}?code=${encodeURIComponent(code)}` : null;
+		return CODE.test(/** @type {string} */ (code || "")) ? `/storyteller/${kind}?code=${encodeURIComponent(/** @type {string} */ (code))}` : null;
 	}
 
 	// --- ECharts scaffolding ----------------------------------------------------------------------------------------
 
+	/**
+	 * @param {Palette} colours
+	 * @param {Partial<ChartOption>} [extra]
+	 * @returns {ChartOption}
+	 */
 	function baseOption(colours, extra) {
 		return {
 			backgroundColor: "transparent",
@@ -145,6 +223,7 @@
 		};
 	}
 
+	/** @param {Palette} colours */
 	function axisStyle(colours) {
 		return {
 			axisLine: { lineStyle: { color: colours.grid } },
@@ -154,16 +233,31 @@
 		};
 	}
 
+	/**
+	 * @param {Palette} colours
+	 * @param {Record<string, unknown>} [extra]
+	 */
 	function legend(colours, extra = {}) {
 		return { top: 30, left: 0, right: 0, type: "scroll", textStyle: { color: colours.soft }, pageTextStyle: { color: colours.soft }, ...extra };
 	}
 
 	// The map's bands, brightest for the most cars (sequential blue: near zero recedes toward the surface).
+	/**
+	 * @param {Palette} colours
+	 * @param {number} index
+	 * @returns {string}
+	 */
 	function mapBand(colours, index) {
 		const steps = [colours.seqHigh, "#86b6ef", "#3987e5", "#256abf", colours.seqLow];
-		return steps[index];
+		return /** @type {string} */ (steps[index]);
 	}
 
+	/**
+	 * @param {string} title
+	 * @param {string[][]} rows
+	 * @param {string} [note]
+	 * @returns {string}
+	 */
 	function tooltipRows(title, rows, note) {
 		const lines = rows.map(([label, value]) => `${escapeHtml(label)}: <b>${escapeHtml(value)}</b>`);
 		return `<b>${escapeHtml(title)}</b><br>${lines.join("<br>")}${note ? `<br><span style="opacity:.8">${escapeHtml(note)}</span>` : ""}`;
@@ -172,22 +266,28 @@
 	// --- the page ---------------------------------------------------------------------------------------------------
 
 	class StatsPage {
+		/**
+		 * @param {HTMLElement} root
+		 * @param {Stats} stats
+		 * @param {SwatchData | null} swatches
+		 * @param {World | null} world
+		 */
 		constructor(root, stats, swatches, world) {
 			this.root = root;
 			this.stats = stats;
 			this.swatches = swatches;
 			this.colours = palette(root);
-			this.charts = new Map();
-			this.clicks = new Map(); // the latest click handler per chart (options are rebuilt on every filter)
+			this.charts = /** @type {Map<string, Chart>} */ (new Map());
+			this.clicks = /** @type {Map<string, ((p: ChartParams) => void) | undefined>} */ (new Map()); // the latest click handler per chart (options are rebuilt on every filter)
 			this.notice = "";
 			this.filter = core.parseState(location.search);
-			this.table = { facet: "paint", search: "", sort: null, descending: true };
-			this.hasMap = Boolean(world && globalThis.topojson && globalThis.echarts);
+			this.table = /** @type {TableState} */ ({ facet: "paint", search: "", sort: null, descending: true });
+			this.hasMap = Boolean(world && globals.topojson && globals.echarts);
 			if (this.hasMap) {
-				const countries = globalThis.topojson.feature(world, world.objects.countries);
+				const countries = /** @type {Topojson} */ (globals.topojson).feature(/** @type {World} */ (world), /** @type {World} */ (world).objects.countries);
 				// No 3S was built for Antarctica; leaving it out gives the inhabited world the room.
 				countries.features = countries.features.filter((f) => f.properties?.name !== "Antarctica");
-				globalThis.echarts.registerMap(MAP_NAME, countries);
+				/** @type {Echarts} */ (globals.echarts).registerMap(MAP_NAME, countries);
 			}
 		}
 
@@ -196,8 +296,8 @@
 			this.buildTable();
 			this.buildOptionPicker();
 			this.buildSearch();
-			this.root.querySelector(".vst-stats-filters").hidden = false;
-			this.root.querySelector(".vst-stats-body").hidden = false;
+			/** @type {FiltersForm} */ (this.root.querySelector(".vst-stats-filters")).hidden = false;
+			/** @type {HTMLElement} */ (this.root.querySelector(".vst-stats-body")).hidden = false;
 			this.render();
 			this.followSize();
 			globalThis.addEventListener("popstate", () => {
@@ -233,29 +333,42 @@
 			}
 			const observer = new globalThis.ResizeObserver(settle);
 			observer.observe(this.root);
-			for (const plot of this.root.querySelectorAll(".vst-chart-plot")) observer.observe(plot);
+			for (const plot of /** @type {NodeListOf<HTMLElement>} */ (this.root.querySelectorAll(".vst-chart-plot"))) observer.observe(plot);
 		}
 
+		/**
+		 * @param {string} model
+		 * @returns {string}
+		 */
 		modelColour(model) {
 			return this.colours.series[core.modelSlot(model)] || this.colours.other;
 		}
 
+		/**
+		 * @param {string} code
+		 * @returns {string}
+		 */
 		paintColour(code) {
 			const hex = this.swatches?.paint?.[code]?.hex;
-			return /^#[0-9a-f]{6}$/i.test(hex || "") ? hex : this.colours.other;
+			return /^#[0-9a-f]{6}$/i.test(hex || "") ? /** @type {string} */ (hex) : this.colours.other;
 		}
 
 		// A breakdown dot's colour: the paint's or interior's swatch colour, or none when it has no known colour.
+		/**
+		 * @param {"paint" | "interior"} kind
+		 * @param {string} code
+		 * @returns {string | null}
+		 */
 		swatchColour(kind, code) {
 			const hex = this.swatches?.[kind]?.[code]?.hex;
-			return /^#[0-9a-f]{6}$/i.test(hex || "") ? hex : null;
+			return /^#[0-9a-f]{6}$/i.test(hex || "") ? /** @type {string} */ (hex) : null;
 		}
 
 		// --- filters ---
 
 		buildFilters() {
-			const form = this.root.querySelector(".vst-stats-filters");
-			const models = form.querySelector(".vst-stats-models");
+			const form = /** @type {FiltersForm} */ (this.root.querySelector(".vst-stats-filters"));
+			const models = /** @type {HTMLElement} */ (form.querySelector(".vst-stats-models"));
 			for (const model of core.orderedModels(this.stats.models)) {
 				const chip = element("label", "vst-stats-chip");
 				const input = element("input");
@@ -273,13 +386,13 @@
 			const marketSelect = form.elements.market;
 			for (const market of markets) marketSelect.append(new Option(market, market));
 			const years = this.stats.years.filter((y) => /^[0-9]{4}$/.test(y)).sort();
-			for (const name of ["from", "to"]) {
+			for (const name of /** @type {const} */ (["from", "to"])) {
 				for (const year of years) form.elements[name].append(new Option(year, year));
 			}
 			this.fillRegions();
 			this.syncFilters();
 			form.addEventListener("change", (event) => {
-				if (event.target.name === "market") this.fillRegions();
+				if (/** @type {HTMLSelectElement} */ (event.target).name === "market") this.fillRegions();
 				this.readFilters();
 			});
 			form.addEventListener("reset", (event) => {
@@ -290,7 +403,7 @@
 		}
 
 		fillRegions() {
-			const form = this.root.querySelector(".vst-stats-filters");
+			const form = /** @type {FiltersForm} */ (this.root.querySelector(".vst-stats-filters"));
 			const select = form.elements.region;
 			const market = form.elements.market.value;
 			const current = select.value;
@@ -304,7 +417,8 @@
 		}
 
 		readFilters() {
-			const form = this.root.querySelector(".vst-stats-filters");
+			const form = /** @type {FiltersForm} */ (this.root.querySelector(".vst-stats-filters"));
+			/** @param {"market" | "region" | "from" | "to"} name */
 			const value = (name) => form.elements[name].value;
 			this.setFilter({
 				model: [...form.querySelectorAll('input[name="model"]:checked')].map((i) => i.value),
@@ -315,6 +429,7 @@
 			});
 		}
 
+		/** @param {Filter} filter */
 		setFilter(filter) {
 			this.filter = filter;
 			history.replaceState(null, "", `${location.pathname}${core.addressQuery(filter, this.search?.fields)}${location.hash}`);
@@ -324,8 +439,8 @@
 		}
 
 		syncFilters() {
-			const form = this.root.querySelector(".vst-stats-filters");
-			form.querySelectorAll('input[name="model"]').forEach((input) => {
+			const form = /** @type {FiltersForm} */ (this.root.querySelector(".vst-stats-filters"));
+			/** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll('input[name="model"]')).forEach((input) => {
 				input.checked = this.filter.model.includes(input.value);
 			});
 			form.elements.market.value = this.filter.market[0] || "";
@@ -334,11 +449,12 @@
 			form.elements.from.value = this.filter.from;
 			form.elements.to.value = this.filter.to;
 			const extra = [...this.filter.market.slice(1), ...this.filter.region.slice(1)];
-			form.querySelector(".vst-stats-filter-note").textContent = extra.length
+			/** @type {HTMLElement} */ (form.querySelector(".vst-stats-filter-note")).textContent = extra.length
 				? `Also filtered to: ${extra.join(", ")} (from the address).`
 				: "";
 		}
 
+		/** @param {string} name */
 		toggleRegion(name) {
 			const region = this.filter.region.includes(name) ? [] : [name];
 			this.setFilter({ ...this.filter, region });
@@ -369,7 +485,7 @@
 				option: () => this.optionChart(),
 			};
 			for (const [name, build] of Object.entries(draw)) {
-				const figure = this.root.querySelector(`[data-chart="${name}"]`);
+				const figure = /** @type {HTMLElement | null} */ (this.root.querySelector(`[data-chart="${name}"]`));
 				if (!figure) continue;
 				const option = empty ? null : build();
 				this.draw(figure, name, option);
@@ -377,8 +493,13 @@
 			this.renderTable();
 		}
 
+		/**
+		 * @param {HTMLElement} figure
+		 * @param {string} name
+		 * @param {ChartOption | null} option
+		 */
 		draw(figure, name, option) {
-			const plot = figure.querySelector(".vst-chart-plot");
+			const plot = /** @type {HTMLElement} */ (figure.querySelector(".vst-chart-plot"));
 			let chart = this.charts.get(name);
 			if (!option) {
 				chart?.dispose();
@@ -388,7 +509,7 @@
 			}
 			if (!chart) {
 				plot.replaceChildren();
-				chart = globalThis.echarts.init(plot, null, { renderer: "canvas" });
+				chart = /** @type {Echarts} */ (globals.echarts).init(plot, null, { renderer: "canvas" });
 				this.charts.set(name, chart);
 				chart.on("click", (params) => this.clicks.get(name)?.(params));
 			}
@@ -397,8 +518,9 @@
 			chart.setOption(rest, { notMerge: true });
 		}
 
+		/** @param {Summary} summary */
 		renderTiles(summary) {
-			const list = this.root.querySelector(".vst-stats-tiles");
+			const list = /** @type {HTMLElement} */ (this.root.querySelector(".vst-stats-tiles"));
 			list.replaceChildren();
 			const tile = (value, label, note) => {
 				const item = element("li");
@@ -440,14 +562,23 @@
 		}
 
 		// A category axis label's width: its full width on a wide screen, a third of the page on a phone.
+		/**
+		 * @param {number} widest
+		 * @returns {number}
+		 */
 		labelWidth(widest) {
 			return Math.min(widest, Math.round(this.root.clientWidth / 3));
 		}
 
+		/**
+		 * @param {AnyValue} value
+		 * @returns {string}
+		 */
 		paintName(value) {
 			return value.name && value.name !== MISSING ? value.name : NO_NAME;
 		}
 
+		/** @returns {ChartOption} */
 		regionsChart() {
 			const regions = core.regionTotals(this.stats, this.filter);
 			const total = regions.reduce((n, r) => n + r.count, 0);
@@ -459,7 +590,7 @@
 					...baseOption(c).tooltip,
 					trigger: "item",
 					formatter: (p) => {
-						const r = regions[regions.length - 1 - p.dataIndex];
+						const r = /** @type {RegionTotal} */ (regions[regions.length - 1 - p.dataIndex]);
 						return tooltipRows(r.name, [["Cars", core.formatNumber(r.count)], ["Share", core.percent(r.count, total)], ["Market", r.market]], `${r.note} Click to ${selected.has(r.name) ? "clear the filter" : "filter to this region"}.`);
 					},
 				},
@@ -479,13 +610,14 @@
 						})),
 					},
 				],
-				onClick: (p) => this.toggleRegion([...regions].reverse()[p.dataIndex].name),
+				onClick: (p) => this.toggleRegion(/** @type {RegionTotal} */ ([...regions].reverse()[p.dataIndex]).name),
 			});
 		}
 
+		/** @returns {ChartOption | null} */
 		mapChart() {
-			const figure = this.root.querySelector('[data-chart="map"]');
-			const note = figure.querySelector(".vst-chart-unmapped");
+			const figure = /** @type {HTMLElement} */ (this.root.querySelector('[data-chart="map"]'));
+			const note = /** @type {HTMLElement} */ (figure.querySelector(".vst-chart-unmapped"));
 			if (!this.hasMap) {
 				note.hidden = false;
 				note.textContent = "The map couldn't load; the regions chart has the same numbers.";
@@ -497,6 +629,7 @@
 			note.textContent = unmapped.length
 				? `Not on the map: ${unmapped.map((r) => `${r.name} (${core.formatNumber(r.count)})`).join(", ")}.`
 				: "";
+			/** @type {Map<string, RegionTotal[]>} */
 			const byCountry = new Map();
 			for (const r of regions) if (r.country) byCountry.set(r.country, [...(byCountry.get(r.country) || []), r]);
 			const c = this.colours;
@@ -536,10 +669,16 @@
 			});
 		}
 
+		/** @returns {ChartOption} */
 		marketsChart() {
 			const tree = core.marketTree(this.stats, this.filter);
 			const c = this.colours;
 			const ring = ["#2b3a7a", "#34478f"];
+			/**
+			 * @param {TreeNode[]} nodes
+			 * @param {number} depth
+			 * @returns {Record<string, unknown>[]}
+			 */
 			const paint = (nodes, depth) =>
 				nodes.map((n) => ({
 					...n,
@@ -567,6 +706,13 @@
 			});
 		}
 
+		/**
+		 * @param {string[]} years
+		 * @param {{key: string, data: number[]}[]} series
+		 * @param {(key: string) => string} colourOf
+		 * @param {Partial<ChartOption>} [extra]
+		 * @returns {ChartOption}
+		 */
 		lineChart(years, series, colourOf, extra = {}) {
 			const c = this.colours;
 			return baseOption(c, {
@@ -588,6 +734,7 @@
 			});
 		}
 
+		/** @returns {ChartOption} */
 		yearsChart() {
 			const { years, series } = core.modelsByYear(this.stats, this.filter);
 			const option = this.lineChart(years, series, (m) => this.modelColour(m));
@@ -595,11 +742,13 @@
 			return option;
 		}
 
+		/** @returns {ChartOption} */
 		regionYearsChart() {
 			const { years, series, slots } = core.regionsByYear(this.stats, this.filter, TOP_REGIONS);
-			return this.lineChart(years, series, (key) => (slots.has(key) ? this.colours.series[slots.get(key)] : this.colours.other));
+			return this.lineChart(years, series, (key) => (slots.has(key) ? this.colours.series[/** @type {number} */ (slots.get(key))] : this.colours.other));
 		}
 
+		/** @returns {ChartOption | null} */
 		monthsChart() {
 			const { months, series } = core.monthsByModel(this.stats, this.filter);
 			if (!months.length) return null;
@@ -610,11 +759,12 @@
 				],
 			});
 			option.grid = { ...option.grid, bottom: 40 };
-			option.series = option.series.map((s) => ({ ...s, symbol: "none", stack: "cars", areaStyle: { opacity: 0.35 } }));
+			option.series = /** @type {SeriesOption[]} */ (option.series).map((s) => ({ ...s, symbol: "none", stack: "cars", areaStyle: { opacity: 0.35 } }));
 			option.toolbox.feature.dataZoom = { title: { zoom: "Zoom", back: "Undo zoom" } };
 			return option;
 		}
 
+		/** @returns {ChartOption} */
 		rarityChart() {
 			const tiers = core.rarityTotals(this.stats, this.filter);
 			const total = tiers.reduce((n, t) => n + t.count, 0);
@@ -627,7 +777,7 @@
 				tooltip: {
 					...baseOption(c).tooltip,
 					trigger: "item",
-					formatter: (p) => tooltipRows(rows[p.dataIndex].value.name, [["Cars", core.formatNumber(p.value)], ["Share", core.percent(p.value, total)]], RARITY_NOTE),
+					formatter: (p) => tooltipRows(/** @type {RarityEntry} */ (rows[p.dataIndex]).value.name, [["Cars", core.formatNumber(p.value)], ["Share", core.percent(p.value, total)]], RARITY_NOTE),
 				},
 				xAxis: { type: "value", ...axisStyle(c), axisLabel: { show: false }, splitLine: { show: false } },
 				yAxis: { type: "category", data: rows.map((t) => t.value.name), ...axisStyle(c), axisLabel: { color: c.text, interval: 0, width: this.labelWidth(140), overflow: "truncate" } },
@@ -643,11 +793,17 @@
 			});
 		}
 
+		/**
+		 * @param {"paint" | "interior"} facet
+		 * @returns {ChartOption}
+		 */
 		codeBars(facet) {
 			const entries = core.facetTotals(this.stats, facet, this.filter).slice(0, TOP_BARS).reverse();
 			const total = core.facetTotals(this.stats, facet, this.filter).reduce((n, e) => n + e.count, 0);
 			const c = this.colours;
+			/** @param {{code?: string, name?: string}} v */
 			const name = (v) => (v.code ? `${v.code} ${v.name === MISSING ? "" : v.name}`.trim() : v.name);
+			/** @param {{code?: string, name?: string}} v */
 			const noteOf = (v) => (!v.code ? NOT_RECORDED_NOTES[facet] : v.name === MISSING ? NO_NAME_NOTE : "") + (codeHref(facet, v.code) ? " Click for this code's page." : "");
 			return baseOption(c, {
 				grid: { left: 8, right: 56, top: 36, bottom: 8, containLabel: true },
@@ -655,7 +811,7 @@
 					...baseOption(c).tooltip,
 					trigger: "item",
 					formatter: (p) => {
-						const e = entries[p.dataIndex];
+						const e = /** @type {CodedEntry} */ (entries[p.dataIndex]);
 						const swatch = facet === "paint" ? this.swatches?.paint?.[e.value.code] : null;
 						const rows = [["Cars", core.formatNumber(e.count)], ["Share", core.percent(e.count, total)]];
 						if (swatch?.finish) rows.push(["Finish", swatch.finish]);
@@ -689,6 +845,13 @@
 			});
 		}
 
+		/**
+		 * @param {{years: string[], series: {key: number, value: AnyValue, data: number[], share: number[]}[]}} result
+		 * @param {(s: {key: number, value: AnyValue}) => string} colourOf
+		 * @param {(s: {key: number, value: AnyValue}) => string | undefined} nameOf
+		 * @param {boolean} percent
+		 * @returns {ChartOption}
+		 */
 		stackedYears(result, colourOf, nameOf, percent) {
 			const c = this.colours;
 			return baseOption(c, {
@@ -714,6 +877,7 @@
 			});
 		}
 
+		/** @returns {ChartOption} */
 		paintYearsChart() {
 			const result = core.facetShareByYear(this.stats, "paint", this.filter, TOP_PAINT_SHARE);
 			return this.stackedYears(
@@ -724,6 +888,10 @@
 			);
 		}
 
+		/**
+		 * @param {"transmission"} facet
+		 * @returns {ChartOption}
+		 */
 		facetYearsChart(facet) {
 			const result = core.facetShareByYear(this.stats, facet, this.filter, TOP_REGIONS);
 			const names = this.stats.facets[facet].values.map((v) => v.name).sort();
@@ -735,13 +903,20 @@
 			);
 		}
 
+		/** @returns {ChartOption | null} */
 		coloursChart() {
 			const m = core.colourMatrix(this.stats, this.filter, TOP_PAIR_PAINTS, TOP_PAIR_INTERIORS);
 			if (!m.cells.length) return null;
 			const c = this.colours;
 			const names = this.stats.facets.paint.values;
+			/** @param {string} code */
 			const paintName = (code) => names.find((v) => v.code === code)?.name;
+			/** @param {string} code */
 			const interiorName = (code) => this.stats.facets.interior.values.find((v) => v.code === code)?.name;
+			/**
+			 * @param {string} code
+			 * @param {string | undefined} name
+			 */
 			const label = (code, name) => (name && name !== MISSING ? `${code} ${name}` : code);
 			return baseOption(c, {
 				grid: { left: 8, right: 16, top: 44, bottom: 64, containLabel: true },
@@ -749,7 +924,7 @@
 					...baseOption(c).tooltip,
 					trigger: "item",
 					formatter: (p) => {
-						const [x, y, n] = p.data;
+						const [x, y, n] = /** @type {[number, number, number]} */ (p.data);
 						return tooltipRows(`${label(m.paints[x], paintName(m.paints[x]))} with ${label(m.interiors[y], interiorName(m.interiors[y]))}`, [["Cars", core.formatNumber(n)]]);
 					},
 				},
@@ -760,13 +935,15 @@
 			});
 		}
 
+		/** @returns {ChartOption} */
 		linesChart() {
 			const entries = core.facetTotals(this.stats, "line", this.filter).slice(0, TOP_LINES).reverse();
 			const c = this.colours;
+			/** @param {string} name */
 			const modelOf = (name) => core.MODEL_ORDER.find((m) => name.includes(m)) || core.OTHER;
 			return baseOption(c, {
 				grid: { left: 8, right: 56, top: 36, bottom: 8, containLabel: true },
-				tooltip: { ...baseOption(c).tooltip, trigger: "item", formatter: (p) => tooltipRows(entries[p.dataIndex].value.name, [["Cars", core.formatNumber(p.value)]]) },
+				tooltip: { ...baseOption(c).tooltip, trigger: "item", formatter: (p) => tooltipRows(/** @type {NamedEntry} */ (entries[p.dataIndex]).value.name, [["Cars", core.formatNumber(p.value)]]) },
 				xAxis: { type: "value", ...axisStyle(c), axisLabel: { show: false }, splitLine: { show: false } },
 				yAxis: { type: "category", data: entries.map((e) => e.value.name), ...axisStyle(c), axisLabel: { color: c.text, width: this.labelWidth(260), overflow: "truncate", interval: 0 } },
 				series: [
@@ -781,10 +958,12 @@
 			});
 		}
 
+		/** @returns {ChartOption | null} */
 		optionsChart() {
 			const m = core.optionsByRegion(this.stats, this.filter, TOP_OPTIONS);
 			if (!m.cells.length) return null;
 			const c = this.colours;
+			/** @param {CodedEntry} e */
 			const itemLabel = (e) => `${e.value.code} ${e.value.name === MISSING ? "" : e.value.name}`.trim();
 			return baseOption(c, {
 				grid: { left: 8, right: 16, top: 44, bottom: 64, containLabel: true },
@@ -792,9 +971,9 @@
 					...baseOption(c).tooltip,
 					trigger: "item",
 					formatter: (p) => {
-						const [x, y, share, n] = p.data;
-						const region = m.regions[y];
-						return tooltipRows(`${itemLabel(m.items[x])} · ${region.name}`, [["Share", `${share}%`], ["Cars", `${core.formatNumber(n)} of ${core.formatNumber(region.of)}`]]);
+						const [x, y, share, n] = /** @type {[number, number, number, number]} */ (p.data);
+						const region = /** @type {{index: number, name: string, of: number}} */ (m.regions[y]);
+						return tooltipRows(`${itemLabel(/** @type {CodedEntry} */ (m.items[x]))} · ${region.name}`, [["Share", `${share}%`], ["Cars", `${core.formatNumber(n)} of ${core.formatNumber(region.of)}`]]);
 					},
 				},
 				xAxis: { type: "category", data: m.items.map((e) => e.value.code), ...axisStyle(c), axisLabel: { color: c.text, interval: 0, rotate: 60 } },
@@ -805,14 +984,15 @@
 					{ type: "heatmap", data: m.cells.filter((cell) => cell[3]), itemStyle: { borderColor: c.surface, borderWidth: 2, borderRadius: 3 }, emphasis: { itemStyle: { borderColor: c.text } } },
 					{ type: "heatmap", data: m.cells.filter((cell) => !cell[3]), itemStyle: { color: c.grid, borderColor: c.surface, borderWidth: 2, borderRadius: 3 }, emphasis: { itemStyle: { borderColor: c.text } } },
 				],
-				onClick: (p) => this.pickOption(m.items[p.data[0]].index),
+				onClick: (p) => this.pickOption(/** @type {CodedEntry} */ (m.items[/** @type {[number]} */ (p.data)[0]]).index),
 			});
 		}
 
 		buildOptionPicker() {
-			const select = this.root.querySelector('select[name="option"]');
+			const select = /** @type {HTMLSelectElement | null} */ (this.root.querySelector('select[name="option"]'));
 			if (!select) return;
 			const items = core.facetTotals(this.stats, "options", core.emptyFilter());
+			/** @param {{code: string, name: string}} v */
 			const label = (v) => `${v.code} ${v.name === MISSING ? "(no text on file)" : v.name}`;
 			items
 				.slice()
@@ -822,21 +1002,23 @@
 				});
 			const seats = items.find((e) => /SEAT HEATER|HEATED SEAT/i.test(e.value.name));
 			select.value = String((seats || items[0])?.index ?? "");
-			select.addEventListener("change", () => this.draw(this.root.querySelector('[data-chart="option"]'), "option", this.optionChart()));
-			const note = this.root.querySelector(".vst-stats-options-note");
+			select.addEventListener("change", () => this.draw(/** @type {HTMLElement} */ (this.root.querySelector('[data-chart="option"]')), "option", this.optionChart()));
+			const note = /** @type {HTMLElement | null} */ (this.root.querySelector(".vst-stats-options-note"));
 			if (note) note.append(" ", help(OPTIONS_NOTE));
 		}
 
+		/** @param {number} index */
 		pickOption(index) {
-			const select = this.root.querySelector('select[name="option"]');
+			const select = /** @type {HTMLSelectElement | null} */ (this.root.querySelector('select[name="option"]'));
 			if (!select) return;
 			select.value = String(index);
 			select.dispatchEvent(new Event("change"));
 			select.focus();
 		}
 
+		/** @returns {ChartOption | null} */
 		optionChart() {
-			const select = this.root.querySelector('select[name="option"]');
+			const select = /** @type {HTMLSelectElement | null} */ (this.root.querySelector('select[name="option"]'));
 			if (!select?.value) return null;
 			const rows = core.itemByRegion(this.stats, this.filter, Number(select.value));
 			if (!rows.length) return null;
@@ -848,7 +1030,7 @@
 					...baseOption(c).tooltip,
 					trigger: "item",
 					formatter: (p) => {
-						const r = reversed[p.dataIndex];
+						const r = /** @type {{name: string, of: number, count: number}} */ (reversed[p.dataIndex]);
 						return tooltipRows(r.name, [["Share", `${p.value}%`], ["Cars", `${core.formatNumber(r.count)} of ${core.formatNumber(r.of)}`]]);
 					},
 				},
@@ -871,32 +1053,32 @@
 		// --- car search ---
 
 		buildSearch() {
-			const section = this.root.querySelector(".vst-stats-search");
+			const section = /** @type {HTMLElement | null} */ (this.root.querySelector(".vst-stats-search"));
 			if (!section) return;
-			this.search = { active: false, page: 1, cars: [], section, fields: core.parseSearch(location.search) };
-			const form = section.querySelector(".vst-stats-search-form");
-			this.fillSearchForm(this.search.fields);
+			this.search = /** @type {SearchState} */ ({ active: false, page: 1, cars: [], section, fields: core.parseSearch(location.search) });
+			const form = /** @type {SearchFormElement} */ (section.querySelector(".vst-stats-search-form"));
+			this.fillSearchForm(/** @type {SearchState} */ (this.search).fields);
 			form.addEventListener("submit", (event) => {
 				event.preventDefault();
 				this.runSearch(1);
 			});
 			for (const name of ["sort", "desc"])
 				form.elements[name].addEventListener("change", () => {
-					if (this.search.active) this.runSearch(1);
+					if (/** @type {SearchState} */ (this.search).active) this.runSearch(1);
 				});
 			// A linked search (the story's spec twins and build-date neighbours, a shared address) runs on arrival.
-			if (core.hasSearch(this.search.fields)) {
+			if (core.hasSearch(/** @type {SearchState} */ (this.search).fields)) {
 				this.runSearch(1);
 				if (location.hash === "#find") section.scrollIntoView();
 			}
-			section.querySelector('[data-page="prev"]').addEventListener("click", () => this.runSearch(this.search.page - 1));
-			section.querySelector('[data-page="next"]').addEventListener("click", () => this.runSearch(this.search.page + 1));
-			section.querySelector(".vst-stats-search-csv").addEventListener("click", () => {
-				const rows = this.search.cars.map((car) => core.carCells(car));
+			/** @type {HTMLElement} */ (section.querySelector('[data-page="prev"]')).addEventListener("click", () => this.runSearch(/** @type {SearchState} */ (this.search).page - 1));
+			/** @type {HTMLElement} */ (section.querySelector('[data-page="next"]')).addEventListener("click", () => this.runSearch(/** @type {SearchState} */ (this.search).page + 1));
+			/** @type {HTMLButtonElement} */ (section.querySelector(".vst-stats-search-csv")).addEventListener("click", () => {
+				const rows = /** @type {SearchState} */ (this.search).cars.map((car) => core.carCells(car));
 				const blob = new Blob([`\ufeff${core.toCsv(core.SEARCH_COLUMNS, rows)}`], { type: "text/csv;charset=utf-8" });
 				const link = element("a");
 				link.href = URL.createObjectURL(blob);
-				link.download = `3s-cars-search-page-${this.search.page}.csv`;
+				link.download = `3s-cars-search-page-${/** @type {SearchState} */ (this.search).page}.csv`;
 				document.body.append(link);
 				link.click();
 				link.remove();
@@ -904,34 +1086,43 @@
 			});
 		}
 
+		/** @param {SearchFields} fields */
 		fillSearchForm(fields) {
-			const form = this.search.section.querySelector(".vst-stats-search-form");
+			const form = /** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-form");
 			for (const name of core.SEARCH_FIELDS) form.elements[name].value = fields[name] || "";
 			form.elements.missing.checked = Boolean(fields.missing);
 			form.elements.desc.checked = Boolean(fields.desc);
-			this.search.exact = Boolean(fields.exact);
+			/** @type {SearchState} */ (this.search).exact = Boolean(fields.exact);
 			this.showNarrowed(fields);
 		}
 
+		/** @returns {SearchForm} */
 		searchFields() {
-			const form = this.search.section.querySelector(".vst-stats-search-form");
+			const form = /** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-form");
 			const fields = Object.fromEntries(core.SEARCH_FIELDS.map((n) => [n, form.elements[n].value.trim()]));
 			fields.missing = form.elements.missing.checked;
 			fields.desc = form.elements.desc.checked;
-			fields.exact = Boolean(this.search.exact && fields.paint);
+			fields.exact = Boolean(/** @type {SearchState} */ (this.search).exact && fields.paint);
 			return fields;
 		}
 
 		// The filters a link set that have no box in the form (model line, build period), each removable.
+		/** @param {SearchFields} fields */
 		showNarrowed(fields) {
-			const holder = this.search.section.querySelector(".vst-stats-search-narrowed");
+			const holder = /** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-narrowed");
+			/** @type {HTMLButtonElement[]} */
 			const chips = [];
+			/**
+			 * @param {string} text
+			 * @param {SearchFieldName[]} clear
+			 * @param {() => void} [also]
+			 */
 			const chip = (text, clear, also = () => {}) => {
 				const button = element("button", "vst-stats-chip vst-stats-narrowed-chip", `${text}\u00a0✕`);
 				button.type = "button";
 				button.setAttribute("aria-label", `Remove: ${text}`);
 				button.addEventListener("click", () => {
-					const form = this.search.section.querySelector(".vst-stats-search-form");
+					const form = /** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-form");
 					clear.forEach((name) => {
 						form.elements[name].value = "";
 					});
@@ -943,7 +1134,7 @@
 			if (fields.line) chip(`Model line ${this.lineName(fields.line)}`, ["line"]);
 			if (fields.series) chip(core.SERIES_NAMES[fields.series] || fields.series, ["series"]);
 			if (fields.exact && fields.paint) chip(`Paint code ${fields.paint} only, not its other codes`, [], () => {
-				this.search.exact = false;
+				/** @type {SearchState} */ (this.search).exact = false;
 			});
 			if (fields.built_from || fields.built_to) {
 				const from = core.builtLabel(fields.built_from.padEnd(5, "0"));
@@ -955,26 +1146,35 @@
 		}
 
 		// A model line's name, from the results (each car carries its line's code and name), else its code.
+		/**
+		 * @param {string} code
+		 * @returns {string}
+		 */
 		lineName(code) {
-			const car = (this.search.cars || []).find((c) => c.line_code === code);
+			const car = (/** @type {SearchState} */ (this.search).cars || []).find((c) => c.line_code === code);
 			return car?.line ? `${car.line} (${code})` : code;
 		}
 
+		/**
+		 * @param {number} page
+		 * @returns {Promise<void>}
+		 */
 		async runSearch(page) {
-			const { section } = this.search;
+			const { section } = /** @type {SearchState} */ (this.search);
 			const fields = this.searchFields();
-			this.search.fields = fields;
+			/** @type {SearchState} */ (this.search).fields = fields;
 			this.showNarrowed(fields);
 			history.replaceState(null, "", `${location.pathname}${core.addressQuery(this.filter, fields)}${location.hash}`);
-			const status = section.querySelector(".vst-stats-search-status");
+			const status = /** @type {HTMLElement} */ (section.querySelector(".vst-stats-search-status"));
 			const query = core.searchParams(this.filter, fields, page);
-			this.search.active = true;
+			/** @type {SearchState} */ (this.search).active = true;
 			status.textContent = MESSAGES.busy;
+			/** @type {StatsSearchReply | undefined} */
 			let body;
 			try {
-				body = (await fetchJson(`${this.root.dataset.searchEndpoint}?${query}`)).message;
+				body = /** @type {{message?: StatsSearchReply}} */ (await fetchJson(`${this.root.dataset.searchEndpoint}?${query}`)).message;
 			} catch (error) {
-				status.textContent = error.status === HTTP_TOO_MANY_REQUESTS ? MESSAGES.limited : MESSAGES.failed;
+				status.textContent = /** @type {{status?: number}} */ (error).status === HTTP_TOO_MANY_REQUESTS ? MESSAGES.limited : MESSAGES.failed;
 				return;
 			}
 			if (body?.status !== "found") {
@@ -985,14 +1185,19 @@
 			this.showResults(body.cars, body.total, body.page, body.pages, body.truncated, body.missing || [], body.missing_total || 0);
 			this.showBreakdown(body.breakdown || {}, body.total);
 			this.showNarrowed(fields); // now the results can name the model line
-			const exportLink = section.querySelector(".vst-stats-search-export");
-			exportLink.href = core.exportHref(this.root.dataset.exportEndpoint, this.filter, fields);
+			const exportLink = /** @type {HTMLAnchorElement} */ (section.querySelector(".vst-stats-search-export"));
+			exportLink.href = core.exportHref(/** @type {string} */ (this.root.dataset.exportEndpoint), this.filter, fields);
 			exportLink.hidden = !body.total;
 		}
 
 		// How the matching cars split: a short bar list per facet; a click narrows the search to that value.
+		/**
+		 * @param {Record<string, ShareRow[]>} breakdown
+		 * @param {number} total
+		 */
 		showBreakdown(breakdown, total) {
-			const holder = this.search.section.querySelector(".vst-stats-breakdown");
+			const holder = /** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-breakdown");
+			/** @type {HTMLElement[]} */
 			const panels = [];
 			for (const [facet, title] of Object.entries(core.BREAKDOWN_TITLES)) {
 				const shares = breakdown[facet] || [];
@@ -1002,10 +1207,10 @@
 				const list = element("ol", "vst-stats-breakdown-list");
 				for (const share of shares) {
 					const item = element("li", "vst-stats-breakdown-item");
-					const narrowed = core.narrowBy(facet, share, this.search.fields);
+					const narrowed = core.narrowBy(facet, share, /** @type {SearchState} */ (this.search).fields);
 					const label = element(narrowed ? "button" : "span", "vst-stats-breakdown-label");
 					if (facet === "paint" || facet === "interior") {
-						const colour = this.swatchColour(facet, share.code);
+						const colour = this.swatchColour(facet, /** @type {string} */ (share.code));
 						if (colour) {
 							const dot = element("span", "vst-stats-breakdown-dot");
 							dot.style.background = colour;
@@ -1037,11 +1242,21 @@
 			holder.hidden = !panels.length || !total;
 		}
 
+		/**
+		 * @param {FoundCar[]} cars
+		 * @param {number} total
+		 * @param {number} page
+		 * @param {number} pages
+		 * @param {boolean} truncated
+		 * @param {MissingEntry[]} [missing]
+		 * @param {number} [missingTotal]
+		 */
 		showResults(cars, total, page, pages, truncated, missing = [], missingTotal = 0) {
-			const { section } = this.search;
-			this.search.cars = cars;
-			this.search.page = page;
-			const status = section.querySelector(".vst-stats-search-status");
+			const { section } = /** @type {SearchState} */ (this.search);
+			/** @type {SearchState} */ (this.search).cars = cars;
+			/** @type {SearchState} */ (this.search).page = page;
+			const status = /** @type {HTMLElement} */ (section.querySelector(".vst-stats-search-status"));
+			/** @type {string[]} */
 			const parts = [];
 			if (total || !missingTotal)
 				parts.push(
@@ -1054,15 +1269,15 @@
 					`${core.formatNumber(missingTotal)} missing ${missingTotal === 1 ? "range" : "ranges"} in red${missing.length < missingTotal ? ` (first ${missing.length} shown; narrow the filters for the rest)` : ""}`,
 				);
 			status.textContent = `${parts.join("; ")}.`;
-			const table = section.querySelector(".vst-stats-results");
+			const table = /** @type {HTMLElement} */ (section.querySelector(".vst-stats-results"));
 			const head = element("tr");
 			for (const title of core.SEARCH_COLUMNS) {
 				const th = element("th", "", title);
 				th.scope = "col";
 				head.append(th);
 			}
-			table.querySelector("thead").replaceChildren(head);
-			table.querySelector("tbody").replaceChildren(
+			/** @type {HTMLElement} */ (table.querySelector("thead")).replaceChildren(head);
+			/** @type {HTMLElement} */ (table.querySelector("tbody")).replaceChildren(
 				...cars.map((car) => {
 					const tr = element("tr");
 					core.carCells(car).forEach((cell, i) => {
@@ -1086,7 +1301,7 @@
 					return tr;
 				}),
 			);
-			table.querySelector("tbody").append(
+			/** @type {HTMLElement} */ (table.querySelector("tbody")).append(
 				...missing.map((entry) => {
 					const tr = element("tr", "vst-missing");
 					core.missingCells(entry).forEach((cell, i) => {
@@ -1104,32 +1319,33 @@
 					return tr;
 				}),
 			);
-			section.querySelector(".vst-stats-table-wrap").hidden = !cars.length && !missing.length;
-			section.querySelector(".vst-stats-search-csv").hidden = !cars.length;
-			const pager = section.querySelector(".vst-stats-pager");
+			/** @type {HTMLElement} */ (section.querySelector(".vst-stats-table-wrap")).hidden = !cars.length && !missing.length;
+			/** @type {HTMLButtonElement} */ (section.querySelector(".vst-stats-search-csv")).hidden = !cars.length;
+			const pager = /** @type {HTMLElement} */ (section.querySelector(".vst-stats-pager"));
 			pager.hidden = pages <= 1;
-			pager.querySelector(".vst-stats-page-label").textContent = `Page ${page} of ${pages}`;
-			pager.querySelector('[data-page="prev"]').disabled = page <= 1;
-			pager.querySelector('[data-page="next"]').disabled = page >= pages;
+			/** @type {HTMLElement} */ (pager.querySelector(".vst-stats-page-label")).textContent = `Page ${page} of ${pages}`;
+			/** @type {HTMLElement} */ (pager.querySelector('[data-page="prev"]')).disabled = page <= 1;
+			/** @type {HTMLElement} */ (pager.querySelector('[data-page="next"]')).disabled = page >= pages;
 		}
 
 		// --- the numbers ---
 
 		buildTable() {
-			const section = this.root.querySelector(".vst-stats-data");
-			section.querySelector('select[name="facet"]').addEventListener("change", (event) => {
-				this.table = { ...this.table, facet: event.target.value, sort: null, descending: true };
+			const section = /** @type {HTMLElement} */ (this.root.querySelector(".vst-stats-data"));
+			/** @type {HTMLSelectElement} */ (section.querySelector('select[name="facet"]')).addEventListener("change", (event) => {
+				this.table = { ...this.table, facet: /** @type {HTMLSelectElement} */ (event.target).value, sort: null, descending: true };
 				this.renderTable();
 			});
-			section.querySelector('input[name="search"]').addEventListener("input", (event) => {
-				this.table.search = event.target.value;
+			/** @type {HTMLInputElement} */ (section.querySelector('input[name="search"]')).addEventListener("input", (event) => {
+				this.table.search = /** @type {HTMLInputElement} */ (event.target).value;
 				this.renderTable();
 			});
-			section.querySelectorAll(".vst-stats-csv").forEach((button) => {
+			/** @type {NodeListOf<HTMLElement>} */ (section.querySelectorAll(".vst-stats-csv")).forEach((button) => {
 				button.addEventListener("click", () => this.download(button.dataset.table));
 			});
 		}
 
+		/** @returns {{header: string[], rows: (string | number)[][]}} */
 		tableData() {
 			const { header, rows } = core.facetTable(this.stats, this.table.facet, this.filter);
 			let shown = core.searchRows(rows, this.table.search);
@@ -1138,7 +1354,7 @@
 		}
 
 		renderTable() {
-			const table = this.root.querySelector(".vst-stats-data .vst-stats-table");
+			const table = /** @type {HTMLElement} */ (this.root.querySelector(".vst-stats-data .vst-stats-table"));
 			const { header, rows } = this.tableData();
 			const head = element("tr");
 			header.forEach((title, i) => {
@@ -1158,8 +1374,8 @@
 				th.append(button);
 				head.append(th);
 			});
-			table.querySelector("thead").replaceChildren(head);
-			const body = table.querySelector("tbody");
+			/** @type {HTMLElement} */ (table.querySelector("thead")).replaceChildren(head);
+			const body = /** @type {HTMLElement} */ (table.querySelector("tbody"));
 			body.replaceChildren(
 				...rows.map((row) => {
 					const tr = element("tr");
@@ -1187,6 +1403,7 @@
 			}
 		}
 
+		/** @param {string | undefined} which */
 		download(which) {
 			const { header, rows } = which === "raw" ? core.rawTable(this.stats, this.table.facet, this.filter) : this.tableData();
 			const blob = new Blob([`﻿${core.toCsv(header, rows)}`], { type: "text/csv;charset=utf-8" });
@@ -1200,9 +1417,14 @@
 		}
 	}
 
+	/**
+	 * @param {string} url
+	 * @returns {Promise<unknown>}
+	 */
 	async function fetchJson(url) {
 		const response = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" });
 		if (!response.ok) {
+			/** @type {Error & {status?: number}} */
 			const error = new Error(String(response.status));
 			error.status = response.status;
 			throw error;
@@ -1210,6 +1432,10 @@
 		return response.json();
 	}
 
+	/**
+	 * @param {string | undefined} url
+	 * @returns {Promise<unknown>}
+	 */
 	async function optional(url) {
 		try {
 			return url ? await fetchJson(url) : null;
@@ -1218,27 +1444,32 @@
 		}
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @returns {Promise<void>}
+	 */
 	async function start(root) {
 		setStatus(root, MESSAGES.busy, "busy");
+		/** @type {StatsReply | undefined} */
 		let body;
 		try {
-			body = (await fetchJson(root.dataset.statsEndpoint)).message;
+			body = /** @type {{message?: StatsReply}} */ (await fetchJson(/** @type {string} */ (root.dataset.statsEndpoint))).message;
 		} catch (error) {
-			setStatus(root, error.status === HTTP_TOO_MANY_REQUESTS ? MESSAGES.limited : MESSAGES.failed, "error");
+			setStatus(root, /** @type {{status?: number}} */ (error).status === HTTP_TOO_MANY_REQUESTS ? MESSAGES.limited : MESSAGES.failed, "error");
 			return;
 		}
 		if (body?.status !== "found") {
 			setStatus(root, body?.message || MESSAGES.failed, "error");
 			return;
 		}
-		const [swatches, world] = await Promise.all([optional(root.dataset.swatches), optional(root.dataset.world)]);
+		const [swatches, world] = /** @type {[SwatchData | null, World | null]} */ (await Promise.all([optional(root.dataset.swatches), optional(root.dataset.world)]));
 		setStatus(root, "");
 		const page = new StatsPage(root, body.stats, swatches, world);
-		if (!globalThis.echarts) {
+		if (!globals.echarts) {
 			// Without the chart library the totals, highlights and table still work.
 			page.notice = MESSAGES.noCharts;
 			page.draw = () => {};
-			root.querySelectorAll(".vst-chart").forEach((figure) => {
+			/** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(".vst-chart")).forEach((figure) => {
 				figure.hidden = true;
 			});
 		}
@@ -1246,7 +1477,7 @@
 	}
 
 	function boot() {
-		document.querySelectorAll(".vst-production[data-stats-endpoint]").forEach((root) => {
+		/** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".vst-production[data-stats-endpoint]")).forEach((root) => {
 			start(root);
 		});
 	}

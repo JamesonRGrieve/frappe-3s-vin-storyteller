@@ -2,7 +2,7 @@
 [project]
 name = "vin_storyteller"
 authors = [
-    { name = "Zephyrex Technologies Limited", email = "jameson@zephyrex.ca" }
+    { name = "Zephyrex Technologies Limited", email = "info@zephyrex.ca" }
 ]
 description = "The story of a Mitsubishi 3000GT or Dodge Stealth, told from its VIN and the factory production record"
 requires-python = ">=3.14,<3.15"

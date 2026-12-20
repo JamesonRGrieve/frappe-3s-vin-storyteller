@@ -7,6 +7,7 @@ few history records, as the live database is once deployed.
 """
 
 import sqlite3
+from collections.abc import Generator
 
 import pytest
 
@@ -16,7 +17,7 @@ from vin_storyteller.tests.production_record import add_history, load_caps
 
 
 @pytest.fixture
-def caps_connection():
+def caps_connection() -> Generator[sqlite3.Connection]:
 	connection = sqlite3.connect(":memory:")
 	load_caps(connection, "sqlite")
 	yield connection
@@ -24,12 +25,12 @@ def caps_connection():
 
 
 @pytest.fixture
-def connection(caps_connection):
+def connection(caps_connection: sqlite3.Connection) -> sqlite3.Connection:
 	migrate(caps_connection, "sqlite")  # after the CAPS rows, exactly as on the live database
 	add_history(caps_connection, "sqlite")
 	return caps_connection
 
 
 @pytest.fixture
-def records(connection):
+def records(connection: sqlite3.Connection) -> ProductionRecords:
 	return ProductionRecords(connection, paramstyle="qmark")

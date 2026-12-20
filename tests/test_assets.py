@@ -2,6 +2,7 @@
 """Asset cache-busting: the app checkout's commit, read from .git without running git."""
 
 import subprocess
+from pathlib import Path
 from types import FunctionType
 
 from vin_storyteller import __version__
@@ -21,19 +22,19 @@ def init(path):
 	).stdout.strip()
 
 
-def test_reads_the_branch_commit(tmp_path):
+def test_reads_the_branch_commit(tmp_path: Path):
 	assert git_commit(tmp_path) is None
 	head = init(tmp_path)
 	assert git_commit(tmp_path) == head
 
 
-def test_reads_a_packed_ref(tmp_path):
+def test_reads_a_packed_ref(tmp_path: Path):
 	head = init(tmp_path)
 	subprocess.run(["git", "-C", str(tmp_path), "pack-refs", "--all", "--prune"], check=True)
 	assert git_commit(tmp_path) == head
 
 
-def test_reads_a_detached_head(tmp_path):
+def test_reads_a_detached_head(tmp_path: Path):
 	head = init(tmp_path)
 	subprocess.run(["git", "-C", str(tmp_path), "checkout", "-q", "--detach"], check=True)
 	assert git_commit(tmp_path) == head

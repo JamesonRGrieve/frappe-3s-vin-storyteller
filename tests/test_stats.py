@@ -110,11 +110,13 @@ def test_every_region_explains_itself():
 
 
 @pytest.fixture
-def records(connection):
+def records(connection: sqlite3.Connection):
 	return ProductionRecords(connection, "qmark")
 
 
-def add_car(connection, vin, model, grade, option, exterior, interior, built, year, provenance):
+def add_car(
+	connection: sqlite3.Connection, vin, model, grade, option, exterior, interior, built, year, provenance
+):
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
 		"DateOfManufacture, ModelYear, Provenance) VALUES (?, ?, ?, 'Z16A', ?, ?, ?, ?, ?, ?, ?)",
@@ -122,7 +124,7 @@ def add_car(connection, vin, model, grade, option, exterior, interior, built, ye
 	)
 
 
-def catalogue(connection):
+def catalogue(connection: sqlite3.Connection):
 	connection.executemany(
 		"INSERT INTO ClassificationLabel (Source, ModelCode, Classification, Language, Description, Destination) "
 		"VALUES (?, ?, ?, 'en', ?, ?)",
@@ -179,7 +181,9 @@ def by(stats, dimension):
 	return totals
 
 
-def test_every_factory_car_counts_once_in_every_facet(connection, records):
+def test_every_factory_car_counts_once_in_every_facet(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	catalogue(connection)
 	add_record(connection, "Z16A-0011452", "Mitsubishi recall 1153", "qmark")  # another source: never counted
 	stats = stats_answer(lambda: _session(records), (sqlite3.Error,))["stats"]
@@ -193,7 +197,7 @@ def test_every_factory_car_counts_once_in_every_facet(connection, records):
 			assert sum(row[-1] for row in data["rows"]) == factory, name
 
 
-def test_regions_split_the_cars(connection, records):
+def test_regions_split_the_cars(connection: sqlite3.Connection, records: ProductionRecords):
 	catalogue(connection)
 	stats = stats_answer(lambda: _session(records), (sqlite3.Error,))["stats"]
 	regions = by(stats, "regions")
@@ -207,14 +211,16 @@ def test_regions_split_the_cars(connection, records):
 	assert {r["name"]: r["country"] for r in stats["regions"]}["England"] == "United Kingdom"
 
 
-def test_a_grade_missing_from_the_table_takes_its_destination_digit(connection, records):
+def test_a_grade_missing_from_the_table_takes_its_destination_digit(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	catalogue(connection)
 	add_car(connection, "JA3AM84J3NY900003", "M1", "MNGFL2X", "XA1", "T87", "12A", "92032", "92", "CAPS 1999")
 	regions = by(stats_answer(lambda: _session(records), (sqlite3.Error,))["stats"], "regions")
 	assert regions["Federal (49-state)"] == 1
 
 
-def test_facets_name_their_values(connection, records):
+def test_facets_name_their_values(connection: sqlite3.Connection, records: ProductionRecords):
 	catalogue(connection)
 	stats = stats_answer(lambda: _session(records), (sqlite3.Error,))["stats"]
 	paints = facet(stats, "paint")
@@ -233,7 +239,9 @@ def test_facets_name_their_values(connection, records):
 	assert set(by(stats, "models")) == {"3000GT", "Stealth", "GTO", "Other"}
 
 
-def test_rarity_counts_cars_by_their_exact_specs_run(connection, records):
+def test_rarity_counts_cars_by_their_exact_specs_run(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	stats = stats_answer(lambda: _session(records), (sqlite3.Error,))["stats"]
 	rarity = {key[1]: n for key, n in facet(stats, "rarity").items()}
 	# MY92 3000GT T87/12A/XA1 is four cars (five or fewer); the R25 3000GT, both Stealths, the 1991 car and the
@@ -241,7 +249,7 @@ def test_rarity_counts_cars_by_their_exact_specs_run(connection, records):
 	assert rarity == {"Five or fewer": 4, "One of one": 5}
 
 
-def test_the_stats_answer_reports_an_unreadable_record(records):
+def test_the_stats_answer_reports_an_unreadable_record(records: ProductionRecords):
 	@contextmanager
 	def broken():
 		raise sqlite3.OperationalError("down")
@@ -251,17 +259,19 @@ def test_the_stats_answer_reports_an_unreadable_record(records):
 		stats_answer(broken, (sqlite3.Error,))
 
 
-def test_no_factory_cars_is_not_found(connection, records):
+def test_no_factory_cars_is_not_found(connection: sqlite3.Connection, records: ProductionRecords):
 	connection.execute("DELETE FROM Production")
 	assert stats_answer(lambda: _session(records), (sqlite3.Error,))["status"] == "not_found"
 
 
 @contextmanager
-def _session(records):
+def _session(records: ProductionRecords):
 	yield records
 
 
-def test_option_items_count_per_region_against_the_cars_with_records(connection, records):
+def test_option_items_count_per_region_against_the_cars_with_records(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	catalogue(connection)
 	stats = stats_answer(lambda: _session(records), (sqlite3.Error,))["stats"]
 	options = facet(stats, "options")
@@ -274,7 +284,7 @@ def test_option_items_count_per_region_against_the_cars_with_records(connection,
 	assert {r["name"]: r["note"] for r in stats["regions"]}["Japan"].startswith("Japanese-market")
 
 
-def test_destination_digit_3_is_canada(connection, records):
+def test_destination_digit_3_is_canada(connection: sqlite3.Connection, records: ProductionRecords):
 	"""Digit 3 has no 3S grade label, but is Canada (DOCUMENTED_DIGITS); an unknown digit stays a digit."""
 	catalogue(connection)
 	add_car(connection, "JB3XE74C5MY000002", "M1", "MNGFL3D", "XA1", "T87", "12A", "90041", "91", "CAPS 1999")

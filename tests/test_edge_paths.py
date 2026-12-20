@@ -6,6 +6,7 @@ searches that can match nothing, catalogue lists that name only group markers, a
 import sqlite3
 from contextlib import contextmanager
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -31,11 +32,11 @@ VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test
 
 
 @pytest.fixture
-def records(connection):
+def records(connection: sqlite3.Connection):
 	return ProductionRecords(connection, "qmark")
 
 
-def session_of(records):
+def session_of(records: ProductionRecords):
 	@contextmanager
 	def session():
 		yield records
@@ -52,7 +53,9 @@ def broken():
 # answer.py
 
 
-def test_a_share_takes_a_chassis_or_a_frame_number(connection, records):
+def test_a_share_takes_a_chassis_or_a_frame_number(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	add_gto(connection)
 	assert share_story(GTO.replace("-", " "), session_of(records), (sqlite3.Error,)).vin == GTO
 	assert share_story("DMN-Z16APY00001", session_of(records), (sqlite3.Error,)) is None  # not on record
@@ -66,7 +69,7 @@ def test_a_chassis_number_on_an_unreadable_record_is_unavailable():
 # assets.py
 
 
-def test_a_worktree_checkout_reads_its_commit_through_the_common_directory(tmp_path):
+def test_a_worktree_checkout_reads_its_commit_through_the_common_directory(tmp_path: Path):
 	main = tmp_path / "main" / ".git"
 	(main / "refs" / "heads").mkdir(parents=True)
 	(main / "refs" / "heads" / "feature").write_text("abc123\n")
@@ -80,12 +83,12 @@ def test_a_worktree_checkout_reads_its_commit_through_the_common_directory(tmp_p
 	assert git_commit(checkout) == "abc123"
 
 
-def test_a_git_file_that_names_no_gitdir_has_no_commit(tmp_path):
+def test_a_git_file_that_names_no_gitdir_has_no_commit(tmp_path: Path):
 	(tmp_path / ".git").write_text("not a gitdir line\n")
 	assert git_commit(tmp_path) is None
 
 
-def test_a_branch_found_neither_loose_nor_packed_has_no_commit(tmp_path):
+def test_a_branch_found_neither_loose_nor_packed_has_no_commit(tmp_path: Path):
 	git = tmp_path / ".git"
 	git.mkdir()
 	(git / "HEAD").write_text("ref: refs/heads/main\n")
@@ -97,7 +100,7 @@ def test_a_branch_found_neither_loose_nor_packed_has_no_commit(tmp_path):
 # records.py
 
 
-def test_a_listed_vin_needs_a_model_year_in_position_10(connection):
+def test_a_listed_vin_needs_a_model_year_in_position_10(connection: sqlite3.Connection):
 	listed = Listed("JMFJF5S24AJ000001", "Red", "WA", "https://example.com/listing")
 	with pytest.raises(RecordRefused, match="position 10"):
 		add_listed_record(connection, listed, "3SI listing", "3SI", "qmark")
@@ -197,7 +200,9 @@ def test_a_breakdown_names_its_top_values_and_sums_the_rest():
 # repository.py
 
 
-def test_a_list_of_group_markers_only_leaves_the_catalogue_entry(connection, records):
+def test_a_list_of_group_markers_only_leaves_the_catalogue_entry(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	connection.execute(
 		"INSERT INTO VehicleOption (VIN, Source, OptionCode, Features) VALUES (?, 'PartsSouq EU', 'XA1', ?)",
 		(VIN, "KXX + QXX"),
@@ -206,13 +211,15 @@ def test_a_list_of_group_markers_only_leaves_the_catalogue_entry(connection, rec
 	assert records.option_contents(car, VIN) == (records.equipment_items(car), "")
 
 
-def test_no_factory_features_without_a_build_date_or_grade(records):
+def test_no_factory_features_without_a_build_date_or_grade(records: ProductionRecords):
 	car = records.car(VIN)
 	assert records.features(replace(car, built=""), ()) == ()
 	assert records.features(replace(car, classification=""), ()) == ()
 
 
-def test_an_option_whose_catalogue_entry_lists_no_items_still_fits(connection, records):
+def test_an_option_whose_catalogue_entry_lists_no_items_still_fits(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	connection.execute(
 		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, "
 		"Items) VALUES ('ASA USA 2007', 'Z16A', 'XA1', 'CLASS01', '92', '1991011', '1992123', '')"
@@ -221,13 +228,13 @@ def test_an_option_whose_catalogue_entry_lists_no_items_still_fits(connection, r
 	assert page.fits and all(not fit.items for fit in page.fits)
 
 
-def test_a_backwards_year_range_matches_nothing(records):
+def test_a_backwards_year_range_matches_nothing(records: ProductionRecords):
 	query = parse_query({"q": "JA3AM84J3", "from": "1995", "to": "1993"})
 	assert records.matching_cars(query) == ([], False)
 	assert records.missing_ranges(parse_query({"missing": "1", "from": "1995", "to": "1993"})) == ((), 0)
 
 
-def test_a_build_range_within_one_century_is_narrowed_and_applied_exactly(records):
+def test_a_build_range_within_one_century_is_narrowed_and_applied_exactly(records: ProductionRecords):
 	cars, _ = records.matching_cars(parse_query({"q": "JA3AM84J3", "built_from": "9202", "built_to": "9203"}))
 	vins = {car.vin for car in cars}
 	assert {"JA3AM84J3NY000003", VIN, "JA3AM84J3NY000005"} <= vins  # built in March 1992
@@ -236,10 +243,10 @@ def test_a_build_range_within_one_century_is_narrowed_and_applied_exactly(record
 	assert cars == []
 
 
-def test_a_build_range_across_2000_leaves_out_every_earlier_car(records):
+def test_a_build_range_across_2000_leaves_out_every_earlier_car(records: ProductionRecords):
 	cars, _ = records.matching_cars(parse_query({"q": "JA3AM84J3", "built_from": "9912", "built_to": "0001"}))
 	assert cars == []
 
 
-def test_a_region_filter_leaves_out_cars_built_for_other_regions(records):
+def test_a_region_filter_leaves_out_cars_built_for_other_regions(records: ProductionRecords):
 	assert records.matching_cars(parse_query({"q": "JA3AM84J3NY", "region": "Japan"})) == ([], False)

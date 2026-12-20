@@ -3,18 +3,28 @@
 as full stories and counted within their own market."""
 
 import sqlite3
+from typing import cast
 
 import pytest
 
 from vin_storyteller.answer import answer
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.story import ASA_GENERAL, is_frame_number, market_of, normalize_frame, not_found_message
+from vin_storyteller.story import (
+	ASA_GENERAL,
+	Story,
+	is_frame_number,
+	market_of,
+	normalize_frame,
+	not_found_message,
+)
 
 EXPORT_VIN = "JMAMJZ16AVY000101"
 FRAME = "DMNZ16APY00001"
 
 
-def add_export(connection, key, serial, model="ER", built="96123", year="97", interior="51H"):
+def add_export(
+	connection: sqlite3.Connection, key, serial, model="ER", built="96123", year="97", interior="51H"
+):
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
 		"DateOfManufacture, ModelYear, Provenance) VALUES (?, ?, ?, 'Z16A', 'MJGFR6', 'T01', 'T87', ?, ?, ?, ?)",
@@ -23,33 +33,37 @@ def add_export(connection, key, serial, model="ER", built="96123", year="97", in
 
 
 @pytest.fixture
-def records(connection):
+def records(connection: sqlite3.Connection):
 	return ProductionRecords(connection, "qmark")
 
 
-def test_an_export_car_tells_a_full_story(connection, records):
+def test_an_export_car_tells_a_full_story(connection: sqlite3.Connection, records: ProductionRecords):
 	add_export(connection, EXPORT_VIN, "VY000101")
 	story = records.story(EXPORT_VIN)
 	assert not story.partial and story.provenance == ASA_GENERAL
 	assert story.vehicle_name == "1997 Mitsubishi 3000GT Twin Turbo (RHD)"
 
 
-def test_export_cars_count_within_their_own_market(connection, records):
-	before = records.story("JA3AM84J3NY000004")
+def test_export_cars_count_within_their_own_market(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
+	before = cast(Story, records.story("JA3AM84J3NY000004"))
 	add_export(connection, EXPORT_VIN, "VY000101", built="92032", year="92")
 	add_export(connection, FRAME, "PY00001", model="EL", built="92032", year="92")
-	after = records.story("JA3AM84J3NY000004")
+	after = cast(Story, records.story("JA3AM84J3NY000004"))
 	assert after.in_year.total == before.in_year.total + 2  # the plant's year counts export cars too
 	assert after.built_in_period == before.built_in_period  # a period stays within the market
-	export = records.story(FRAME)
+	export = cast(Story, records.story(FRAME))
 	assert (export.in_year.total, export.built_in_period) == (after.in_year.total, 2)
 	period = {b.scope: b for b in after.breakdowns}["period"]
 	assert period.total == before.built_in_period + 2  # the cross-model breakdown spans every market
 
 
-def test_a_car_with_no_interior_on_record_has_no_interior_breakdowns(connection, records):
+def test_a_car_with_no_interior_on_record_has_no_interior_breakdowns(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	add_export(connection, FRAME, "PY00001", model="EL", interior="")
-	story = records.story(FRAME)
+	story = cast(Story, records.story(FRAME))
 	assert story.interior.code == ""
 	assert {b.scope for b in story.breakdowns}.isdisjoint({"interior", "colours"})
 
@@ -73,7 +87,7 @@ def test_markets():
 	)
 
 
-def opener(connection):
+def opener(connection: sqlite3.Connection):
 	from contextlib import contextmanager
 
 	@contextmanager
@@ -83,13 +97,13 @@ def opener(connection):
 	return open_records
 
 
-def test_answer_finds_a_frame_number(connection):
+def test_answer_finds_a_frame_number(connection: sqlite3.Connection):
 	add_export(connection, FRAME, "PY00001", model="EL")
 	body = answer(" dmnz16a-py00001 ", opener(connection), (sqlite3.Error,))
 	assert body["status"] == "found" and body["story"]["vin"] == normalize_frame(FRAME)
 
 
-def test_answer_explains_an_export_key_not_on_record(connection):
+def test_answer_explains_an_export_key_not_on_record(connection: sqlite3.Connection):
 	body = answer("DMNZ16APY09999", opener(connection), (sqlite3.Error,))
 	assert (
 		body["status"] == "not_found"
@@ -100,7 +114,12 @@ def test_answer_explains_an_export_key_not_on_record(connection):
 
 
 def feature(
-	connection, start="1996061", end="1997053", item="", name="Headlamp washers", classification="MJGFR6"
+	connection: sqlite3.Connection,
+	start="1996061",
+	end="1997053",
+	item="",
+	name="Headlamp washers",
+	classification="MJGFR6",
 ):
 	connection.execute(
 		"INSERT INTO FactoryFeature (Source, ModelCode, Classification, StartDate, EndDate, OptionItem, Feature) "
@@ -109,21 +128,25 @@ def feature(
 	)
 
 
-def test_a_factory_feature_applies_by_grade_and_build_date(connection, records):
+def test_a_factory_feature_applies_by_grade_and_build_date(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	feature(connection)
 	add_export(connection, EXPORT_VIN, "VY000101", built="96123")  # inside the window
 	add_export(connection, "JMAMJZ16AWY000101", "WY000101", built="97061", year="98")  # after it
-	assert records.story(EXPORT_VIN).features == ("Headlamp washers",)
-	assert records.story("JMAMJZ16AWY000101").features == ()
+	assert cast(Story, records.story(EXPORT_VIN)).features == ("Headlamp washers",)
+	assert cast(Story, records.story("JMAMJZ16AWY000101")).features == ()
 
 
-def test_a_feature_tied_to_an_option_item_needs_that_item(connection, records):
+def test_a_feature_tied_to_an_option_item_needs_that_item(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	feature(connection, item="K03", name="Leather trim")
 	connection.execute(
 		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, Items) "
 		"VALUES ('ASA General 2008', 'Z16A', 'T01', 'MJGFR6', '97', '1996061', '1997053', 'K03,XA3')"
 	)
 	add_export(connection, EXPORT_VIN, "VY000101")
-	assert records.story(EXPORT_VIN).features == ("Leather trim",)
+	assert cast(Story, records.story(EXPORT_VIN)).features == ("Leather trim",)
 	connection.execute("UPDATE OptionContent SET Items = 'XA3'")
-	assert records.story(EXPORT_VIN).features == ()
+	assert cast(Story, records.story(EXPORT_VIN)).features == ()

@@ -3,6 +3,7 @@
 
 import sqlite3
 from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 
@@ -13,7 +14,7 @@ DB_ERRORS = (sqlite3.Error,)
 
 
 @pytest.fixture
-def open_records(connection):
+def open_records(connection: sqlite3.Connection):
 	@contextmanager
 	def opener():
 		yield ProductionRecords(connection, paramstyle="qmark")
@@ -47,7 +48,7 @@ def test_not_found(open_records):
 	}
 
 
-def test_database_failure_is_raised_as_unavailable(tmp_path):
+def test_database_failure_is_raised_as_unavailable(tmp_path: Path):
 	empty = sqlite3.connect(tmp_path / "empty.db")  # no tables: every query fails
 
 	@contextmanager
@@ -138,7 +139,7 @@ def test_jdm_chassis_number_not_on_record(open_records):
 
 
 @pytest.mark.parametrize("typed", ["Z16A-0011452", "z16a0011452", " Z16A 0011452 "])
-def test_jdm_chassis_number_on_record_tells_a_partial_gto_story(connection, typed):
+def test_jdm_chassis_number_on_record_tells_a_partial_gto_story(connection: sqlite3.Connection, typed):
 	from vin_storyteller.records import add_record
 
 	add_record(connection, "Z16A-0011452", "Mitsubishi recall 1153", "qmark")

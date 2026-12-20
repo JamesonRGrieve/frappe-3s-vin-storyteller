@@ -6,8 +6,17 @@ conftest.py) or MariaDB (the site tests, as production runs it).
 VehicleHistory rows, which exist only once migration 0002 has run.
 """
 
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
 from vin_storyteller.migrations import PARAMS, statements
 from vin_storyteller.story import ASA_JAPAN, MISSING
+
+if TYPE_CHECKING:
+	from pymysql.connections import Connection as MySQLConnection
 
 # `{autoincrement}` as in the migrations: MariaDB needs AUTO_INCREMENT, SQLite's INTEGER PRIMARY KEY already is.
 SCHEMA = """
@@ -68,7 +77,12 @@ HISTORY = [
 ]
 
 
-def _insert(connection, dialect: str, sql: str, rows: list[tuple]) -> None:
+def _insert(
+	connection: sqlite3.Connection | MySQLConnection,
+	dialect: str,
+	sql: str,
+	rows: Sequence[tuple[object, ...]],
+) -> None:
 	cursor = connection.cursor()
 	try:
 		cursor.executemany(sql.replace("?", PARAMS[dialect]), rows)
@@ -76,7 +90,7 @@ def _insert(connection, dialect: str, sql: str, rows: list[tuple]) -> None:
 		cursor.close()
 
 
-def load_caps(connection, dialect: str) -> None:
+def load_caps(connection: sqlite3.Connection | MySQLConnection, dialect: str) -> None:
 	"""The CAPS dump's tables and rows, as loaded and before any migration."""
 	cursor = connection.cursor()
 	try:
@@ -98,7 +112,7 @@ def load_caps(connection, dialect: str) -> None:
 	connection.commit()
 
 
-def add_history(connection, dialect: str) -> None:
+def add_history(connection: sqlite3.Connection | MySQLConnection, dialect: str) -> None:
 	"""A few post-factory records for the main car under test (VehicleHistory comes with migration 0002)."""
 	_insert(
 		connection,
@@ -116,8 +130,14 @@ GTO = "Z16A-0014160"
 
 
 def add_gto(
-	connection, chassis=GTO, serial="0014160", built="92032", year="92", exterior="T87", option="302"
-):
+	connection: sqlite3.Connection,
+	chassis: str = GTO,
+	serial: str = "0014160",
+	built: str = "92032",
+	year: str = "92",
+	exterior: str = "T87",
+	option: str = "302",
+) -> None:
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
 		"DateOfManufacture, ModelYear, Provenance) VALUES (?, ?, 'G6', 'Z16A', 'MNGF', ?, ?, '12A', ?, ?, ?)",
@@ -125,7 +145,7 @@ def add_gto(
 	)
 
 
-def labels(connection):
+def labels(connection: sqlite3.Connection) -> None:
 	connection.executemany(
 		"INSERT INTO ClassificationLabel (Source, ModelCode, Classification, Language, Description, Destination) "
 		"VALUES (?, ?, ?, 'en', ?, ?)",

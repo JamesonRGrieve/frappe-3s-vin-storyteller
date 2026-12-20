@@ -3,6 +3,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from vin_storyteller import swatches
 
 SHIPPED = Path(__file__).resolve().parents[1] / "vin_storyteller" / "public" / "data" / "swatches.json"
@@ -15,7 +17,7 @@ INTERIOR_COLUMNS = (
 )
 
 
-def write(tmp_path, name, header, rows):
+def write(tmp_path: Path, name, header, rows):
 	path = tmp_path / name
 	path.write_text("\n".join([header, *("\t".join(row) for row in rows)]) + "\n", encoding="utf-8")
 	return path
@@ -72,7 +74,7 @@ def test_finish_and_hex_normalization():
 		assert swatches.normalize_hex(bad) == ""
 
 
-def test_paint_table_keeps_only_sourced_values(tmp_path):
+def test_paint_table_keeps_only_sourced_values(tmp_path: Path):
 	codes = write(
 		tmp_path,
 		"paint_codes.tsv",
@@ -128,7 +130,7 @@ def test_paint_table_keeps_only_sourced_values(tmp_path):
 	assert table["W20"] == {**table["W20"], "name": "", "finish": "", "status": "missing"}
 
 
-def test_interior_material_decisions(tmp_path):
+def test_interior_material_decisions(tmp_path: Path):
 	rows = [
 		interior_row("18W", "Charcoal Leather, Power Seats", stealth=100),
 		interior_row("08H", "Charcoal Cloth, Power Seats", stealth=50),
@@ -165,7 +167,7 @@ def test_interior_material_decisions(tmp_path):
 	assert table["47E"]["material"] == "unknown" and "no decided code" in table["47E"]["basis"]
 
 
-def test_main_writes_json(tmp_path):
+def test_main_writes_json(tmp_path: Path):
 	codes = write(tmp_path, "p.tsv", PAINT_COLUMNS, [paint_row("T87", "Fiji Blue Metallic", "", gt=1)])
 	researched = write(tmp_path, "h.tsv", HEX_COLUMNS, [])
 	interior = write(tmp_path, "i.tsv", INTERIOR_COLUMNS, [interior_row("18T", "Tan Leather", stealth=1)])
@@ -291,7 +293,7 @@ def test_us_evidence_does_not_vote_in_the_suffix_letter_rule():
 BRAND_HEX_COLUMNS = HEX_COLUMNS + "\tdodge_hex\tdodge_source_url\tderivation"
 
 
-def test_dodge_values_ship_beside_mitsubishis_and_derived_values_say_so(tmp_path):
+def test_dodge_values_ship_beside_mitsubishis_and_derived_values_say_so(tmp_path: Path):
 	codes = write(
 		tmp_path,
 		"paint_codes.tsv",
@@ -353,7 +355,7 @@ def test_an_alias_takes_the_dodge_value_too():
 	assert (paint["TA7"]["hex"], paint["TA7"]["dodge_hex"]) == ("#4F8EBF", "#112888")
 
 
-def test_interior_colour_words_carry_how_they_were_found(tmp_path):
+def test_interior_colour_words_carry_how_they_were_found(tmp_path: Path):
 	interiors = write(
 		tmp_path,
 		"interior_codes.tsv",
@@ -373,7 +375,7 @@ def test_interior_colour_words_carry_how_they_were_found(tmp_path):
 	assert swatches.interior_colours([{"code": "01A", "colour": "Red", "confidence": "guess"}]) == {}
 
 
-def test_a_sampled_value_is_flagged(tmp_path):
+def test_a_sampled_value_is_flagged(tmp_path: Path):
 	codes = write(
 		tmp_path, "paint_codes.tsv", PAINT_COLUMNS, [paint_row("BA4", "MISSING", "MISSING", stealth=3)]
 	)
@@ -403,7 +405,7 @@ def test_a_sampled_value_is_flagged(tmp_path):
 	assert entry["sampled"] is True and entry["approximate"] is True and entry["status"] == "derived"
 
 
-def test_interior_samples_ship_with_their_car_count(tmp_path):
+def test_interior_samples_ship_with_their_car_count(tmp_path: Path):
 	interiors = write(
 		tmp_path, "interior_codes.tsv", INTERIOR_COLUMNS, [interior_row("18W", "MISSING", stealth=4)]
 	)
@@ -462,7 +464,7 @@ def test_an_alias_takes_its_paint_codes_names_and_is_listed_on_it():
 	assert paint["B34"]["also_codes"] == ["BA4"]
 
 
-def test_a_dodge_name_cited_from_dodge_literature_wins(tmp_path):
+def test_a_dodge_name_cited_from_dodge_literature_wins(tmp_path: Path):
 	codes = write(
 		tmp_path,
 		"paint_codes.tsv",
@@ -497,7 +499,7 @@ def test_a_dodge_name_cited_from_dodge_literature_wins(tmp_path):
 	assert entry["mitsubishi_name"] == "Caracas Red"
 
 
-def test_a_factory_document_or_agreeing_sellers_decide_the_material(tmp_path):
+def test_a_factory_document_or_agreeing_sellers_decide_the_material(tmp_path: Path):
 	interiors = write(
 		tmp_path,
 		"interior_codes.tsv",
@@ -592,7 +594,7 @@ def test_an_alias_listed_already_is_listed_once_and_takes_the_dodge_names_citati
 	)
 
 
-def test_main_applies_the_paint_aliases(tmp_path):
+def test_main_applies_the_paint_aliases(tmp_path: Path):
 	codes = write(
 		tmp_path,
 		"p.tsv",
@@ -608,7 +610,7 @@ def test_main_applies_the_paint_aliases(tmp_path):
 	assert data["paint"]["TA7"]["same_paint_as"] == "T87" and data["paint"]["T87"]["also_codes"] == ["TA7"]
 
 
-def test_run_as_a_script_it_answers_with_its_usage(monkeypatch, capsys):
+def test_run_as_a_script_it_answers_with_its_usage(monkeypatch: pytest.MonkeyPatch, capsys):
 	import runpy
 	import sys
 

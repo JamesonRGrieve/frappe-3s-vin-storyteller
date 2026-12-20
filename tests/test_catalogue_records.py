@@ -3,6 +3,9 @@
 catalogue (PartsSouq), and every car's own option list from its catalogue page, against the real migrated SQLite
 database (conftest.py)."""
 
+import sqlite3
+from typing import cast
+
 import pytest
 
 from vin_storyteller.repository import ProductionRecords
@@ -12,6 +15,7 @@ from vin_storyteller.story import (
 	CatalogueItem,
 	Coded,
 	LineCount,
+	Story,
 	catalogue_items,
 	describe_production_date,
 )
@@ -23,11 +27,11 @@ SOURCE = "PartsSouq 2026-11"
 
 
 @pytest.fixture
-def records(connection):
+def records(connection: sqlite3.Connection):
 	return ProductionRecords(connection, "qmark")
 
 
-def own_list(connection, vin, code, features):
+def own_list(connection: sqlite3.Connection, vin, code, features):
 	connection.execute(
 		"INSERT INTO VehicleOption (VIN, Source, OptionCode, Features) VALUES (?, ?, ?, ?)",
 		(vin, SOURCE, code, " | ".join(features)),
@@ -47,7 +51,7 @@ def catalogue_entry(connection, items=("K03", "J50")):
 	)
 
 
-def test_the_european_cars_are_on_record_from_the_catalogue(connection):
+def test_the_european_cars_are_on_record_from_the_catalogue(connection: sqlite3.Connection):
 	count, months = connection.execute(
 		"SELECT COUNT(*), SUM(DateOfManufacture <> '') FROM Production WHERE Provenance = ?", (PARTSOUQ_EU,)
 	).fetchone()
@@ -59,8 +63,10 @@ def test_the_european_cars_are_on_record_from_the_catalogue(connection):
 	assert connection.execute("SELECT COUNT(*) FROM VehicleOption").fetchone()[0] == 6649
 
 
-def test_a_european_car_tells_its_codes_month_and_own_options_but_never_counts(connection, records):
-	story = records.story(UK)
+def test_a_european_car_tells_its_codes_month_and_own_options_but_never_counts(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
+	story = cast(Story, records.story(UK))
 	assert story.partial and story.provenance == PARTSOUQ_EU
 	assert story.vehicle_name == "1993 Mitsubishi 3000GT Twin Turbo (RHD)"
 	assert (story.exterior.code, story.interior.code, story.equipment.code) == ("RA1", "14D", "T60")
@@ -72,7 +78,7 @@ def test_a_european_car_tells_its_codes_month_and_own_options_but_never_counts(c
 		Coded("", "SUNROOF"),
 	)
 	assert story.rarities == [] and story.in_model.total == 0
-	assert records.story(UNDATED).built == ""
+	assert cast(Story, records.story(UNDATED)).built == ""
 
 
 def test_a_month_only_build_date_reads_as_the_month():
@@ -81,45 +87,55 @@ def test_a_month_only_build_date_reads_as_the_month():
 	assert describe_production_date("92061") == "the 1st production period of June, 1992"
 
 
-def test_a_cars_own_list_stands_in_where_the_catalogue_has_no_entry(connection, records):
+def test_a_cars_own_list_stands_in_where_the_catalogue_has_no_entry(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	own_list(connection, "JA3AM84J3NY000004", "XA1", ["SUNROOF", "KXX + QXX"])
-	story = records.story("JA3AM84J3NY000004")
+	story = cast(Story, records.story("JA3AM84J3NY000004"))
 	assert story.equipment_items == (Coded("", "SUNROOF"),) and story.equipment_source == SOURCE
 
 
-def test_the_catalogue_entry_decides_when_the_cars_list_agrees_or_names_markers(connection, records):
+def test_the_catalogue_entry_decides_when_the_cars_list_agrees_or_names_markers(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	catalogue_entry(connection)
 	own_list(connection, "JA3AM84J3NY000004", "XA1", ["CD AUTO CHANGER", "LEATHER SEAT & ROOM TRIM"])
 	own_list(connection, "JA3AM84J3NY000005", "XA1", ["SUNROOF", "KXX + QXX"])
 	for vin in ("JA3AM84J3NY000004", "JA3AM84J3NY000005"):
-		story = records.story(vin)
+		story = cast(Story, records.story(vin))
 		assert [i.code for i in story.equipment_items] == ["K03", "J50"] and story.equipment_source == ""
 
 
-def test_a_cars_own_list_wins_where_it_plainly_disagrees(connection, records):
+def test_a_cars_own_list_wins_where_it_plainly_disagrees(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	"""Card 388's option review: about 8 cars disagree with both the factory entry and the majority of their code;
 	their own catalogue page is the better word for that one car."""
 	catalogue_entry(connection)
 	own_list(connection, "JA3AM84J3NY000004", "XA1", ["LEATHER SEAT & ROOM TRIM", "SUNROOF"])
-	story = records.story("JA3AM84J3NY000004")
+	story = cast(Story, records.story("JA3AM84J3NY000004"))
 	assert story.equipment_items == (Coded("", "LEATHER SEAT & ROOM TRIM"), Coded("", "SUNROOF"))
 	assert story.equipment_source == SOURCE
 
 
-def test_a_list_for_another_option_code_is_ignored(connection, records):
+def test_a_list_for_another_option_code_is_ignored(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	catalogue_entry(connection)
 	own_list(connection, "JA3AM84J3NY000004", "ZZZ", ["SUNROOF"])
-	assert [i.code for i in records.story("JA3AM84J3NY000004").equipment_items] == ["K03", "J50"]
+	assert [i.code for i in cast(Story, records.story("JA3AM84J3NY000004")).equipment_items] == ["K03", "J50"]
 
 
-def test_a_partial_record_from_a_listing_still_says_nothing_is_known(connection, records):
+def test_a_partial_record_from_a_listing_still_says_nothing_is_known(
+	connection: sqlite3.Connection, records: ProductionRecords
+):
 	"""A car added from an owner listing (no codes) keeps the old partial story."""
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, "
 		"Interior, DateOfManufacture, ModelYear, Provenance) VALUES ('000037', 'JMFJF5S24NJ000037', 'AU', "
 		"'Z16A', '', '', '', '', '', '92', '3SI Aus-delivered list')"
 	)
-	story = records.story("JMFJF5S24NJ000037")
+	story = cast(Story, records.story("JMFJF5S24NJ000037"))
 	assert story.exterior == story.interior == story.equipment == Coded("", MISSING)
 	assert story.built == "" and story.equipment_items == ()
 
@@ -139,7 +155,7 @@ def test_an_item_decodes_a_code_when_three_cars_and_half_of_them_list_it():
 	assert catalogue_items([["SUNROOF", "SUNROOF"]] * 3) == (CatalogueItem("SUNROOF", 3, True),)
 
 
-def test_a_european_option_page_counts_its_catalogue_cars_apart(records):
+def test_a_european_option_page_counts_its_catalogue_cars_apart(records: ProductionRecords):
 	page = records.code_page("option", "T60", "Z16A")
 	assert page.total == 0 and page.by_model == () and page.by_line == () and page.fits == ()
 	catalogue = page.catalogue
@@ -153,23 +169,23 @@ def test_a_european_option_page_counts_its_catalogue_cars_apart(records):
 	assert page.as_dict()["catalogue"]["by_line"][0]["name"] == "Mitsubishi 3000GT Twin Turbo (RHD)"
 
 
-def test_items_on_only_some_of_a_codes_cars_are_not_its_contents(records):
+def test_items_on_only_some_of_a_codes_cars_are_not_its_contents(records: ProductionRecords):
 	items = {item.description: item for item in records.code_page("option", "U02", "Z16A").catalogue.items}
 	assert items["GERMANY SPEC"] == CatalogueItem("GERMANY SPEC", 658, True)
 	assert items["SEAT HEATER"] == CatalogueItem("SEAT HEATER", 65, False)
 
 
-def test_a_code_on_too_few_catalogue_cars_has_a_page_but_decodes_nothing(records):
+def test_a_code_on_too_few_catalogue_cars_has_a_page_but_decodes_nothing(records: ProductionRecords):
 	catalogue = records.code_page("option", "T61", "Z16A").catalogue
 	assert (catalogue.cars, catalogue.items) == (2, ())
 
 
-def test_a_factory_option_page_has_no_catalogue_section_without_catalogue_cars(records):
+def test_a_factory_option_page_has_no_catalogue_section_without_catalogue_cars(records: ProductionRecords):
 	assert records.code_page("option", "XA1", "Z16A").catalogue is None
 	assert records.code_page("paint", "T87").catalogue is None
 
 
-def test_the_option_index_lists_european_codes_with_their_catalogue_cars_apart(records):
+def test_the_option_index_lists_european_codes_with_their_catalogue_cars_apart(records: ProductionRecords):
 	index = {(e.model_code, e.code): e for e in records.code_index("option")}
 	assert (index[("Z16A", "T60")].total, index[("Z16A", "T60")].catalogue_cars) == (0, 293)
 	assert (index[("Z16A", "XA1")].total, index[("Z16A", "XA1")].catalogue_cars) == (6, 0)

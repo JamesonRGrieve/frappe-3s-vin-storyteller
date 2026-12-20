@@ -640,7 +640,7 @@ class ProductionRecords:
 			aliases = self._paint_aliases()
 			merged: dict[str, list[str | int]] = {}
 			for c, m, d, n in rows:  # a paint's "A" form counts under its paint code
-				stripped = c.strip()
+				stripped: str = c.strip()
 				code = aliases.get(stripped, stripped)
 				entry = merged.setdefault(code, [code, paint_names(m, d)[0], 0])
 				if entry[1] == MISSING:
@@ -719,7 +719,7 @@ class ProductionRecords:
 		aliases: dict[str, str] = self._paint_aliases() if kind == "paint" else {}
 		models: dict[tuple[str, str], dict[str, int]] = {}
 		for model_code, code, model, n in rows:
-			stripped = code.strip()
+			stripped: str = code.strip()
 			code = aliases.get(stripped, stripped)  # a paint's "A" form counts under its paint code
 			per = models.setdefault((model_code, code), {})
 			per[model_name(model)] = per.get(model_name(model), 0) + int(n)
@@ -934,7 +934,7 @@ class ProductionRecords:
 		rows = rows[:MAX_SCAN]
 		catalogue = self.stats_catalogue()
 		digits = destination_digits(catalogue.destinations)
-		cars = []
+		cars: list[FoundCar] = []
 		for row in rows:
 			key, model_code, grade, option = (
 				row[2],

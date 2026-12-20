@@ -4,6 +4,7 @@
 import io
 import sqlite3
 from contextlib import contextmanager
+from typing import cast
 
 import pytest
 from PIL import Image
@@ -19,15 +20,16 @@ from vin_storyteller.share import (
 	render_card,
 	swatch_hints,
 )
+from vin_storyteller.story import Story
 from vin_storyteller.swatches import INTERIOR_TONES
 
 
 @pytest.fixture
-def records(connection):
+def records(connection: sqlite3.Connection):
 	return ProductionRecords(connection, "qmark")
 
 
-def session_of(records):
+def session_of(records: ProductionRecords):
 	@contextmanager
 	def session():
 		yield records
@@ -35,7 +37,7 @@ def session_of(records):
 	return session
 
 
-def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records):
+def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records: ProductionRecords):
 	story = share_story(" ja3am84j3ny000001 ", session_of(records), (sqlite3.Error,))
 	assert story.vin == "JA3AM84J3NY000001"
 	assert share_story("not a vin", session_of(records), (sqlite3.Error,)) is None
@@ -50,8 +52,8 @@ def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records):
 		share_story("JA3AM84J3NY000001", broken, (sqlite3.Error,))
 
 
-def test_the_card_says_what_the_storys_headline_says(records):
-	story = records.story("JA3AM84J3NY000001")
+def test_the_card_says_what_the_storys_headline_says(records: ProductionRecords):
+	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	text = card_text(story)
 	assert text.title == story.vehicle_name
 	assert text.paint.endswith(f"\u00b7 {story.exterior.code}") and text.interior.endswith(
@@ -65,8 +67,10 @@ def test_the_card_says_what_the_storys_headline_says(records):
 	assert text.description and text.title not in text.description
 
 
-def test_swatch_hints_give_the_paint_colour_and_an_unnamed_interiors_colour_and_material(records):
-	story = records.story("JA3AM84J3NY000001")
+def test_swatch_hints_give_the_paint_colour_and_an_unnamed_interiors_colour_and_material(
+	records: ProductionRecords,
+):
+	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	swatches = {
 		"paint": {story.exterior.code: {"same_paint_as": "P1"}, "P1": {"hex": "#112233"}},
 		"interior": {story.interior.code: {"colour": "Red", "material": "leather"}},
@@ -75,15 +79,16 @@ def test_swatch_hints_give_the_paint_colour_and_an_unnamed_interiors_colour_and_
 	assert swatch_hints({}, story) == (None, "")
 
 
-def test_the_card_is_a_1200_by_630_png(records):
-	png = render_card(records.story("JA3AM84J3NY000001"), "#4F8EBF", "red leather")
+def test_the_card_is_a_1200_by_630_png(records: ProductionRecords):
+	png = render_card(cast(Story, records.story("JA3AM84J3NY000001")), "#4F8EBF", "red leather")
 	image = Image.open(io.BytesIO(png))
 	assert image.format == "PNG" and image.size == (WIDTH, HEIGHT)
-	assert render_card(records.story("JA3AM84J3NY000001"), None)  # no colour on file: a neutral panel
+	# no colour on file: a neutral panel
+	assert render_card(cast(Story, records.story("JA3AM84J3NY000001")), None)
 
 
-def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(records):
-	story = records.story("JA3AM84J3NY000001")
+def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(records: ProductionRecords):
+	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	html = preview_html(
 		story, 'https://3shub.ca/storyteller?vin=X"><script>', "https://3shub.ca/i.png?a=1&b=2", "<b>"
 	)
@@ -93,8 +98,8 @@ def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(recor
 	assert 'http-equiv="refresh"' in html and "&quot;&gt;&lt;script&gt;" in html
 
 
-def test_the_interior_tile_is_resolved_as_the_animated_swatch_resolves_it(records):
-	story = records.story("JA3AM84J3NY000001")
+def test_the_interior_tile_is_resolved_as_the_animated_swatch_resolves_it(records: ProductionRecords):
+	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	code = story.interior.code
 	tones = [list(t) for t in INTERIOR_TONES]
 	sampled = {
@@ -126,12 +131,12 @@ def test_swatches_json_carries_the_interior_tones():
 	assert shipped["interior_tones"] == [list(t) for t in INTERIOR_TONES]
 
 
-def test_the_card_lists_the_factory_options_and_keeps_the_rarity_to_one_line(records):
+def test_the_card_lists_the_factory_options_and_keeps_the_rarity_to_one_line(records: ProductionRecords):
 	from dataclasses import replace
 
 	from vin_storyteller.story import Coded
 
-	story = records.story("JA3AM84J3NY000001")
+	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	items = tuple(
 		Coded(f"K{i:02}", name) for i, name in enumerate(["LEATHER SEAT & ROOM TRIM", "SUNROOF (B)", "ECS"])
 	)
@@ -147,8 +152,8 @@ def test_the_card_lists_the_factory_options_and_keeps_the_rarity_to_one_line(rec
 	assert Image.open(io.BytesIO(png)).size == (WIDTH, HEIGHT)
 
 
-def test_the_card_gives_the_cars_place_in_its_paint_interior_both_and_exact_spec(records):
-	story = records.story("JA3AM84J3NY000001")
+def test_the_card_gives_the_cars_place_in_its_paint_interior_both_and_exact_spec(records: ProductionRecords):
+	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	text = card_text(story)
 	assert text.positions[-4:-1] == (
 		f"#{story.in_colour.position:,} of {story.in_colour.total:,} in this paint",

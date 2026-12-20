@@ -36,7 +36,7 @@ DB_ERRORS = (sqlite3.Error,)
 
 
 @pytest.fixture
-def open_records(connection):
+def open_records(connection: sqlite3.Connection):
 	@contextmanager
 	def opener():
 		yield ProductionRecords(connection, paramstyle="qmark")

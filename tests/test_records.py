@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+import sqlite3
+from typing import cast
+
 import pytest
 
 from vin_storyteller.records import RecordRefused, add_record
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.story import CAPS, check_digit
+from vin_storyteller.story import CAPS, Story, check_digit
 
 
 def valid(vin):
@@ -13,7 +16,7 @@ def valid(vin):
 GAP_VIN = valid("JA3AM84J3NY000008")  # 1992, between fixture serials 000007 and 000009
 
 
-def test_adds_a_partial_record_with_the_model_line_of_its_caps_twins(connection):
+def test_adds_a_partial_record_with_the_model_line_of_its_caps_twins(connection: sqlite3.Connection):
 	added = add_record(connection, GAP_VIN, "Price label", "qmark")
 	assert (added.model, added.model_code, added.model_year, added.pattern_year) == ("M1", "Z16A", "92", "92")
 	row = connection.execute(
@@ -23,7 +26,7 @@ def test_adds_a_partial_record_with_the_model_line_of_its_caps_twins(connection)
 	assert row == ("NY000008", "", "", "", "", "Price label")
 
 
-def test_the_storyteller_tells_it_as_a_partial_story(connection):
+def test_the_storyteller_tells_it_as_a_partial_story(connection: sqlite3.Connection):
 	add_record(connection, GAP_VIN, "Price label", "qmark")
 	story = ProductionRecords(connection, "qmark").story(GAP_VIN)
 	assert story.partial and story.provenance == "Price label"
@@ -31,14 +34,14 @@ def test_the_storyteller_tells_it_as_a_partial_story(connection):
 	assert story.built == "" and story.rarities == []
 
 
-def test_caps_counts_never_include_it(connection):
+def test_caps_counts_never_include_it(connection: sqlite3.Connection):
 	records = ProductionRecords(connection, "qmark")
-	before = records.story("JA3AM84J3NY000009").in_year
+	before = cast(Story, records.story("JA3AM84J3NY000009")).in_year
 	add_record(connection, GAP_VIN, "Price label", "qmark")
-	assert records.story("JA3AM84J3NY000009").in_year == before
+	assert cast(Story, records.story("JA3AM84J3NY000009")).in_year == before
 
 
-def test_a_year_with_no_caps_twin_borrows_the_nearest_year(connection):
+def test_a_year_with_no_caps_twin_borrows_the_nearest_year(connection: sqlite3.Connection):
 	added = add_record(
 		connection, valid("JA3AM84J3PY000001"), "Auction record", "qmark"
 	)  # 1993: none in fixture
@@ -56,7 +59,7 @@ def test_a_year_with_no_caps_twin_borrows_the_nearest_year(connection):
 		(GAP_VIN, CAPS, "provenance"),
 	],
 )
-def test_refuses_what_it_cannot_ground(connection, vin, provenance, reason):
+def test_refuses_what_it_cannot_ground(connection: sqlite3.Connection, vin, provenance, reason):
 	if "check digit" in reason and check_digit(vin) == vin[8]:
 		pytest.skip("the substituted digit happened to be valid")
 	with pytest.raises(RecordRefused, match=reason):
@@ -69,7 +72,7 @@ def test_refuses_what_it_cannot_ground(connection, vin, provenance, reason):
 	)
 
 
-def test_a_jdm_gto_is_recorded_by_its_chassis_number(connection):
+def test_a_jdm_gto_is_recorded_by_its_chassis_number(connection: sqlite3.Connection):
 	added = add_record(connection, "z16a 0011452", "Mitsubishi recall 1153", "qmark")
 	assert (added.vin, added.model, added.model_code) == ("Z16A-0011452", "G6", "Z16A")
 	row = connection.execute(
@@ -80,7 +83,7 @@ def test_a_jdm_gto_is_recorded_by_its_chassis_number(connection):
 		add_record(connection, "Z16A-0011452", "Another source", "qmark")
 
 
-def test_gap_neighbours_come_from_caps_only(connection):
+def test_gap_neighbours_come_from_caps_only(connection: sqlite3.Connection):
 	"""A car added from another source (no build date) is never named as a missing VIN's neighbour."""
 	from vin_storyteller.story import Neighbour
 
@@ -95,7 +98,7 @@ def test_gap_neighbours_come_from_caps_only(connection):
 	assert gap is not None
 
 
-def test_a_1995_spyder_fills_its_serial_in_the_main_run(connection):
+def test_a_1995_spyder_fills_its_serial_in_the_main_run(connection: sqlite3.Connection):
 	"""1995-96 8xxxxx-VIN cars sit in the main run by SerialNumber, so they close what looks like a gap."""
 	from vin_storyteller.story import Neighbour
 
@@ -115,7 +118,7 @@ def test_a_1995_spyder_fills_its_serial_in_the_main_run(connection):
 	assert gap.after == Neighbour("000012", "94102")  # the Spyder, not 000014
 
 
-def test_placeholder_colour_codes_read_as_not_recorded(connection):
+def test_placeholder_colour_codes_read_as_not_recorded(connection: sqlite3.Connection):
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
 		"DateOfManufacture, ModelYear, Provenance) VALUES ('MY003000', 'JA3XE74C9MY003000', 'M1', 'Z16A', 'MNGFL7M', "
@@ -126,10 +129,10 @@ def test_placeholder_colour_codes_read_as_not_recorded(connection):
 	assert story.equipment.code == "A07"
 
 
-def test_a_caps_2004_car_tells_a_full_story_and_counts(connection):
+def test_a_caps_2004_car_tells_a_full_story_and_counts(connection: sqlite3.Connection):
 	"""Cars only the 2004 CAPS build holds are factory records: a full story, and they count in totals."""
 	records = ProductionRecords(connection, "qmark")
-	before = records.story("JA3AM84J3NY000009").in_year.total
+	before = cast(Story, records.story("JA3AM84J3NY000009")).in_year.total
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
 		"DateOfManufacture, ModelYear, Provenance) VALUES ('NY000010', ?, 'M1', 'Z16A', 'CLASS01', 'XA1', 'T87', "
@@ -138,9 +141,9 @@ def test_a_caps_2004_car_tells_a_full_story_and_counts(connection):
 	)
 	story = records.story(valid("JA3AM84J3NY000010"))
 	assert not story.partial and story.built and story.provenance == "CAPS 2004"
-	assert records.story("JA3AM84J3NY000009").in_year.total == before + 1
+	assert cast(Story, records.story("JA3AM84J3NY000009")).in_year.total == before + 1
 
 
-def test_add_record_refuses_a_factory_provenance(connection):
+def test_add_record_refuses_a_factory_provenance(connection: sqlite3.Connection):
 	with pytest.raises(RecordRefused, match="factory export"):
 		add_record(connection, GAP_VIN, "CAPS 2004", "qmark")

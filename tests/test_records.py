@@ -16,7 +16,7 @@ def valid(vin: str) -> str:
 GAP_VIN = valid("JA3AM84J3NY000008")  # 1992, between fixture serials 000007 and 000009
 
 
-def test_adds_a_partial_record_with_the_model_line_of_its_caps_twins(connection: sqlite3.Connection):
+def test_adds_a_partial_record_with_the_model_line_of_its_caps_twins(connection: sqlite3.Connection) -> None:
 	added = add_record(connection, GAP_VIN, "Price label", "qmark")
 	assert (added.model, added.model_code, added.model_year, added.pattern_year) == ("M1", "Z16A", "92", "92")
 	row = connection.execute(
@@ -26,7 +26,7 @@ def test_adds_a_partial_record_with_the_model_line_of_its_caps_twins(connection:
 	assert row == ("NY000008", "", "", "", "", "Price label")
 
 
-def test_the_storyteller_tells_it_as_a_partial_story(connection: sqlite3.Connection):
+def test_the_storyteller_tells_it_as_a_partial_story(connection: sqlite3.Connection) -> None:
 	add_record(connection, GAP_VIN, "Price label", "qmark")
 	story = cast(Story, ProductionRecords(connection, "qmark").story(GAP_VIN))
 	assert story.partial and story.provenance == "Price label"
@@ -34,14 +34,14 @@ def test_the_storyteller_tells_it_as_a_partial_story(connection: sqlite3.Connect
 	assert story.built == "" and story.rarities == []
 
 
-def test_caps_counts_never_include_it(connection: sqlite3.Connection):
+def test_caps_counts_never_include_it(connection: sqlite3.Connection) -> None:
 	records = ProductionRecords(connection, "qmark")
 	before = cast(Story, records.story("JA3AM84J3NY000009")).in_year
 	add_record(connection, GAP_VIN, "Price label", "qmark")
 	assert cast(Story, records.story("JA3AM84J3NY000009")).in_year == before
 
 
-def test_a_year_with_no_caps_twin_borrows_the_nearest_year(connection: sqlite3.Connection):
+def test_a_year_with_no_caps_twin_borrows_the_nearest_year(connection: sqlite3.Connection) -> None:
 	added = add_record(
 		connection, valid("JA3AM84J3PY000001"), "Auction record", "qmark"
 	)  # 1993: none in fixture
@@ -61,7 +61,7 @@ def test_a_year_with_no_caps_twin_borrows_the_nearest_year(connection: sqlite3.C
 )
 def test_refuses_what_it_cannot_ground(
 	connection: sqlite3.Connection, vin: str, provenance: str, reason: str
-):
+) -> None:
 	if "check digit" in reason and check_digit(vin) == vin[8]:
 		pytest.skip("the substituted digit happened to be valid")
 	with pytest.raises(RecordRefused, match=reason):
@@ -74,7 +74,7 @@ def test_refuses_what_it_cannot_ground(
 	)
 
 
-def test_a_jdm_gto_is_recorded_by_its_chassis_number(connection: sqlite3.Connection):
+def test_a_jdm_gto_is_recorded_by_its_chassis_number(connection: sqlite3.Connection) -> None:
 	added = add_record(connection, "z16a 0011452", "Mitsubishi recall 1153", "qmark")
 	assert (added.vin, added.model, added.model_code) == ("Z16A-0011452", "G6", "Z16A")
 	row = connection.execute(
@@ -85,7 +85,7 @@ def test_a_jdm_gto_is_recorded_by_its_chassis_number(connection: sqlite3.Connect
 		add_record(connection, "Z16A-0011452", "Another source", "qmark")
 
 
-def test_gap_neighbours_come_from_caps_only(connection: sqlite3.Connection):
+def test_gap_neighbours_come_from_caps_only(connection: sqlite3.Connection) -> None:
 	"""A car added from another source (no build date) is never named as a missing VIN's neighbour."""
 	from vin_storyteller.story import Neighbour
 
@@ -100,7 +100,7 @@ def test_gap_neighbours_come_from_caps_only(connection: sqlite3.Connection):
 	assert gap is not None
 
 
-def test_a_1995_spyder_fills_its_serial_in_the_main_run(connection: sqlite3.Connection):
+def test_a_1995_spyder_fills_its_serial_in_the_main_run(connection: sqlite3.Connection) -> None:
 	"""1995-96 8xxxxx-VIN cars sit in the main run by SerialNumber, so they close what looks like a gap."""
 	from vin_storyteller.story import Neighbour
 
@@ -120,7 +120,7 @@ def test_a_1995_spyder_fills_its_serial_in_the_main_run(connection: sqlite3.Conn
 	assert gap.after == Neighbour("000012", "94102")  # the Spyder, not 000014
 
 
-def test_placeholder_colour_codes_read_as_not_recorded(connection: sqlite3.Connection):
+def test_placeholder_colour_codes_read_as_not_recorded(connection: sqlite3.Connection) -> None:
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
 		"DateOfManufacture, ModelYear, Provenance) VALUES ('MY003000', 'JA3XE74C9MY003000', 'M1', 'Z16A', 'MNGFL7M', "
@@ -131,7 +131,7 @@ def test_placeholder_colour_codes_read_as_not_recorded(connection: sqlite3.Conne
 	assert story.equipment.code == "A07"
 
 
-def test_a_caps_2004_car_tells_a_full_story_and_counts(connection: sqlite3.Connection):
+def test_a_caps_2004_car_tells_a_full_story_and_counts(connection: sqlite3.Connection) -> None:
 	"""Cars only the 2004 CAPS build holds are factory records: a full story, and they count in totals."""
 	records = ProductionRecords(connection, "qmark")
 	before = cast(Story, records.story("JA3AM84J3NY000009")).in_year.total
@@ -146,6 +146,6 @@ def test_a_caps_2004_car_tells_a_full_story_and_counts(connection: sqlite3.Conne
 	assert cast(Story, records.story("JA3AM84J3NY000009")).in_year.total == before + 1
 
 
-def test_add_record_refuses_a_factory_provenance(connection: sqlite3.Connection):
+def test_add_record_refuses_a_factory_provenance(connection: sqlite3.Connection) -> None:
 	with pytest.raises(RecordRefused, match="factory export"):
 		add_record(connection, GAP_VIN, "CAPS 2004", "qmark")

@@ -35,11 +35,11 @@ SHIPPED = [
 ]
 
 
-def test_shipped_migrations_in_order():
+def test_shipped_migrations_in_order() -> None:
 	assert [p.stem for p in available()] == SHIPPED
 
 
-def test_statements_fill_dialect_and_drop_comments():
+def test_statements_fill_dialect_and_drop_comments() -> None:
 	sql = "-- a comment\nCREATE TABLE T (ID INTEGER PRIMARY KEY {autoincrement});\n\n-- another\nSELECT 1;\n"
 	assert statements(sql, "mariadb") == [
 		"CREATE TABLE T (ID INTEGER PRIMARY KEY AUTO_INCREMENT)",
@@ -48,25 +48,25 @@ def test_statements_fill_dialect_and_drop_comments():
 	assert statements(sql, "sqlite") == ["CREATE TABLE T (ID INTEGER PRIMARY KEY )", "SELECT 1"]
 
 
-def test_unknown_dialect_is_rejected():
+def test_unknown_dialect_is_rejected() -> None:
 	with pytest.raises(KeyError):
 		statements("SELECT 1;", "postgres")
 
 
 @pytest.mark.parametrize("path", available(), ids=lambda p: p.stem)
-def test_every_shipped_migration_parses_for_mariadb(path: Path):
+def test_every_shipped_migration_parses_for_mariadb(path: Path) -> None:
 	parsed = statements(path.read_text(), "mariadb")
 	assert parsed and all("{" not in s for s in parsed)
 
 
-def test_fresh_dump_migrates_and_records(caps_connection: sqlite3.Connection):
+def test_fresh_dump_migrates_and_records(caps_connection: sqlite3.Connection) -> None:
 	assert applied(caps_connection) == set()
 	assert migrate(caps_connection, "sqlite") == SHIPPED
 	assert applied(caps_connection) == set(SHIPPED)
 	assert migrate(caps_connection, "sqlite") == []  # idempotent
 
 
-def test_existing_rows_are_named_for_the_1999_caps_build(caps_connection: sqlite3.Connection):
+def test_existing_rows_are_named_for_the_1999_caps_build(caps_connection: sqlite3.Connection) -> None:
 	"""The original export is NA9199, from CAPS PASEN/SHARYO dated 1999-09-16 (0002 then 0005)."""
 	migrate(caps_connection, "sqlite")
 	# Every row that was there before; 0012 adds the European cars under their own catalogue provenance.
@@ -80,7 +80,7 @@ def test_existing_rows_are_named_for_the_1999_caps_build(caps_connection: sqlite
 	)
 
 
-def test_new_rows_can_carry_other_provenance(caps_connection: sqlite3.Connection):
+def test_new_rows_can_carry_other_provenance(caps_connection: sqlite3.Connection) -> None:
 	migrate(caps_connection, "sqlite")
 	caps_connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, "
@@ -93,7 +93,7 @@ def test_new_rows_can_carry_other_provenance(caps_connection: sqlite3.Connection
 	assert row == ("owner",)
 
 
-def test_indexes_exist(caps_connection: sqlite3.Connection):
+def test_indexes_exist(caps_connection: sqlite3.Connection) -> None:
 	migrate(caps_connection, "sqlite")
 	names = {row[0] for row in caps_connection.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
 	assert {
@@ -106,7 +106,7 @@ def test_indexes_exist(caps_connection: sqlite3.Connection):
 	} <= names
 
 
-def test_pending_only(tmp_path: Path, caps_connection: sqlite3.Connection):
+def test_pending_only(tmp_path: Path, caps_connection: sqlite3.Connection) -> None:
 	(tmp_path / "0001_a.sql").write_text("CREATE TABLE A (X INTEGER);")
 	assert migrate(caps_connection, "sqlite", tmp_path) == ["0001_a"]
 	(tmp_path / "0002_b.sql").write_text("CREATE TABLE B (X INTEGER);")
@@ -114,7 +114,7 @@ def test_pending_only(tmp_path: Path, caps_connection: sqlite3.Connection):
 	assert migrate(caps_connection, "sqlite", tmp_path) == ["0002_b"]
 
 
-def test_failing_migration_is_not_recorded(tmp_path: Path):
+def test_failing_migration_is_not_recorded(tmp_path: Path) -> None:
 	connection = sqlite3.connect(":memory:")
 	(tmp_path / "0001_ok.sql").write_text("CREATE TABLE A (X INTEGER);")
 	(tmp_path / "0002_bad.sql").write_text("CREATE TABLE NOPE (;")
@@ -124,24 +124,24 @@ def test_failing_migration_is_not_recorded(tmp_path: Path):
 	connection.close()
 
 
-def test_migrations_dir_is_packaged():
+def test_migrations_dir_is_packaged() -> None:
 	assert MIGRATIONS_DIR.is_dir()
 
 
 class TestAdminCredentials:
-	def test_reads_both(self):
+	def test_reads_both(self) -> None:
 		assert admin_credentials({ADMIN_USER_ENV: "u", ADMIN_PASSWORD_ENV: "p"}) == ("u", "p")
 
 	@pytest.mark.parametrize(
 		"environ",
 		[{}, {ADMIN_USER_ENV: "u"}, {ADMIN_PASSWORD_ENV: "p"}, {ADMIN_USER_ENV: "", ADMIN_PASSWORD_ENV: "p"}],
 	)
-	def test_missing_is_an_error_naming_the_variables(self, environ: dict[str, str]):
+	def test_missing_is_an_error_naming_the_variables(self, environ: dict[str, str]) -> None:
 		with pytest.raises(MissingCredentials, match=ADMIN_USER_ENV):
 			admin_credentials(environ)
 
 
-def test_existing_stories_told_is_kept(caps_connection: sqlite3.Connection):
+def test_existing_stories_told_is_kept(caps_connection: sqlite3.Connection) -> None:
 	"""The CAPS-era database already has StoriesTold with years of history: 0003 leaves it untouched."""
 	caps_connection.execute(
 		"CREATE TABLE StoriesTold (ID INTEGER PRIMARY KEY, VIN VARCHAR(17) NOT NULL, Name VARCHAR(100) NOT NULL, "
@@ -155,7 +155,7 @@ def test_existing_stories_told_is_kept(caps_connection: sqlite3.Connection):
 	assert caps_connection.execute("SELECT Name FROM StoriesTold").fetchall() == [("Jay Kim",)]
 
 
-def test_jdm_gtos_take_the_us_model_year_of_their_build_date(connection: sqlite3.Connection):
+def test_jdm_gtos_take_the_us_model_year_of_their_build_date(connection: sqlite3.Connection) -> None:
 	"""Operator 2026-11-13: a JDM GTO has no model year of its own, so it takes the US model year whose production
 	window its build date falls in (the newer one where windows overlap, June changeovers continued past 1999)."""
 	starts = dict(connection.execute("SELECT ModelYear, FirstBuilt FROM ModelYearStart").fetchall())

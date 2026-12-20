@@ -30,7 +30,7 @@ def records(connection: sqlite3.Connection) -> ProductionRecords:
 	return ProductionRecords(connection, "qmark")
 
 
-def test_an_asa_gto_tells_a_full_story(connection: sqlite3.Connection, records: ProductionRecords):
+def test_an_asa_gto_tells_a_full_story(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	add_gto(connection)
 	story = cast(Story, records.story(GTO))
 	assert not story.partial and story.provenance == ASA_JAPAN
@@ -40,7 +40,7 @@ def test_an_asa_gto_tells_a_full_story(connection: sqlite3.Connection, records: 
 
 def test_the_year_counts_the_whole_plant_and_the_other_positions_their_market(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	"""Operator 2026-11-13: the year's "#X of Y" is the plant's whole output (every model, every market). The
 	other positions stay within the car's market and numbering: a GTO never shifts a US car's period or colour."""
 	before = cast(Story, records.story("JA3AM84J3NY000004"))
@@ -53,7 +53,7 @@ def test_the_year_counts_the_whole_plant_and_the_other_positions_their_market(
 	assert gto.in_year.total == after.in_year.total and gto.built_in_period == 2
 
 
-def test_breakdowns_span_every_model(connection: sqlite3.Connection, records: ProductionRecords):
+def test_breakdowns_span_every_model(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	add_gto(connection)
 	story = cast(Story, records.story("JA3AM84J3NY000004"))
 	by_scope = {b.scope: b for b in story.breakdowns}
@@ -76,7 +76,7 @@ def test_breakdowns_span_every_model(connection: sqlite3.Connection, records: Pr
 
 def test_a_model_without_a_name_is_left_out_of_breakdowns(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	"""Only 3000GT, Stealth and GTO are counted; a model the Model table names MISSING never appears."""
 	connection.execute("INSERT INTO Model VALUES ('XX', 'MISSING', 'MISSING', 'MISSING')")
 	connection.execute(
@@ -89,7 +89,9 @@ def test_a_model_without_a_name_is_left_out_of_breakdowns(
 	assert sum(c.count for c in by_scope["period"].by_model) == by_scope["period"].total
 
 
-def test_breakdowns_skip_colours_not_on_record(connection: sqlite3.Connection, records: ProductionRecords):
+def test_breakdowns_skip_colours_not_on_record(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
 		"DateOfManufacture, ModelYear, Provenance) VALUES ('MY003000', 'JA3XE74C9MY003000', 'M1', 'Z16A', 'MNGFL7M', "
@@ -99,7 +101,9 @@ def test_breakdowns_skip_colours_not_on_record(connection: sqlite3.Connection, r
 	assert scopes == {"year", "period", "month"}
 
 
-def test_other_sources_never_count_in_a_breakdown(connection: sqlite3.Connection, records: ProductionRecords):
+def test_other_sources_never_count_in_a_breakdown(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
 	add_record(connection, "Z16A-0011452", "Mitsubishi recall 1153", "qmark")
 	by_scope = {b.scope: b for b in cast(Story, records.story("JA3AM84J3NY000004")).breakdowns}
 	assert all(c.model != "GTO" for c in by_scope["year"].by_model)
@@ -107,7 +111,7 @@ def test_other_sources_never_count_in_a_breakdown(connection: sqlite3.Connection
 
 def test_as_dict_carries_breakdowns_with_descriptions(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	add_gto(connection)
 	data = story_of(cast(Story, records.story(GTO)).as_dict())
 	colour = next(b for b in data["breakdowns"] if b["scope"] == "colour")
@@ -117,7 +121,7 @@ def test_as_dict_carries_breakdowns_with_descriptions(
 
 def test_classification_and_equipment_items_come_from_the_catalogue(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	labels(connection)
 	add_gto(connection)
 	story = cast(Story, records.story(GTO))
@@ -131,7 +135,7 @@ def test_classification_and_equipment_items_come_from_the_catalogue(
 
 def test_a_gtos_option_contents_follow_the_catalogue_window_not_its_us_model_year(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	"""Z16A-0014174 (built 1992-06, a 1993 by US years) is a 1992 in ASA Japan, whose year changes over in October:
 	PartsSouq decodes its 301 as the 1992 contents (radio + cassette/CD), not 1993's CD auto changer (card 388)."""
 	labels(connection)
@@ -148,7 +152,7 @@ def test_a_gtos_option_contents_follow_the_catalogue_window_not_its_us_model_yea
 
 def test_a_destination_variant_falls_back_to_its_grade(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	"""CAPS splits a grade by destination (MJGFL2M federal, MJGFL7M California): the first four characters name it."""
 	labels(connection)
 	connection.execute(
@@ -161,23 +165,25 @@ def test_a_destination_variant_falls_back_to_its_grade(
 	assert story.equipment_items == ()
 
 
-def test_an_unlabelled_grade_reads_as_not_decoded(records: ProductionRecords):
+def test_an_unlabelled_grade_reads_as_not_decoded(records: ProductionRecords) -> None:
 	assert cast(Story, records.story("JA3AM84J3NY000004")).classification == Coded("CLASS01", MISSING)
 
 
-def test_the_last_gtos_are_2000_model_years():
+def test_the_last_gtos_are_2000_model_years() -> None:
 	assert full_year("00") == "2000" and full_year("99") == "1999"
 
 
 @pytest.mark.parametrize(
 	"provenance", ["ASA Japan 2008", "asa japan 2008", "CAPS 2004", "CAPS 1999", "CAPS", "ASA USA 2007"]
 )
-def test_factory_build_names_are_reserved(connection: sqlite3.Connection, provenance: str):
+def test_factory_build_names_are_reserved(connection: sqlite3.Connection, provenance: str) -> None:
 	with pytest.raises(RecordRefused, match="factory"):
 		add_record(connection, "Z16A-0011452", provenance, "qmark")
 
 
-def test_a_gto_on_record_is_not_a_gap_neighbour(connection: sqlite3.Connection, records: ProductionRecords):
+def test_a_gto_on_record_is_not_a_gap_neighbour(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
 	add_gto(connection, "Z16A-0000010", "0000010", built="92011")
 	gap = cast(Gap, records.gap("JA3AM84J3NY000010"))
 	assert cast(Neighbour, gap.before).serial == "000009"
@@ -185,7 +191,7 @@ def test_a_gto_on_record_is_not_a_gap_neighbour(connection: sqlite3.Connection, 
 
 def test_production_start_is_calendar_order_across_the_century(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	"""A 2000 model year started in 1999: '99071' is earlier than '00011', though it sorts later as text."""
 	add_gto(connection, "Z15A-0600101", "0600101", built="99071", year="00")
 	add_gto(connection, "Z15A-0600102", "0600102", built="00011", year="00")
@@ -196,7 +202,7 @@ def test_production_start_is_calendar_order_across_the_century(
 
 def test_a_paints_a_form_counts_with_it_in_breakdowns_and_pages(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	"""CAPS writes some early paints as an "A" form (TA7) that ASA records as the paint code (T87): one paint."""
 	connection.execute(
 		"INSERT INTO PaintAlias (Code, PaintCode, Source) VALUES ('TA7', 'T87', 'ASA USA 2007')"
@@ -216,7 +222,7 @@ def test_a_paints_a_form_counts_with_it_in_breakdowns_and_pages(
 
 def test_an_asa_usa_car_is_a_factory_record_counted_with_the_us_cars(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	"""JA3AN74K2SY018786 is in ASA USA 2007 but neither CAPS build: a full story, counted in its US year."""
 	before = cast(Story, records.story("JA3AM84J3NY000004")).in_year.total
 	connection.execute(
@@ -232,7 +238,7 @@ def test_an_asa_usa_car_is_a_factory_record_counted_with_the_us_cars(
 
 def test_a_car_or_page_with_a_paints_a_form_is_named_by_its_plain_code(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	"""RA5 is R25 (Morocco Red Mica): a car recorded with the "A" form, and the A form's own page, carry the paint's
 	names instead of showing it as undecoded (found 2026-11-13 on JA3BN74K1PY015096)."""
 	connection.execute(

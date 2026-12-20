@@ -46,7 +46,7 @@ def records(connection: sqlite3.Connection) -> ProductionRecords:
 	return ProductionRecords(connection, "qmark")
 
 
-def test_an_export_car_tells_a_full_story(connection: sqlite3.Connection, records: ProductionRecords):
+def test_an_export_car_tells_a_full_story(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	add_export(connection, EXPORT_VIN, "VY000101")
 	story = cast(Story, records.story(EXPORT_VIN))
 	assert not story.partial and story.provenance == ASA_GENERAL
@@ -55,7 +55,7 @@ def test_an_export_car_tells_a_full_story(connection: sqlite3.Connection, record
 
 def test_export_cars_count_within_their_own_market(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	before = cast(Story, records.story("JA3AM84J3NY000004"))
 	add_export(connection, EXPORT_VIN, "VY000101", built="92032", year="92")
 	add_export(connection, FRAME, "PY00001", model="EL", built="92032", year="92")
@@ -70,7 +70,7 @@ def test_export_cars_count_within_their_own_market(
 
 def test_a_car_with_no_interior_on_record_has_no_interior_breakdowns(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	add_export(connection, FRAME, "PY00001", model="EL", interior="")
 	story = cast(Story, records.story(FRAME))
 	assert story.interior.code == ""
@@ -78,16 +78,16 @@ def test_a_car_with_no_interior_on_record_has_no_interior_breakdowns(
 
 
 @pytest.mark.parametrize("raw", ["DMNZ16APY00001", "dmnz16a-py00001", "MNZ16AVY000101", " CMNZ16A PY00101 "])
-def test_frame_numbers_are_recognised(raw: str):
+def test_frame_numbers_are_recognised(raw: str) -> None:
 	assert is_frame_number(raw)
 
 
 @pytest.mark.parametrize("raw", ["DMNZ16APY0000", "Z16A-0011452", "JA3AM84J3NY000004", ""])
-def test_other_keys_are_not_frame_numbers(raw: str):
+def test_other_keys_are_not_frame_numbers(raw: str) -> None:
 	assert not is_frame_number(raw)
 
 
-def test_markets():
+def test_markets() -> None:
 	assert (market_of("ER"), market_of("EL"), market_of("G6"), market_of("VR")) == (
 		"export",
 		"export",
@@ -108,13 +108,13 @@ def opener(
 	return open_records
 
 
-def test_answer_finds_a_frame_number(connection: sqlite3.Connection):
+def test_answer_finds_a_frame_number(connection: sqlite3.Connection) -> None:
 	add_export(connection, FRAME, "PY00001", model="EL")
 	body = answer(" dmnz16a-py00001 ", opener(connection), (sqlite3.Error,))
 	assert body["status"] == "found" and story_of(body)["vin"] == normalize_frame(FRAME)
 
 
-def test_answer_explains_an_export_key_not_on_record(connection: sqlite3.Connection):
+def test_answer_explains_an_export_key_not_on_record(connection: sqlite3.Connection) -> None:
 	body = answer("DMNZ16APY09999", opener(connection), (sqlite3.Error,))
 	assert (
 		body["status"] == "not_found" and "export-market" in text_of(body) and "frame number" in text_of(body)
@@ -139,7 +139,7 @@ def feature(
 
 def test_a_factory_feature_applies_by_grade_and_build_date(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	feature(connection)
 	add_export(connection, EXPORT_VIN, "VY000101", built="96123")  # inside the window
 	add_export(connection, "JMAMJZ16AWY000101", "WY000101", built="97061", year="98")  # after it
@@ -149,7 +149,7 @@ def test_a_factory_feature_applies_by_grade_and_build_date(
 
 def test_a_feature_tied_to_an_option_item_needs_that_item(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	feature(connection, item="K03", name="Leather trim")
 	connection.execute(
 		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, Items) "

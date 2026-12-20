@@ -21,23 +21,23 @@ from vin_storyteller.tests.shapes import story_of
 
 
 class TestNormalizeVin:
-	def test_upper_cases_and_strips_whitespace(self):
+	def test_upper_cases_and_strips_whitespace(self) -> None:
 		assert normalize_vin("  ja3am84j3ny012345 \n") == "JA3AM84J3NY012345"
 
-	def test_removes_inner_spaces(self):
+	def test_removes_inner_spaces(self) -> None:
 		assert normalize_vin("JA3AM84J3 NY012345") == "JA3AM84J3NY012345"
 
 	@pytest.mark.parametrize("bad", ["", "JA3AM84J3NY01234", "JA3AM84J3NY0123456", "JA3AM84J3NY01234-"])
-	def test_rejects_wrong_length_or_characters(self, bad: str):
+	def test_rejects_wrong_length_or_characters(self, bad: str) -> None:
 		with pytest.raises(InvalidVin):
 			normalize_vin(bad)
 
 	@pytest.mark.parametrize("letter", ["I", "O", "Q"])
-	def test_rejects_letters_vins_never_use(self, letter: str):
+	def test_rejects_letters_vins_never_use(self, letter: str) -> None:
 		with pytest.raises(InvalidVin):
 			normalize_vin(f"JA3AM84J3NY01234{letter}")
 
-	def test_none_is_invalid(self):
+	def test_none_is_invalid(self) -> None:
 		with pytest.raises(InvalidVin):
 			normalize_vin(None)
 
@@ -51,37 +51,37 @@ class TestProductionDate:
 			("91123", "the 3rd production period of December, 1991"),
 		],
 	)
-	def test_periods(self, code: str, text: str):
+	def test_periods(self, code: str, text: str) -> None:
 		assert describe_production_date(code) == text
 
-	def test_unknown_period(self):
+	def test_unknown_period(self) -> None:
 		assert describe_production_date("95064") == "the Unknown production period of June, 1995"
 
-	def test_unknown_month(self):
+	def test_unknown_month(self) -> None:
 		assert describe_production_date("95131") == "the 1st production period of an unknown month, 1995"
 
-	def test_full_year(self):
+	def test_full_year(self) -> None:
 		assert full_year("97") == "1997"
 
 
 class TestExteriorDescription:
-	def test_mitsubishi_name_for_mitsubishi(self):
+	def test_mitsubishi_name_for_mitsubishi(self) -> None:
 		assert exterior_description("Mitsubishi", "Fiji Blue", "Bright Blue") == "Fiji Blue"
 
-	def test_dodge_name_for_dodge(self):
+	def test_dodge_name_for_dodge(self) -> None:
 		assert exterior_description("Dodge", "Fiji Blue", "Bright Blue") == "Bright Blue"
 
-	def test_missing_when_own_name_unknown(self):
+	def test_missing_when_own_name_unknown(self) -> None:
 		assert exterior_description("Dodge", "Fiji Blue", MISSING) == MISSING
 		assert exterior_description("Mitsubishi", MISSING, "Bright Blue") == MISSING
 
-	def test_missing_for_unknown_manufacturer(self):
+	def test_missing_for_unknown_manufacturer(self) -> None:
 		assert exterior_description(MISSING, "Fiji Blue", "Bright Blue") == MISSING
 
 
 class TestSafeUrl:
 	@pytest.mark.parametrize("url", ["https://bringatrailer.com/listing/x", "http://example.com/a?b=c"])
-	def test_keeps_http_links(self, url: str):
+	def test_keeps_http_links(self, url: str) -> None:
 		assert safe_url(url) == url
 
 	@pytest.mark.parametrize(
@@ -96,7 +96,7 @@ class TestSafeUrl:
 			'https://x"onclick=y',
 		],
 	)
-	def test_drops_everything_else(self, url: str | None):
+	def test_drops_everything_else(self, url: str | None) -> None:
 		assert safe_url(url) is None
 
 
@@ -121,7 +121,7 @@ class TestRarityTier:
 			(0, None),
 		],
 	)
-	def test_tiers(self, total: int, tier: str | None):
+	def test_tiers(self, total: int, tier: str | None) -> None:
 		assert rarity_tier(total) == tier
 
 
@@ -154,7 +154,7 @@ def make_story(**overrides: object) -> Story:
 	return replace(base, **overrides)
 
 
-def test_vehicle_name_and_dict():
+def test_vehicle_name_and_dict() -> None:
 	data = make_story().as_dict()
 	story = story_of(data)
 	assert story["vehicle_name"] == "1992 Mitsubishi 3000GT VR-4"
@@ -169,11 +169,11 @@ def test_vehicle_name_and_dict():
 	assert story["rarest"] == "common"
 
 
-def test_vehicle_name_skips_empty_trim():
+def test_vehicle_name_skips_empty_trim() -> None:
 	assert make_story(manufacturer="Dodge", model="Stealth", trim="").vehicle_name == "1992 Dodge Stealth"
 
 
-def test_one_of_one_is_rarest():
+def test_one_of_one_is_rarest() -> None:
 	story = make_story(among_identical=Position(1, 1), in_colour=Position(1, 30))
 	assert [(r.scope, r.tier) for r in story.rarities] == [("spec", "one_of_one"), ("colour", "fifty")]
 	data = story_of(story.as_dict())
@@ -181,19 +181,19 @@ def test_one_of_one_is_rarest():
 	assert data["rarities"][0]["description"].startswith("in this exact specification")
 
 
-def test_rarities_sorted_by_tier_then_total():
+def test_rarities_sorted_by_tier_then_total() -> None:
 	story = make_story(among_identical=Position(1, 40), in_colour=Position(1, 12), in_model=Position(1, 8))
 	assert [r.scope for r in story.rarities] == ["model", "colour", "spec"]
 
 
 class TestNormalizeName:
-	def test_collapses_whitespace(self):
+	def test_collapses_whitespace(self) -> None:
 		from vin_storyteller.story import normalize_name
 
 		assert normalize_name("  Trevor   Macken \n") == "Trevor Macken"
 
 	@pytest.mark.parametrize("bad", ["", "   ", None, "x" * 101])
-	def test_rejects_blank_or_too_long(self, bad: str | None):
+	def test_rejects_blank_or_too_long(self, bad: str | None) -> None:
 		from vin_storyteller.story import InvalidName, normalize_name
 
 		with pytest.raises(InvalidName):
@@ -204,17 +204,17 @@ class TestCheckDigit:
 	@pytest.mark.parametrize(
 		"vin", ["JB3AN74K1SY008527", "JA3AN74K4VY005090", "JA3AM44H6VY002777", "1M8GDM9AXKP042788"]
 	)
-	def test_real_vins_validate(self, vin: str):
+	def test_real_vins_validate(self, vin: str) -> None:
 		from vin_storyteller.story import has_valid_check_digit
 
 		assert has_valid_check_digit(vin)
 
-	def test_x_for_remainder_ten(self):
+	def test_x_for_remainder_ten(self) -> None:
 		from vin_storyteller.story import check_digit
 
 		assert check_digit("1M8GDM9AXKP042788") == "X"
 
-	def test_a_changed_character_fails(self):
+	def test_a_changed_character_fails(self) -> None:
 		from vin_storyteller.story import has_valid_check_digit
 
 		assert not has_valid_check_digit("JB3AN74K1SY008528")

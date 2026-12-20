@@ -30,7 +30,7 @@ def run(records: ProductionRecords, **params: str) -> SearchBody:
 	return search_of(search_answer(params, session, (sqlite3.Error,)))
 
 
-def test_queries_parse_and_refuse_what_isnt_a_search():
+def test_queries_parse_and_refuse_what_isnt_a_search() -> None:
 	q = parse_query(
 		{"q": " ja3am84j3ny ", "model": "3000GT,GTO", "from": "1992", "paint": "t87", "page": "2"}
 	)
@@ -44,7 +44,7 @@ def test_queries_parse_and_refuse_what_isnt_a_search():
 	assert not parse_query({}).narrowed
 
 
-def test_a_vin_fragment_finds_full_vins_with_their_region(records: ProductionRecords):
+def test_a_vin_fragment_finds_full_vins_with_their_region(records: ProductionRecords) -> None:
 	body = run(records, q="NY00000")
 	assert body["status"] == "found" and body["total"] == 6  # JA3…NY000001-5 and 000009 (1992)
 	car = body["cars"][0]
@@ -59,7 +59,7 @@ def test_a_vin_fragment_finds_full_vins_with_their_region(records: ProductionRec
 	assert car["provenance"] == "CAPS 1999"
 
 
-def test_filters_combine_and_codes_match(records: ProductionRecords):
+def test_filters_combine_and_codes_match(records: ProductionRecords) -> None:
 	assert run(records, paint="R25")["total"] == 3
 	assert run(records, paint="R25", model="Stealth")["total"] == 2
 	assert run(records, q="R25", model="Stealth", to="1992")["total"] == 2
@@ -68,13 +68,15 @@ def test_filters_combine_and_codes_match(records: ProductionRecords):
 	assert run(records, market="Japan")["total"] == 0
 
 
-def test_every_provenance_is_found_and_labelled(connection: sqlite3.Connection, records: ProductionRecords):
+def test_every_provenance_is_found_and_labelled(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
 	add_record(connection, "Z16A-0011452", "Mitsubishi recall 1153", "qmark")
 	(car,) = run(records, q="Z16A-0011452")["cars"]
 	assert car["provenance"] == "Mitsubishi recall 1153" and car["region"] == "Japan"
 
 
-def test_paging(records: ProductionRecords, monkeypatch: pytest.MonkeyPatch):
+def test_paging(records: ProductionRecords, monkeypatch: pytest.MonkeyPatch) -> None:
 	import vin_storyteller.repository as repository
 
 	monkeypatch.setattr(repository, "PAGE_SIZE", 4)
@@ -84,7 +86,7 @@ def test_paging(records: ProductionRecords, monkeypatch: pytest.MonkeyPatch):
 	assert not {c.vin for c in first[0]} & {c.vin for c in second[0]}
 
 
-def test_an_open_or_invalid_search_is_refused_and_errors_surface(records: ProductionRecords):
+def test_an_open_or_invalid_search_is_refused_and_errors_surface(records: ProductionRecords) -> None:
 	assert run(records) == {"status": "invalid", "message": SEARCH_TOO_BROAD}
 	assert run(records, q="!")["status"] == "invalid"
 
@@ -95,7 +97,7 @@ def test_an_open_or_invalid_search_is_refused_and_errors_surface(records: Produc
 		search_answer({"q": "JA3"}, broken, (sqlite3.Error,))
 
 
-def test_results_run_in_calendar_order(connection: sqlite3.Connection, records: ProductionRecords):
+def test_results_run_in_calendar_order(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
 		"DateOfManufacture, ModelYear, Provenance) VALUES ('0600161', 'Z15A-0600161', 'G5', 'Z15A', 'MNPM', '004', "
@@ -108,7 +110,7 @@ def test_results_run_in_calendar_order(connection: sqlite3.Connection, records: 
 # Known missing VIN ranges (migration 0011): shown red so owners can send their VIN tag.
 
 
-def test_a_full_vin_inside_a_known_gap_comes_back_missing(records: ProductionRecords):
+def test_a_full_vin_inside_a_known_gap_comes_back_missing(records: ProductionRecords) -> None:
 	body = run(
 		records, q="JB3AN74K9SY008484"
 	)  # a 1995 gap serial (found at a Copart auction, not yet loaded)
@@ -119,14 +121,14 @@ def test_a_full_vin_inside_a_known_gap_comes_back_missing(records: ProductionRec
 	assert run(records, q="JB3AN74K9MY008484")["missing_total"] == 0  # 1991 has that serial on record
 
 
-def test_a_serial_alone_finds_its_gaps_and_filters_narrow_them(records: ProductionRecords):
+def test_a_serial_alone_finds_its_gaps_and_filters_narrow_them(records: ProductionRecords) -> None:
 	body = run(records, q="000600")
 	assert {(g["model_year"], g["vin"]) for g in body["missing"]} >= {("1991", "J*3******MY000518-000704")}
 	assert run(records, q="000600", model="GTO")["missing_total"] == 0
 	assert run(records, q="000600", market="Japan")["missing_total"] == 0
 
 
-def test_missing_only_lists_the_gaps_the_filters_cover(records: ProductionRecords):
+def test_missing_only_lists_the_gaps_the_filters_cover(records: ProductionRecords) -> None:
 	body = run(records, missing="1", **{"from": "1995", "to": "1995"})
 	assert body["cars"] == [] and body["missing_total"] > 1000
 	assert {g["model_year"] for g in body["missing"]} <= {"1995", ""}
@@ -187,7 +189,7 @@ def test_missing_groups_sum_ranges_serials_and_notes_in_order() -> None:
 	assert missing_groups([]) == ()
 
 
-def test_an_australian_vin_in_a_gap_and_a_car_on_record_is_never_missing(records: ProductionRecords):
+def test_an_australian_vin_in_a_gap_and_a_car_on_record_is_never_missing(records: ProductionRecords) -> None:
 	assert run(records, q="JMFJF5S24NJ000002")["missing"][0]["market"] == "au"
 	assert run(records, q="JA3AM84J3NY000001")["missing_total"] == 0
 
@@ -236,7 +238,7 @@ def test_japanese_ranges_are_listed_for_japan_and_the_gto_only(records: Producti
 # Sort, model line and build-period filters, breakdowns and CSV (card 391).
 
 
-def test_sorting_and_order(records: ProductionRecords):
+def test_sorting_and_order(records: ProductionRecords) -> None:
 	cars = run(records, q="JA3", sort="vin", desc="1")["cars"]
 	vins = [c["vin"] for c in cars]
 	assert vins == sorted(vins, reverse=True)
@@ -246,7 +248,7 @@ def test_sorting_and_order(records: ProductionRecords):
 		parse_query({"q": "JA3", "sort": "price"})
 
 
-def test_a_model_line_and_a_build_period_narrow_a_search(records: ProductionRecords):
+def test_a_model_line_and_a_build_period_narrow_a_search(records: ProductionRecords) -> None:
 	every = run(records, q="JA3")["cars"]
 	line = every[0]["line_code"]
 	assert line and all(c["line_code"] == line for c in run(records, line=line)["cars"])
@@ -262,7 +264,7 @@ def test_a_model_line_and_a_build_period_narrow_a_search(records: ProductionReco
 	assert parse_query({"line": "vr"}).narrowed and parse_query({"built": "92031"}).narrowed
 
 
-def test_a_build_range_runs_across_the_year_2000():
+def test_a_build_range_runs_across_the_year_2000() -> None:
 	from vin_storyteller.search import in_built_range
 
 	assert in_built_range("00013", "9901", "0012")
@@ -272,7 +274,7 @@ def test_a_build_range_runs_across_the_year_2000():
 	assert not in_built_range("", "9201", "")
 
 
-def test_a_search_breaks_down_by_spec_with_shares(records: ProductionRecords):
+def test_a_search_breaks_down_by_spec_with_shares(records: ProductionRecords) -> None:
 	body = run(records, paint="R25")
 	shares = body["breakdown"]
 	assert set(shares) == {"paint", "interior", "option", "grade", "line", "model_year", "region"}
@@ -283,7 +285,7 @@ def test_a_search_breaks_down_by_spec_with_shares(records: ProductionRecords):
 	assert paint["code"] == "R25" and paint["count"] == 3
 
 
-def test_a_search_downloads_as_csv(records: ProductionRecords):
+def test_a_search_downloads_as_csv(records: ProductionRecords) -> None:
 	from vin_storyteller.answer import search_csv
 	from vin_storyteller.search import CSV_COLUMNS
 
@@ -299,7 +301,7 @@ def test_a_search_downloads_as_csv(records: ProductionRecords):
 
 def test_a_storys_spec_twins_and_build_period_are_searches_that_agree_with_its_counts(
 	records: ProductionRecords,
-):
+) -> None:
 	"""The story links to these searches (card 391): their totals must be the story's own counts."""
 	for vin in ("JA3AM84J3NY000001", "JA3AM84J3NY000004"):
 		story = cast(Story, records.story(vin))
@@ -324,7 +326,7 @@ def test_a_storys_spec_twins_and_build_period_are_searches_that_agree_with_its_c
 		assert month["total"] == story.built_in_month
 
 
-def test_an_exact_paint_search_leaves_out_the_paints_other_codes(records: ProductionRecords):
+def test_an_exact_paint_search_leaves_out_the_paints_other_codes(records: ProductionRecords) -> None:
 	assert parse_query({"paint": "W75", "exact": "1"}).exact_paint
 	assert parse_query({"series": "JDM"}).series == "jdm"
 	with pytest.raises(InvalidSearch):

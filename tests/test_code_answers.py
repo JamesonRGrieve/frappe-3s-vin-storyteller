@@ -53,7 +53,7 @@ def never_opened() -> NoReturn:
 	raise AssertionError("the database must not be opened for an invalid request")
 
 
-def test_a_paint_page(open_records: Callable[[], AbstractContextManager[ProductionRecords]]):
+def test_a_paint_page(open_records: Callable[[], AbstractContextManager[ProductionRecords]]) -> None:
 	body = code_answer("paint", " t87 ", None, open_records, DB_ERRORS)
 	assert body["status"] == "found"
 	page = page_of(body)
@@ -69,7 +69,7 @@ def test_a_paint_page(open_records: Callable[[], AbstractContextManager[Producti
 
 def test_an_option_page_needs_its_model_code(
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
-):
+) -> None:
 	assert page_of(code_answer("option", "XA1", "z16a", open_records, DB_ERRORS))["model_code"] == "Z16A"
 	assert code_answer("option", "XA1", None, never_opened, DB_ERRORS) == {
 		"status": "invalid",
@@ -79,7 +79,7 @@ def test_an_option_page_needs_its_model_code(
 
 def test_a_paint_page_ignores_a_model_code(
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
-):
+) -> None:
 	assert page_of(code_answer("paint", "T87", "Z16A", open_records, DB_ERRORS))["model_code"] == ""
 
 
@@ -94,7 +94,7 @@ def test_a_paint_page_ignores_a_model_code(
 		(None, "T87"),
 	],
 )
-def test_an_invalid_request_never_touches_the_database(kind: str | None, code: str | None):
+def test_an_invalid_request_never_touches_the_database(kind: str | None, code: str | None) -> None:
 	assert code_answer(kind, code, None, never_opened, DB_ERRORS) == {
 		"status": "invalid",
 		"message": CODE_INVALID,
@@ -102,18 +102,18 @@ def test_an_invalid_request_never_touches_the_database(kind: str | None, code: s
 
 
 @pytest.mark.parametrize(("kind", "placeholder"), [("paint", "EXT"), ("interior", "INT"), ("option", "EQU")])
-def test_a_not_recorded_placeholder_is_no_code(kind: str, placeholder: str):
+def test_a_not_recorded_placeholder_is_no_code(kind: str, placeholder: str) -> None:
 	assert code_answer(kind, placeholder, "Z16A", never_opened, DB_ERRORS)["status"] == "invalid"
 
 
-def test_a_code_nobody_carries(open_records: Callable[[], AbstractContextManager[ProductionRecords]]):
+def test_a_code_nobody_carries(open_records: Callable[[], AbstractContextManager[ProductionRecords]]) -> None:
 	assert code_answer("interior", "77Q", None, open_records, DB_ERRORS) == {
 		"status": "not_found",
 		"message": CODE_NOT_FOUND,
 	}
 
 
-def test_an_index(open_records: Callable[[], AbstractContextManager[ProductionRecords]]):
+def test_an_index(open_records: Callable[[], AbstractContextManager[ProductionRecords]]) -> None:
 	body = index_answer("paint", open_records, DB_ERRORS)
 	assert body["status"] == "found" and body["kind"] == "paint"
 	assert codes_of(body)[0] == {
@@ -127,7 +127,7 @@ def test_an_index(open_records: Callable[[], AbstractContextManager[ProductionRe
 	assert index_answer("wheels", never_opened, DB_ERRORS) == {"status": "invalid", "message": KINDS_INVALID}
 
 
-def test_database_failures_surface_as_unavailable():
+def test_database_failures_surface_as_unavailable() -> None:
 	def broken() -> AbstractContextManager[ProductionRecords]:
 		raise sqlite3.OperationalError("down")
 
@@ -137,7 +137,7 @@ def test_database_failures_surface_as_unavailable():
 		index_answer("paint", broken, DB_ERRORS)
 
 
-def test_page_keys_are_canonical():
+def test_page_keys_are_canonical() -> None:
 	assert page_key("paint", " t87", "Z16A") == "paint:T87:"
 	assert page_key("option", "302", "z16a") == "option:302:Z16A"
 	assert page_key("option", "302", "") is None
@@ -145,7 +145,7 @@ def test_page_keys_are_canonical():
 	assert code_request("interior", "12a") == ("interior", "12A", "")
 
 
-def test_normalize_code():
+def test_normalize_code() -> None:
 	assert normalize_code("paint", " w75 ") == "W75"
 	assert normalize_code("option", "01Z") == "01Z"
 	for kind, bad in [
@@ -159,20 +159,20 @@ def test_normalize_code():
 			normalize_code(kind, bad)
 
 
-def test_normalize_model_code():
+def test_normalize_model_code() -> None:
 	assert normalize_model_code(" z11a") == "Z11A"
 	for bad in [None, "", "Z11", "Z11AA", "1Z1A", "Z-1A"]:
 		with pytest.raises(InvalidCode):
 			normalize_model_code(bad)
 
 
-def test_build_span_runs_in_calendar_order():
+def test_build_span_runs_in_calendar_order() -> None:
 	assert build_span(["92032", "00011", "99121", "90101"]) == ("90101", "00011")
 	assert build_span(["", "BAD", "92034"]) is None
 	assert build_span([]) is None
 
 
-def test_tally():
+def test_tally() -> None:
 	counts = tally(
 		[
 			LineRow("92", "Mitsubishi", "3000GT", "VR4", "Z16A", 3),
@@ -198,7 +198,7 @@ def test_tally():
 	]
 
 
-def test_paint_names():
+def test_paint_names() -> None:
 	assert paint_names("Fiji Blue", "Bright Blue") == (
 		"Fiji Blue",
 		(MakerName("Mitsubishi", "Fiji Blue"), MakerName("Dodge", "Bright Blue")),

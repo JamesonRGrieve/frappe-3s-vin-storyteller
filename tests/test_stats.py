@@ -30,7 +30,7 @@ from vin_storyteller.tests.shapes import StatsBody, dimension_of, stats_of
 # --- pure ---------------------------------------------------------------------------------------------------------
 
 
-def test_an_export_option_item_names_the_market():
+def test_an_export_option_item_names_the_market() -> None:
 	assert spec_market(["CD AUTO CHANGER", "ENGLAND SPEC"]) == "England"
 	assert spec_market(["BRITISH ARMY SPEC IN WEST GERMANY"]) == "British Army in West Germany"
 	assert spec_market(["germany spec"]) == "Germany"
@@ -39,7 +39,7 @@ def test_an_export_option_item_names_the_market():
 	assert spec_market(["NON-EC SPEC"]) == "Non-EC"
 
 
-def test_an_export_grade_text_names_the_gulf_market():
+def test_an_export_grade_text_names_the_gulf_market() -> None:
 	assert grade_market("DOHC(TURBO/4WD/4WS),5FM/T GCC") == "Gulf states (GCC)"
 	assert grade_market("DOHC(TURBO/4WD/4WS),6FM/T") is None
 	# ASA General's own texts: Brazil names a market, a drive side does not.
@@ -49,14 +49,14 @@ def test_an_export_grade_text_names_the_gulf_market():
 	assert grade_market(None) is None
 
 
-def test_the_transmission_comes_from_the_grade_text():
+def test_the_transmission_comes_from_the_grade_text() -> None:
 	assert transmission("ULTIMATE LINE,6FM/T") == "6-speed manual"
 	assert transmission("GTO,4FA/T") == "4-speed automatic"
 	assert transmission("ULTIMATE LINE") == NOT_RECORDED
 	assert transmission(None) == NOT_RECORDED
 
 
-def test_destination_codes_and_digits_come_from_the_grade_table():
+def test_destination_codes_and_digits_come_from_the_grade_table() -> None:
 	assert destination_code("CAL53H") == "CAL"
 	assert destination_code(None) == ""
 	digits = destination_digits(
@@ -73,7 +73,7 @@ def test_destination_codes_and_digits_come_from_the_grade_table():
 	)  # disagreeing: no rule
 
 
-def test_regions_follow_the_record():
+def test_regions_follow_the_record() -> None:
 	assert region_of("G6", "Z", "") == Region("Japan", "Japan", "Japan")
 	assert region_of("ER", "C", "", ["ENGLAND SPEC"]) == Region("England", "Export", "United Kingdom")
 	assert region_of("EL", "J", "", ["BRITISH ARMY SPEC IN WEST GERMANY"]).country == "Germany"
@@ -95,14 +95,14 @@ def test_regions_follow_the_record():
 	assert region_of("D1", "J", "CAN") == Region("Canada", "North America", "Canada")
 
 
-def test_generations_split_at_the_1994_facelift():
+def test_generations_split_at_the_1994_facelift() -> None:
 	assert generation("1993") == "1st generation (to 1993)"
 	assert generation("1994") == "2nd generation (1994 on)"
 	assert generation("2000") == "2nd generation (1994 on)"
 	assert generation("") == NOT_RECORDED
 
 
-def test_every_region_explains_itself():
+def test_every_region_explains_itself() -> None:
 	assert "emissions" in region_note(region_of("M1", "J", "FED"))
 	assert "ENGLAND SPEC" in region_note(region_of("ER", "C", "", ["ENGLAND SPEC"]))
 	assert "drive side" in region_note(region_of("ER", "C", ""))
@@ -195,7 +195,7 @@ def by(stats: StatsBody, dimension: str) -> dict[str, int]:
 
 def test_every_factory_car_counts_once_in_every_facet(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	catalogue(connection)
 	add_record(connection, "Z16A-0011452", "Mitsubishi recall 1153", "qmark")  # another source: never counted
 	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
@@ -209,7 +209,7 @@ def test_every_factory_car_counts_once_in_every_facet(
 			assert sum(row[-1] for row in data["rows"]) == factory, name
 
 
-def test_regions_split_the_cars(connection: sqlite3.Connection, records: ProductionRecords):
+def test_regions_split_the_cars(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	catalogue(connection)
 	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
 	regions = by(stats, "regions")
@@ -225,14 +225,14 @@ def test_regions_split_the_cars(connection: sqlite3.Connection, records: Product
 
 def test_a_grade_missing_from_the_table_takes_its_destination_digit(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	catalogue(connection)
 	add_car(connection, "JA3AM84J3NY900003", "M1", "MNGFL2X", "XA1", "T87", "12A", "92032", "92", "CAPS 1999")
 	regions = by(stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,))), "regions")
 	assert regions["Federal (49-state)"] == 1
 
 
-def test_facets_name_their_values(connection: sqlite3.Connection, records: ProductionRecords):
+def test_facets_name_their_values(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	catalogue(connection)
 	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
 	paints = facet(stats, "paint")
@@ -253,7 +253,7 @@ def test_facets_name_their_values(connection: sqlite3.Connection, records: Produ
 
 def test_rarity_counts_cars_by_their_exact_specs_run(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
 	rarity = {cast("tuple[str, str, int]", key)[1]: n for key, n in facet(stats, "rarity").items()}
 	# MY92 3000GT T87/12A/XA1 is four cars (five or fewer); the R25 3000GT, both Stealths, the 1991 car and the
@@ -261,7 +261,7 @@ def test_rarity_counts_cars_by_their_exact_specs_run(
 	assert rarity == {"Five or fewer": 4, "One of one": 5}
 
 
-def test_the_stats_answer_reports_an_unreadable_record(records: ProductionRecords):
+def test_the_stats_answer_reports_an_unreadable_record(records: ProductionRecords) -> None:
 	def broken() -> AbstractContextManager[ProductionRecords]:
 		raise sqlite3.OperationalError("down")
 
@@ -269,7 +269,7 @@ def test_the_stats_answer_reports_an_unreadable_record(records: ProductionRecord
 		stats_answer(broken, (sqlite3.Error,))
 
 
-def test_no_factory_cars_is_not_found(connection: sqlite3.Connection, records: ProductionRecords):
+def test_no_factory_cars_is_not_found(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	connection.execute("DELETE FROM Production")
 	assert stats_answer(lambda: _session(records), (sqlite3.Error,))["status"] == "not_found"
 
@@ -281,7 +281,7 @@ def _session(records: ProductionRecords) -> Generator[ProductionRecords]:
 
 def test_option_items_count_per_region_against_the_cars_with_records(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	catalogue(connection)
 	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
 	options = facet(stats, "options")
@@ -294,7 +294,7 @@ def test_option_items_count_per_region_against_the_cars_with_records(
 	assert {r["name"]: r["note"] for r in stats["regions"]}["Japan"].startswith("Japanese-market")
 
 
-def test_destination_digit_3_is_canada(connection: sqlite3.Connection, records: ProductionRecords):
+def test_destination_digit_3_is_canada(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	"""Digit 3 has no 3S grade label, but is Canada (DOCUMENTED_DIGITS); an unknown digit stays a digit."""
 	catalogue(connection)
 	add_car(connection, "JB3XE74C5MY000002", "M1", "MNGFL3D", "XA1", "T87", "12A", "90041", "91", "CAPS 1999")

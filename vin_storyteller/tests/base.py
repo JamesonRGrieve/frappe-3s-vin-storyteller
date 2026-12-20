@@ -88,7 +88,7 @@ class ProductionRecordTestCase(IntegrationTestCase):
 	migrated: bool = True
 
 	@classmethod
-	def setUpClass(cls):
+	def setUpClass(cls) -> None:
 		super().setUpClass()
 		with closing(admin_connection()) as connection:
 			cls._frappe_tables = _tables(connection)
@@ -98,7 +98,7 @@ class ProductionRecordTestCase(IntegrationTestCase):
 				add_history(connection, "mariadb")
 
 	@classmethod
-	def tearDownClass(cls):
+	def tearDownClass(cls) -> None:
 		with closing(admin_connection()) as connection:
 			with connection.cursor() as cursor:
 				cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
@@ -107,7 +107,7 @@ class ProductionRecordTestCase(IntegrationTestCase):
 			connection.commit()
 		super().tearDownClass()
 
-	def setUp(self):
+	def setUp(self) -> None:
 		super().setUp()
 		config = patch.dict(frappe.conf, record_config())
 		config.start()

@@ -8,7 +8,7 @@ def entry(code: str, model_code: str = "") -> CodeIndexEntry:
 	return CodeIndexEntry(code=code, model_code=model_code, description="", total=1, by_model=())
 
 
-def test_code_page_endpoints():
+def test_code_page_endpoints() -> None:
 	index = {
 		"paint": (entry("T87"),),
 		"interior": (entry("12A"),),
@@ -21,7 +21,7 @@ def test_code_page_endpoints():
 	]
 
 
-def test_endpoints_match_the_dynamic_routes():
+def test_endpoints_match_the_dynamic_routes() -> None:
 	assert code_page_endpoint("p", "option", "302", "Z16A") == "p/" + CODE_PAGE_ROUTES["option"].replace(
 		"<model>", "Z16A"
 	).replace("<code>", "302")

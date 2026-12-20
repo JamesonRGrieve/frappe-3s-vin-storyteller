@@ -38,7 +38,7 @@ def session_of(records: ProductionRecords):
 	return session
 
 
-def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records: ProductionRecords):
+def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records: ProductionRecords) -> None:
 	story = cast(Story, share_story(" ja3am84j3ny000001 ", session_of(records), (sqlite3.Error,)))
 	assert story.vin == "JA3AM84J3NY000001"
 	assert share_story("not a vin", session_of(records), (sqlite3.Error,)) is None
@@ -51,7 +51,7 @@ def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records: P
 		share_story("JA3AM84J3NY000001", broken, (sqlite3.Error,))
 
 
-def test_the_card_says_what_the_storys_headline_says(records: ProductionRecords):
+def test_the_card_says_what_the_storys_headline_says(records: ProductionRecords) -> None:
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	text = card_text(story)
 	assert text.title == story.vehicle_name
@@ -68,7 +68,7 @@ def test_the_card_says_what_the_storys_headline_says(records: ProductionRecords)
 
 def test_swatch_hints_give_the_paint_colour_and_an_unnamed_interiors_colour_and_material(
 	records: ProductionRecords,
-):
+) -> None:
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	swatches = {
 		"paint": {story.exterior.code: {"same_paint_as": "P1"}, "P1": {"hex": "#112233"}},
@@ -78,7 +78,7 @@ def test_swatch_hints_give_the_paint_colour_and_an_unnamed_interiors_colour_and_
 	assert swatch_hints({}, story) == (None, "")
 
 
-def test_the_card_is_a_1200_by_630_png(records: ProductionRecords):
+def test_the_card_is_a_1200_by_630_png(records: ProductionRecords) -> None:
 	png = render_card(cast(Story, records.story("JA3AM84J3NY000001")), "#4F8EBF", "red leather")
 	image = Image.open(io.BytesIO(png))
 	assert image.format == "PNG" and image.size == (WIDTH, HEIGHT)
@@ -86,7 +86,9 @@ def test_the_card_is_a_1200_by_630_png(records: ProductionRecords):
 	assert render_card(cast(Story, records.story("JA3AM84J3NY000001")), None)
 
 
-def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(records: ProductionRecords):
+def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(
+	records: ProductionRecords,
+) -> None:
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	html = preview_html(
 		story, 'https://3shub.ca/storyteller?vin=X"><script>', "https://3shub.ca/i.png?a=1&b=2", "<b>"
@@ -97,7 +99,7 @@ def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(recor
 	assert 'http-equiv="refresh"' in html and "&quot;&gt;&lt;script&gt;" in html
 
 
-def test_the_interior_tile_is_resolved_as_the_animated_swatch_resolves_it(records: ProductionRecords):
+def test_the_interior_tile_is_resolved_as_the_animated_swatch_resolves_it(records: ProductionRecords) -> None:
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	code = story.interior.code
 	tones = [list(t) for t in INTERIOR_TONES]
@@ -120,7 +122,7 @@ def test_the_interior_tile_is_resolved_as_the_animated_swatch_resolves_it(record
 	assert Image.open(io.BytesIO(png)).size == (WIDTH, HEIGHT)
 
 
-def test_swatches_json_carries_the_interior_tones():
+def test_swatches_json_carries_the_interior_tones() -> None:
 	import json
 	from pathlib import Path
 
@@ -130,7 +132,9 @@ def test_swatches_json_carries_the_interior_tones():
 	assert shipped["interior_tones"] == [list(t) for t in INTERIOR_TONES]
 
 
-def test_the_card_lists_the_factory_options_and_keeps_the_rarity_to_one_line(records: ProductionRecords):
+def test_the_card_lists_the_factory_options_and_keeps_the_rarity_to_one_line(
+	records: ProductionRecords,
+) -> None:
 	from dataclasses import replace
 
 	from vin_storyteller.story import Coded
@@ -151,7 +155,9 @@ def test_the_card_lists_the_factory_options_and_keeps_the_rarity_to_one_line(rec
 	assert Image.open(io.BytesIO(png)).size == (WIDTH, HEIGHT)
 
 
-def test_the_card_gives_the_cars_place_in_its_paint_interior_both_and_exact_spec(records: ProductionRecords):
+def test_the_card_gives_the_cars_place_in_its_paint_interior_both_and_exact_spec(
+	records: ProductionRecords,
+) -> None:
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	text = card_text(story)
 	assert text.positions[-4:-1] == (

@@ -26,7 +26,7 @@ JMFJF5S24NJ000001\tRed\tWA*
 """
 
 
-def test_the_listing_table_parses_once_per_vin_and_skips_malformed_vins():
+def test_the_listing_table_parses_once_per_vin_and_skips_malformed_vins() -> None:
 	rows = parse_listing(POST, PAGE)
 	assert [r.vin for r in rows] == [
 		"JMFJF5S24NJ000001",
@@ -46,7 +46,7 @@ def records(connection: sqlite3.Connection):
 
 def test_a_listed_car_is_a_partial_story_citing_its_listing(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	rows = parse_listing(POST, PAGE)
 	added = add_listed_record(connection, rows[0], "3SI Aus-delivered list", "3SI forum", "qmark")
 	assert (added.model, added.model_year, added.model_code) == ("AU", "92", "")
@@ -61,7 +61,7 @@ def test_a_listed_car_is_a_partial_story_citing_its_listing(
 	assert history.title == "Listed among the Australian-delivered 3000GTs (colour Red; location WA*)"
 
 
-def test_a_listed_car_is_added_once_and_only_with_a_source(connection: sqlite3.Connection):
+def test_a_listed_car_is_added_once_and_only_with_a_source(connection: sqlite3.Connection) -> None:
 	row = Listed("JMFJF5S24NJ000003", "white", "QLD", PAGE)
 	add_listed_record(connection, row, "3SI Aus-delivered list", "3SI forum", "qmark")
 	with pytest.raises(RecordRefused, match="already on record"):
@@ -74,7 +74,7 @@ def test_a_listed_car_is_added_once_and_only_with_a_source(connection: sqlite3.C
 
 def test_listed_cars_never_count_in_the_factory_stats(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	before = records.stats_rows()
 	add_listed_record(
 		connection, Listed("JMFJF5S24NJ000007", "Red", "Vic", PAGE), "3SI Aus-delivered list", "3SI", "qmark"
@@ -84,7 +84,7 @@ def test_listed_cars_never_count_in_the_factory_stats(
 
 def test_an_unlisted_australian_vin_gets_the_australian_answer(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	from contextlib import contextmanager
 
 	@contextmanager

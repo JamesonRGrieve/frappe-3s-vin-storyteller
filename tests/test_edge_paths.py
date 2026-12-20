@@ -62,14 +62,14 @@ def broken() -> AbstractContextManager[ProductionRecords]:
 
 def test_a_share_takes_a_chassis_or_a_frame_number(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	add_gto(connection)
 	shared = cast(Story, share_story(GTO.replace("-", " "), session_of(records), (sqlite3.Error,)))
 	assert shared.vin == GTO
 	assert share_story("DMN-Z16APY00001", session_of(records), (sqlite3.Error,)) is None  # not on record
 
 
-def test_a_chassis_number_on_an_unreadable_record_is_unavailable():
+def test_a_chassis_number_on_an_unreadable_record_is_unavailable() -> None:
 	with pytest.raises(RecordsUnavailable):
 		answer(GTO, broken, (sqlite3.Error,))
 
@@ -77,7 +77,7 @@ def test_a_chassis_number_on_an_unreadable_record_is_unavailable():
 # assets.py
 
 
-def test_a_worktree_checkout_reads_its_commit_through_the_common_directory(tmp_path: Path):
+def test_a_worktree_checkout_reads_its_commit_through_the_common_directory(tmp_path: Path) -> None:
 	main = tmp_path / "main" / ".git"
 	(main / "refs" / "heads").mkdir(parents=True)
 	(main / "refs" / "heads" / "feature").write_text("abc123\n")
@@ -91,12 +91,12 @@ def test_a_worktree_checkout_reads_its_commit_through_the_common_directory(tmp_p
 	assert git_commit(checkout) == "abc123"
 
 
-def test_a_git_file_that_names_no_gitdir_has_no_commit(tmp_path: Path):
+def test_a_git_file_that_names_no_gitdir_has_no_commit(tmp_path: Path) -> None:
 	(tmp_path / ".git").write_text("not a gitdir line\n")
 	assert git_commit(tmp_path) is None
 
 
-def test_a_branch_found_neither_loose_nor_packed_has_no_commit(tmp_path: Path):
+def test_a_branch_found_neither_loose_nor_packed_has_no_commit(tmp_path: Path) -> None:
 	git = tmp_path / ".git"
 	git.mkdir()
 	(git / "HEAD").write_text("ref: refs/heads/main\n")
@@ -108,7 +108,7 @@ def test_a_branch_found_neither_loose_nor_packed_has_no_commit(tmp_path: Path):
 # records.py
 
 
-def test_a_listed_vin_needs_a_model_year_in_position_10(connection: sqlite3.Connection):
+def test_a_listed_vin_needs_a_model_year_in_position_10(connection: sqlite3.Connection) -> None:
 	listed = Listed("JMFJF5S24AJ000001", "Red", "WA", "https://example.com/listing")
 	with pytest.raises(RecordRefused, match="position 10"):
 		add_listed_record(connection, listed, "3SI listing", "3SI", "qmark")
@@ -117,12 +117,12 @@ def test_a_listed_vin_needs_a_model_year_in_position_10(connection: sqlite3.Conn
 # story.py
 
 
-def test_a_chassis_number_that_isnt_one_is_refused():
+def test_a_chassis_number_that_isnt_one_is_refused() -> None:
 	with pytest.raises(InvalidVin):
 		normalize_chassis("Z17A-0011452")
 
 
-def test_a_gap_with_no_neighbours_says_nothing():
+def test_a_gap_with_no_neighbours_says_nothing() -> None:
 	vin = VIN[:8] + check_digit(VIN) + VIN[9:]
 	assert not_found_message(vin, Gap(None, None)) is None
 
@@ -130,20 +130,20 @@ def test_a_gap_with_no_neighbours_says_nothing():
 # stats.py
 
 
-def test_small_words_stay_small_inside_a_name():
+def test_small_words_stay_small_inside_a_name() -> None:
 	assert _title("BRITISH FORCES IN GERMANY") == "British Forces in Germany"
 	assert _title("IN THE UK") == "In the UK"
 
 
-def test_a_region_no_note_covers_has_none():
+def test_a_region_no_note_covers_has_none() -> None:
 	assert region_note(Region("Elsewhere", "elsewhere")) == ""
 
 
-def test_an_australian_car_is_built_for_australia():
+def test_an_australian_car_is_built_for_australia() -> None:
 	assert region_of("AU", "J", "") == Region(AUSTRALIA, AUSTRALIA, AUSTRALIA)
 
 
-def test_a_build_month_that_isnt_one_has_no_calendar_month():
+def test_a_build_month_that_isnt_one_has_no_calendar_month() -> None:
 	assert _month("9203") == "1992-03"
 	assert _month("9213") == "" and _month("92") == "" and _month("92AB") == ""
 
@@ -151,23 +151,23 @@ def test_a_build_month_that_isnt_one_has_no_calendar_month():
 # search.py
 
 
-def test_a_filter_takes_at_most_twenty_values():
+def test_a_filter_takes_at_most_twenty_values() -> None:
 	with pytest.raises(InvalidSearch, match="too many values for region"):
 		parse_query({"region": ",".join(f"Region {i}" for i in range(21))})
 
 
-def test_the_stealth_alone_has_no_australian_missing_ranges():
+def test_the_stealth_alone_has_no_australian_missing_ranges() -> None:
 	assert missing_markets(parse_query({"model": "Stealth"})) == ("us",)
 	assert missing_markets(parse_query({"model": "3000GT,Stealth"})) == ("au", "us")
 	assert missing_markets(parse_query({"model": "GTO,Stealth"})) == ("jp", "us")
 	assert missing_markets(parse_query({})) == ("au", "jp", "us")
 
 
-def test_an_export_vin_names_no_missing_range():
+def test_an_export_vin_names_no_missing_range() -> None:
 	assert searched_serial("JMAXXXXXXXXXXXXXX") is None
 
 
-def test_a_japanese_chassis_number_names_its_model_and_serial():
+def test_a_japanese_chassis_number_names_its_model_and_serial() -> None:
 	assert searched_serial("Z16A-0011338") == ("jp", "Z16A", "011338")
 	assert searched_serial("Z15A0300002") == ("jp", "Z15A", "300002")
 	assert searched_serial("Z16A-1011338") is None  # the ranges hold numbers below a million
@@ -175,7 +175,7 @@ def test_a_japanese_chassis_number_names_its_model_and_serial():
 	assert chassis_on_record_key("JA3AM84J3NY000001") == ""
 
 
-def test_a_breakdown_names_its_top_values_and_sums_the_rest():
+def test_a_breakdown_names_its_top_values_and_sums_the_rest() -> None:
 	cars = [
 		FoundCar(
 			f"JA3AM84J3NY{i:06}",
@@ -210,7 +210,7 @@ def test_a_breakdown_names_its_top_values_and_sums_the_rest():
 
 def test_a_list_of_group_markers_only_leaves_the_catalogue_entry(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	connection.execute(
 		"INSERT INTO VehicleOption (VIN, Source, OptionCode, Features) VALUES (?, 'PartsSouq EU', 'XA1', ?)",
 		(VIN, "KXX + QXX"),
@@ -219,7 +219,7 @@ def test_a_list_of_group_markers_only_leaves_the_catalogue_entry(
 	assert records.option_contents(car, VIN) == (records.equipment_items(car), "")
 
 
-def test_no_factory_features_without_a_build_date_or_grade(records: ProductionRecords):
+def test_no_factory_features_without_a_build_date_or_grade(records: ProductionRecords) -> None:
 	car = cast(Car, records.car(VIN))
 	assert records.features(replace(car, built=""), ()) == ()
 	assert records.features(replace(car, classification=""), ()) == ()
@@ -227,7 +227,7 @@ def test_no_factory_features_without_a_build_date_or_grade(records: ProductionRe
 
 def test_an_option_whose_catalogue_entry_lists_no_items_still_fits(
 	connection: sqlite3.Connection, records: ProductionRecords
-):
+) -> None:
 	connection.execute(
 		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, "
 		"Items) VALUES ('ASA USA 2007', 'Z16A', 'XA1', 'CLASS01', '92', '1991011', '1992123', '')"
@@ -236,13 +236,13 @@ def test_an_option_whose_catalogue_entry_lists_no_items_still_fits(
 	assert page.fits and all(not fit.items for fit in page.fits)
 
 
-def test_a_backwards_year_range_matches_nothing(records: ProductionRecords):
+def test_a_backwards_year_range_matches_nothing(records: ProductionRecords) -> None:
 	query = parse_query({"q": "JA3AM84J3", "from": "1995", "to": "1993"})
 	assert records.matching_cars(query) == ([], False)
 	assert records.missing_ranges(parse_query({"missing": "1", "from": "1995", "to": "1993"})) == ((), 0)
 
 
-def test_a_build_range_within_one_century_is_narrowed_and_applied_exactly(records: ProductionRecords):
+def test_a_build_range_within_one_century_is_narrowed_and_applied_exactly(records: ProductionRecords) -> None:
 	cars, _ = records.matching_cars(parse_query({"q": "JA3AM84J3", "built_from": "9202", "built_to": "9203"}))
 	vins = {car.vin for car in cars}
 	assert {"JA3AM84J3NY000003", VIN, "JA3AM84J3NY000005"} <= vins  # built in March 1992
@@ -251,10 +251,10 @@ def test_a_build_range_within_one_century_is_narrowed_and_applied_exactly(record
 	assert cars == []
 
 
-def test_a_build_range_across_2000_leaves_out_every_earlier_car(records: ProductionRecords):
+def test_a_build_range_across_2000_leaves_out_every_earlier_car(records: ProductionRecords) -> None:
 	cars, _ = records.matching_cars(parse_query({"q": "JA3AM84J3", "built_from": "9912", "built_to": "0001"}))
 	assert cars == []
 
 
-def test_a_region_filter_leaves_out_cars_built_for_other_regions(records: ProductionRecords):
+def test_a_region_filter_leaves_out_cars_built_for_other_regions(records: ProductionRecords) -> None:
 	assert records.matching_cars(parse_query({"q": "JA3AM84J3NY", "region": "Japan"})) == ([], False)

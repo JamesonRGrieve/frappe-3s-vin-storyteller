@@ -46,7 +46,7 @@ class TestCommands(ProductionRecordTestCase):
 		context: dict[str, object] = frappe._dict(sites=[frappe.local.site], profile=False, force=False)
 		return CliRunner().invoke(command, list(args), obj=context)
 
-	def test_the_command_module(self):
+	def test_the_command_module(self) -> None:
 		# bench imports the app's commands at start-up, before coverage starts: read them again here.
 		reloaded = importlib.reload(commands)
 		self.assertEqual(
@@ -54,13 +54,13 @@ class TestCommands(ProductionRecordTestCase):
 			["vin-storyteller-migrate", "vin-storyteller-add-record", "vin-storyteller-add-listed"],
 		)
 
-	def test_no_command_without_the_admin_credentials(self):
+	def test_no_command_without_the_admin_credentials(self) -> None:
 		with patch.dict(os.environ, {ADMIN_USER_ENV: "", ADMIN_PASSWORD_ENV: ""}):
 			ran = self.invoke(commands.migrate_production_record)
 		self.assertEqual(ran.exit_code, 2)
 		self.assertIn(f"Set {ADMIN_USER_ENV} and {ADMIN_PASSWORD_ENV} in the environment.", ran.output)
 
-	def test_migrate_then_add_the_cars_the_export_is_missing(self):
+	def test_migrate_then_add_the_cars_the_export_is_missing(self) -> None:
 		# One test, in order: the record is migrated once for the class, as production is.
 		with self.admin_environment():
 			ran = self.invoke(commands.migrate_production_record)

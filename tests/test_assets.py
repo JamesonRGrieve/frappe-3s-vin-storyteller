@@ -22,32 +22,32 @@ def init(path: Path) -> str:
 	).stdout.strip()
 
 
-def test_reads_the_branch_commit(tmp_path: Path):
+def test_reads_the_branch_commit(tmp_path: Path) -> None:
 	assert git_commit(tmp_path) is None
 	head = init(tmp_path)
 	assert git_commit(tmp_path) == head
 
 
-def test_reads_a_packed_ref(tmp_path: Path):
+def test_reads_a_packed_ref(tmp_path: Path) -> None:
 	head = init(tmp_path)
 	subprocess.run(["git", "-C", str(tmp_path), "pack-refs", "--all", "--prune"], check=True)
 	assert git_commit(tmp_path) == head
 
 
-def test_reads_a_detached_head(tmp_path: Path):
+def test_reads_a_detached_head(tmp_path: Path) -> None:
 	head = init(tmp_path)
 	subprocess.run(["git", "-C", str(tmp_path), "checkout", "-q", "--detach"], check=True)
 	assert git_commit(tmp_path) == head
 
 
-def test_the_jinja_method_is_a_plain_function_named_for_the_template():
+def test_the_jinja_method_is_a_plain_function_named_for_the_template() -> None:
 	"""Frappe's jinja hook registers only plain functions, under their own name."""
 	assert isinstance(vin_storyteller_asset_version, FunctionType)
 	version = vin_storyteller_asset_version()
 	assert version == (git_commit(APP_ROOT) or __version__)[:7] or version == __version__
 
 
-def test_every_template_asset_carries_the_version():
+def test_every_template_asset_carries_the_version() -> None:
 	import re
 
 	for name in ("codes.html", "storyteller.html", "stats.html", "lostvins.html"):
@@ -56,7 +56,7 @@ def test_every_template_asset_carries_the_version():
 		assert urls and all(u.endswith("?v={{ vin_storyteller_asset_version() }}") for u in urls), name
 
 
-def test_every_page_links_every_page_and_marks_its_own():
+def test_every_page_links_every_page_and_marks_its_own() -> None:
 	import re
 
 	pages = {

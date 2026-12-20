@@ -226,7 +226,7 @@ class Site:
 class TestSitemap(ProductionRecordTestCase):
 	SITE = Site()
 
-	def publish_code_pages(self):
+	def publish_code_pages(self) -> None:
 		page = frappe.get_doc(
 			{
 				"doctype": "Web Page",

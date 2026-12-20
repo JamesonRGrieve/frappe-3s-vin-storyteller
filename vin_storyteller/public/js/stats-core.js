@@ -140,11 +140,11 @@
 	}
 
 	/**
-	 * @param {Iterable<string>} models
+	 * @param {Iterable<string, unknown, undefined>} models
 	 * @returns {string[]}
 	 */
 	function orderedModels(models) {
-		return [.../** @type {Iterable<string>} */ (models)].sort((a, b) => modelSlot(a) - modelSlot(b) || a.localeCompare(b));
+		return [...models].sort((a, b) => modelSlot(a) - modelSlot(b) || a.localeCompare(b));
 	}
 
 	// A filter: models, markets and regions are arrays of names (empty = every one); from/to bound the model year.

@@ -6,10 +6,10 @@ import pytest
 
 from vin_storyteller.records import RecordRefused, add_record
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.story import CAPS, Story, check_digit
+from vin_storyteller.story import CAPS, Gap, Story, check_digit
 
 
-def valid(vin):
+def valid(vin: str) -> str:
 	return vin[:8] + check_digit(vin) + vin[9:]
 
 
@@ -28,7 +28,7 @@ def test_adds_a_partial_record_with_the_model_line_of_its_caps_twins(connection:
 
 def test_the_storyteller_tells_it_as_a_partial_story(connection: sqlite3.Connection):
 	add_record(connection, GAP_VIN, "Price label", "qmark")
-	story = ProductionRecords(connection, "qmark").story(GAP_VIN)
+	story = cast(Story, ProductionRecords(connection, "qmark").story(GAP_VIN))
 	assert story.partial and story.provenance == "Price label"
 	assert story.vehicle_name == "1992 Mitsubishi 3000GT VR-4"
 	assert story.built == "" and story.rarities == []
@@ -59,7 +59,7 @@ def test_a_year_with_no_caps_twin_borrows_the_nearest_year(connection: sqlite3.C
 		(GAP_VIN, CAPS, "provenance"),
 	],
 )
-def test_refuses_what_it_cannot_ground(connection: sqlite3.Connection, vin, provenance, reason):
+def test_refuses_what_it_cannot_ground(connection: sqlite3.Connection, vin: str, provenance: str, reason: str):
 	if "check digit" in reason and check_digit(vin) == vin[8]:
 		pytest.skip("the substituted digit happened to be valid")
 	with pytest.raises(RecordRefused, match=reason):
@@ -90,7 +90,7 @@ def test_gap_neighbours_come_from_caps_only(connection: sqlite3.Connection):
 	add_record(
 		connection, GAP_VIN, "Auction record", "qmark"
 	)  # serial 000008, between CAPS 000007 and 000009
-	gap = ProductionRecords(connection, "qmark").gap(valid("JA3AM84J3NY000010"))
+	gap = cast(Gap, ProductionRecords(connection, "qmark").gap(valid("JA3AM84J3NY000010")))
 	assert gap.before == Neighbour("000009", "92033")
 	gap = ProductionRecords(connection, "qmark").gap(
 		valid("JA3AM84J3NY000006")
@@ -113,7 +113,7 @@ def test_a_1995_spyder_fills_its_serial_in_the_main_run(connection: sqlite3.Conn
 		"'CAPS 1999')",
 		rows,
 	)
-	gap = ProductionRecords(connection, "qmark").gap(valid("JA3AM84J3SY000011"))
+	gap = cast(Gap, ProductionRecords(connection, "qmark").gap(valid("JA3AM84J3SY000011")))
 	assert gap.before == Neighbour("000010", "94101")
 	assert gap.after == Neighbour("000012", "94102")  # the Spyder, not 000014
 
@@ -124,7 +124,7 @@ def test_placeholder_colour_codes_read_as_not_recorded(connection: sqlite3.Conne
 		"DateOfManufacture, ModelYear, Provenance) VALUES ('MY003000', 'JA3XE74C9MY003000', 'M1', 'Z16A', 'MNGFL7M', "
 		"'A07', 'EXT', 'INT', '90081', '91', 'CAPS 1999')"
 	)
-	story = ProductionRecords(connection, "qmark").story("JA3XE74C9MY003000")
+	story = cast(Story, ProductionRecords(connection, "qmark").story("JA3XE74C9MY003000"))
 	assert story.exterior.code == "" and story.interior.code == ""
 	assert story.equipment.code == "A07"
 
@@ -139,7 +139,7 @@ def test_a_caps_2004_car_tells_a_full_story_and_counts(connection: sqlite3.Conne
 		"'12A', '92033', '92', 'CAPS 2004')",
 		(valid("JA3AM84J3NY000010"),),
 	)
-	story = records.story(valid("JA3AM84J3NY000010"))
+	story = cast(Story, records.story(valid("JA3AM84J3NY000010")))
 	assert not story.partial and story.built and story.provenance == "CAPS 2004"
 	assert cast(Story, records.story("JA3AM84J3NY000009")).in_year.total == before + 1
 

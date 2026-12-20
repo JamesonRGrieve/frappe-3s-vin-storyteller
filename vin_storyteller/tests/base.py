@@ -9,9 +9,11 @@ the record's names can collide with them.
 """
 
 from contextlib import closing
+from typing import TypedDict, cast
 from unittest.mock import patch
 
 import pymysql
+from pymysql.connections import Connection
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
@@ -21,19 +23,27 @@ from vin_storyteller.migrations import migrate
 from vin_storyteller.tests.production_record import add_history, load_caps
 
 
-def site_database() -> dict:
+class SiteDatabase(TypedDict):
+	host: str
+	port: int
+	user: str
+	password: str
+	database: str
+
+
+def site_database() -> SiteDatabase:
 	"""The test site's own MariaDB database, as pymysql.connect's keywords."""
 	conf = frappe.conf
 	return {
-		"host": conf.db_host or "127.0.0.1",
+		"host": cast("str", conf.db_host or "127.0.0.1"),
 		"port": int(conf.db_port or 3306),
-		"user": conf.db_user or conf.db_name,
-		"password": conf.db_password,
-		"database": conf.db_name,
+		"user": cast("str", conf.db_user or conf.db_name),
+		"password": cast("str", conf.db_password),
+		"database": cast("str", conf.db_name),
 	}
 
 
-def record_config(port: int | None = None) -> dict:
+def record_config(port: int | None = None) -> dict[str, str | int]:
 	"""The site config keys the app reads, pointed at the site's database (or at `port` on the same host)."""
 	db = site_database()
 	return {
@@ -45,7 +55,7 @@ def record_config(port: int | None = None) -> dict:
 	}
 
 
-def admin_connection():
+def admin_connection() -> Connection:
 	return pymysql.connect(charset="utf8mb4", **site_database())
 
 
@@ -54,7 +64,7 @@ PROXY = "198.51.100.1"  # Frappe's request_ip: the reverse proxy, the same for e
 _UNSET = object()
 
 
-def _restore(name: str, saved) -> None:
+def _restore(name: str, saved: object) -> None:
 	"""Put frappe.local's attribute back as the test found it."""
 	if saved is _UNSET:
 		try:
@@ -65,7 +75,7 @@ def _restore(name: str, saved) -> None:
 		setattr(frappe.local, name, saved)
 
 
-def _tables(connection) -> set[str]:
+def _tables(connection: Connection) -> set[str]:
 	with connection.cursor() as cursor:
 		cursor.execute("SHOW TABLES")
 		return {row[0] for row in cursor.fetchall()}
@@ -108,7 +118,10 @@ class ProductionRecordTestCase(IntegrationTestCase):
 	def bind_request(self):
 		"""A GET request from CLIENT through Cloudflare, as the endpoints are called on the live site (the limits
 		count per client); the test runner has no request of its own."""
-		environ = EnvironBuilder(path="/api/method/vin_storyteller.api", headers={"CF-Connecting-IP": CLIENT})
+		environ = EnvironBuilder(
+			path="/api/method/vin_storyteller.api",
+			headers=[("CF-Connecting-IP", CLIENT)],
+		)
 		for name, value in (("request", Request(environ.get_environ())), ("request_ip", PROXY)):
 			self.addCleanup(_restore, name, getattr(frappe.local, name, _UNSET))
 			setattr(frappe.local, name, value)
@@ -118,7 +131,7 @@ class ProductionRecordTestCase(IntegrationTestCase):
 		"""The app's rate-limit counters and cached answers, so each test starts with none."""
 		frappe.cache.delete_keys("vin_storyteller:")
 
-	def query(self, sql: str, params: tuple = ()) -> list[tuple]:
+	def query(self, sql: str, params: tuple[object, ...] = ()) -> list[tuple[object, ...]]:
 		"""Rows read from the record by a session of its own (the app's sessions are closed by then)."""
 		with closing(admin_connection()) as connection, connection.cursor() as cursor:
 			cursor.execute(sql, params)

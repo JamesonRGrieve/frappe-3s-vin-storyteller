@@ -10,6 +10,7 @@ import pytest
 
 from vin_storyteller.answer import INVALID, NOT_FOUND, RecordsUnavailable, answer
 from vin_storyteller.repository import ProductionRecords
+from vin_storyteller.tests.shapes import story_of, text_of
 
 DB_ERRORS = (sqlite3.Error,)
 
@@ -26,7 +27,7 @@ def open_records(connection: sqlite3.Connection):
 def test_found(open_records: Callable[[], AbstractContextManager[ProductionRecords]]):
 	body = answer(" ja3am84j3ny000004 ", open_records, DB_ERRORS)
 	assert body["status"] == "found"
-	story = body["story"]
+	story = story_of(body)
 	assert story["vin"] == "JA3AM84J3NY000004"
 	assert story["vehicle_name"] == "1992 Mitsubishi 3000GT VR-4"
 	assert story["provenance"] == "CAPS 1999"
@@ -35,7 +36,7 @@ def test_found(open_records: Callable[[], AbstractContextManager[ProductionRecor
 
 
 @pytest.mark.parametrize("vin", [None, "", "SHORT", "JA3AM84J3NY00000O"])
-def test_invalid_vin_never_touches_the_database(vin):
+def test_invalid_vin_never_touches_the_database(vin: str | None):
 	def opener():
 		raise AssertionError("the database must not be opened for an invalid VIN")
 
@@ -78,17 +79,17 @@ def test_not_found_message_keeps_the_original_wording():
 	assert "storyteller@3shub.com" in NOT_FOUND and "lost VIN" in NOT_FOUND
 
 
-def valid(vin):
+def valid(vin: str) -> str:
 	"""`vin` with its correct check digit (the fixture's VINs are made up)."""
 	from vin_storyteller.story import check_digit
 
 	return vin[:8] + check_digit(vin) + vin[9:]
 
 
-def message(open_records: Callable[[], AbstractContextManager[ProductionRecords]], vin):
+def message(open_records: Callable[[], AbstractContextManager[ProductionRecords]], vin: str) -> str:
 	reply = answer(valid(vin), open_records, DB_ERRORS)
 	assert reply["status"] == "not_found"
-	return reply["message"]
+	return text_of(reply)
 
 
 def test_not_found_inside_a_gap_names_the_cars_either_side(
@@ -124,7 +125,7 @@ def test_not_found_before_the_first_car_mentions_crash_test_serials(
 	],
 )
 def test_not_found_explains_a_vin_that_cannot_be_a_3s(
-	open_records: Callable[[], AbstractContextManager[ProductionRecords]], vin, expected
+	open_records: Callable[[], AbstractContextManager[ProductionRecords]], vin: str, expected: str
 ):
 	assert expected in message(open_records, vin)
 
@@ -140,7 +141,7 @@ def test_a_wrong_check_digit_is_called_a_typo(
 ):
 	vin = valid("JA3AM84J3NY000008")
 	typo = vin[:8] + ("0" if vin[8] != "0" else "1") + vin[9:]
-	text = answer(typo, open_records, DB_ERRORS)["message"]
+	text = text_of(answer(typo, open_records, DB_ERRORS))
 	assert "almost certainly mistyped" in text
 
 
@@ -156,7 +157,7 @@ def test_jdm_chassis_number_not_on_record(
 
 
 @pytest.mark.parametrize("typed", ["Z16A-0011452", "z16a0011452", " Z16A 0011452 "])
-def test_jdm_chassis_number_on_record_tells_a_partial_gto_story(connection: sqlite3.Connection, typed):
+def test_jdm_chassis_number_on_record_tells_a_partial_gto_story(connection: sqlite3.Connection, typed: str):
 	from vin_storyteller.records import add_record
 
 	add_record(connection, "Z16A-0011452", "Mitsubishi recall 1153", "qmark")
@@ -167,13 +168,13 @@ def test_jdm_chassis_number_on_record_tells_a_partial_gto_story(connection: sqli
 
 	reply = answer(typed, opener, DB_ERRORS)
 	assert reply["status"] == "found"
-	story = reply["story"]
+	story = story_of(reply)
 	assert story["vin"] == "Z16A-0011452" and story["partial"] and story["vehicle_name"] == "Mitsubishi GTO"
 	assert story["provenance"] == "Mitsubishi recall 1153" and story["rarities"] == []
 
 
 @pytest.mark.parametrize("not_chassis", ["Z17A-0011452", "Z16A-001145", "Z16A-00114521"])
-def test_near_miss_chassis_numbers_stay_invalid(not_chassis):
+def test_near_miss_chassis_numbers_stay_invalid(not_chassis: str):
 	def opener():
 		raise AssertionError("an invalid identifier never opens the production record")
 

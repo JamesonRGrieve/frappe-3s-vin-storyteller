@@ -17,6 +17,7 @@ from vin_storyteller.story import (
 	rarity_tier,
 	safe_url,
 )
+from vin_storyteller.tests.shapes import story_of
 
 
 class TestNormalizeVin:
@@ -27,12 +28,12 @@ class TestNormalizeVin:
 		assert normalize_vin("JA3AM84J3 NY012345") == "JA3AM84J3NY012345"
 
 	@pytest.mark.parametrize("bad", ["", "JA3AM84J3NY01234", "JA3AM84J3NY0123456", "JA3AM84J3NY01234-"])
-	def test_rejects_wrong_length_or_characters(self, bad):
+	def test_rejects_wrong_length_or_characters(self, bad: str):
 		with pytest.raises(InvalidVin):
 			normalize_vin(bad)
 
 	@pytest.mark.parametrize("letter", ["I", "O", "Q"])
-	def test_rejects_letters_vins_never_use(self, letter):
+	def test_rejects_letters_vins_never_use(self, letter: str):
 		with pytest.raises(InvalidVin):
 			normalize_vin(f"JA3AM84J3NY01234{letter}")
 
@@ -50,7 +51,7 @@ class TestProductionDate:
 			("91123", "the 3rd production period of December, 1991"),
 		],
 	)
-	def test_periods(self, code, text):
+	def test_periods(self, code: str, text: str):
 		assert describe_production_date(code) == text
 
 	def test_unknown_period(self):
@@ -80,7 +81,7 @@ class TestExteriorDescription:
 
 class TestSafeUrl:
 	@pytest.mark.parametrize("url", ["https://bringatrailer.com/listing/x", "http://example.com/a?b=c"])
-	def test_keeps_http_links(self, url):
+	def test_keeps_http_links(self, url: str):
 		assert safe_url(url) == url
 
 	@pytest.mark.parametrize(
@@ -95,7 +96,7 @@ class TestSafeUrl:
 			'https://x"onclick=y',
 		],
 	)
-	def test_drops_everything_else(self, url):
+	def test_drops_everything_else(self, url: str | None):
 		assert safe_url(url) is None
 
 
@@ -120,11 +121,11 @@ class TestRarityTier:
 			(0, None),
 		],
 	)
-	def test_tiers(self, total, tier):
+	def test_tiers(self, total: int, tier: str | None):
 		assert rarity_tier(total) == tier
 
 
-def make_story(**overrides) -> Story:
+def make_story(**overrides: object) -> Story:
 	base = Story(
 		vin="JA3AM84J3NY012345",
 		provenance="CAPS 1999",
@@ -155,16 +156,17 @@ def make_story(**overrides) -> Story:
 
 def test_vehicle_name_and_dict():
 	data = make_story().as_dict()
-	assert data["vehicle_name"] == "1992 Mitsubishi 3000GT VR-4"
+	story = story_of(data)
+	assert story["vehicle_name"] == "1992 Mitsubishi 3000GT VR-4"
 	assert data["in_year"] == {"position": 5, "total": 1000}
 	assert data["exterior"] == {"code": "T87", "description": "Fiji Blue"}
-	assert data["provenance"] == "CAPS 1999"
-	assert data["history"][0]["kind"] == "auction"
+	assert story["provenance"] == "CAPS 1999"
+	assert story["history"][0]["kind"] == "auction"
 	# No rare run: its exact spec is shown as common (grey), operator 2026-11-13.
-	assert [(r["scope"], r["tier"], r["tier_name"]) for r in data["rarities"]] == [
+	assert [(r["scope"], r["tier"], r["tier_name"]) for r in story["rarities"]] == [
 		("spec", "common", "More than 100")
 	]
-	assert data["rarest"] == "common"
+	assert story["rarest"] == "common"
 
 
 def test_vehicle_name_skips_empty_trim():
@@ -174,7 +176,7 @@ def test_vehicle_name_skips_empty_trim():
 def test_one_of_one_is_rarest():
 	story = make_story(among_identical=Position(1, 1), in_colour=Position(1, 30))
 	assert [(r.scope, r.tier) for r in story.rarities] == [("spec", "one_of_one"), ("colour", "fifty")]
-	data = story.as_dict()
+	data = story_of(story.as_dict())
 	assert data["rarest"] == "one_of_one"
 	assert data["rarities"][0]["description"].startswith("in this exact specification")
 
@@ -191,7 +193,7 @@ class TestNormalizeName:
 		assert normalize_name("  Trevor   Macken \n") == "Trevor Macken"
 
 	@pytest.mark.parametrize("bad", ["", "   ", None, "x" * 101])
-	def test_rejects_blank_or_too_long(self, bad):
+	def test_rejects_blank_or_too_long(self, bad: str | None):
 		from vin_storyteller.story import InvalidName, normalize_name
 
 		with pytest.raises(InvalidName):
@@ -202,7 +204,7 @@ class TestCheckDigit:
 	@pytest.mark.parametrize(
 		"vin", ["JB3AN74K1SY008527", "JA3AN74K4VY005090", "JA3AM44H6VY002777", "1M8GDM9AXKP042788"]
 	)
-	def test_real_vins_validate(self, vin):
+	def test_real_vins_validate(self, vin: str):
 		from vin_storyteller.story import has_valid_check_digit
 
 		assert has_valid_check_digit(vin)

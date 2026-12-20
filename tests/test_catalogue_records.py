@@ -14,6 +14,7 @@ from vin_storyteller.story import (
 	PARTSOUQ_EU,
 	CatalogueItem,
 	Coded,
+	CodePage,
 	LineCount,
 	Story,
 	catalogue_items,
@@ -156,7 +157,7 @@ def test_an_item_decodes_a_code_when_three_cars_and_half_of_them_list_it():
 
 
 def test_a_european_option_page_counts_its_catalogue_cars_apart(records: ProductionRecords):
-	page = records.code_page("option", "T60", "Z16A")
+	page = cast(CodePage, records.code_page("option", "T60", "Z16A"))
 	assert page.total == 0 and page.by_model == () and page.by_line == () and page.fits == ()
 	catalogue = page.catalogue
 	assert (catalogue.source, catalogue.cars, catalogue.listed) == (SOURCE, 293, 293)
@@ -170,7 +171,8 @@ def test_a_european_option_page_counts_its_catalogue_cars_apart(records: Product
 
 
 def test_items_on_only_some_of_a_codes_cars_are_not_its_contents(records: ProductionRecords):
-	items = {item.description: item for item in records.code_page("option", "U02", "Z16A").catalogue.items}
+	page = cast(CodePage, records.code_page("option", "U02", "Z16A"))
+	items = {item.description: item for item in page.catalogue.items}
 	assert items["GERMANY SPEC"] == CatalogueItem("GERMANY SPEC", 658, True)
 	assert items["SEAT HEATER"] == CatalogueItem("SEAT HEATER", 65, False)
 
@@ -181,8 +183,8 @@ def test_a_code_on_too_few_catalogue_cars_has_a_page_but_decodes_nothing(records
 
 
 def test_a_factory_option_page_has_no_catalogue_section_without_catalogue_cars(records: ProductionRecords):
-	assert records.code_page("option", "XA1", "Z16A").catalogue is None
-	assert records.code_page("paint", "T87").catalogue is None
+	assert cast(CodePage, records.code_page("option", "XA1", "Z16A")).catalogue is None
+	assert cast(CodePage, records.code_page("paint", "T87")).catalogue is None
 
 
 def test_the_option_index_lists_european_codes_with_their_catalogue_cars_apart(records: ProductionRecords):

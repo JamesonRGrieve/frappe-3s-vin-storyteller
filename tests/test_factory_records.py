@@ -9,7 +9,7 @@ import pytest
 
 from vin_storyteller.records import RecordRefused, add_record
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.story import ASA_JAPAN, ASA_USA, MISSING, Coded, ModelCount, Story, full_year
+from vin_storyteller.story import ASA_JAPAN, ASA_USA, MISSING, Coded, CodePage, ModelCount, Story, full_year
 from vin_storyteller.tests.production_record import GTO, add_gto, labels
 
 
@@ -193,9 +193,9 @@ def test_a_paints_a_form_counts_with_it_in_breakdowns_and_pages(
 	story = cast(Story, records.story("JA3AM84J3NY000004"))  # a T87 car
 	colour = {b.scope: b for b in story.breakdowns}["colour"]
 	assert ModelCount("GTO", 1) in colour.by_model  # the TA7 GTO is the same paint
-	page = records.code_page("paint", "T87")
+	page = cast(CodePage, records.code_page("paint", "T87"))
 	assert page.same_paint == ("TA7",) and any(c.model == "GTO" for c in page.by_model)
-	assert records.code_page("paint", "TA7").total == page.total
+	assert cast(CodePage, records.code_page("paint", "TA7")).total == page.total
 	index = {e.code: e for e in records.code_index("paint")}
 	assert "TA7" not in index and index["T87"].total == page.total
 	# positions stay exact
@@ -233,5 +233,6 @@ def test_a_car_or_page_with_a_paints_a_form_is_named_by_its_plain_code(
 	plain = cast(Story, records.story("JA3AM84J3NY000004")).exterior  # a T87 car
 	story = cast(Story, records.story(GTO))
 	assert story.exterior.code == "TA7" and story.exterior.description == plain.description != "MISSING"
-	assert records.code_page("paint", "TA7").description == records.code_page("paint", "T87").description
+	alias = cast(CodePage, records.code_page("paint", "TA7"))
+	assert alias.description == cast(CodePage, records.code_page("paint", "T87")).description
 	assert records.paint_row("ZZ9") is None  # an unknown code with no alias stays undecoded

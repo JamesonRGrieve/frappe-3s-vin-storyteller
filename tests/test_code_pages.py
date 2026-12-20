@@ -12,6 +12,7 @@ from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import (
 	MISSING,
 	Coded,
+	CodePage,
 	LineCount,
 	MakerName,
 	ModelCount,
@@ -27,7 +28,7 @@ from vin_storyteller.tests.production_record import GTO, add_gto, labels
 
 
 def test_a_paint_page_counts_its_cars_by_model_year_and_line(records: ProductionRecords):
-	page = records.code_page("paint", "T87")
+	page = cast(CodePage, records.code_page("paint", "T87"))
 	assert (page.kind, page.code, page.model_code, page.total) == ("paint", "T87", "", 5)
 	assert page.description == "Fiji Blue"
 	assert page.names == (MakerName("Mitsubishi", "Fiji Blue"), MakerName("Dodge", "Bright Blue"))
@@ -42,13 +43,13 @@ def test_a_paint_page_counts_its_cars_by_model_year_and_line(records: Production
 
 
 def test_a_paint_only_dodge_named_reads_as_mitsubishis_name(records: ProductionRecords):
-	page = records.code_page("paint", "R25")
+	page = cast(CodePage, records.code_page("paint", "R25"))
 	assert page.description == "Morocco Red" and page.names == (MakerName("Mitsubishi", "Morocco Red"),)
 	assert page.by_model == (ModelCount("Stealth", 2), ModelCount("3000GT", 1))
 
 
 def test_an_interior_page_pairs_it_with_its_paints(records: ProductionRecords):
-	page = records.code_page("interior", "12A")
+	page = cast(CodePage, records.code_page("interior", "12A"))
 	assert page.total == 8 and page.description == "Grey"
 	assert page.by_model == (ModelCount("3000GT", 6), ModelCount("Other", 1), ModelCount("Stealth", 1))
 	assert page.pairings == (
@@ -64,13 +65,14 @@ def test_a_colour_not_on_record_pairs_as_no_code(connection: sqlite3.Connection,
 		"DateOfManufacture, ModelYear, Provenance) VALUES ('MY003000', 'JA3XE74C9MY003000', 'M1', 'Z16A', 'MNGFL7M', "
 		"'XA1', 'EXT', '12A', '90081', '91', 'CAPS 1999')"
 	)
-	assert Pairing("", MISSING, 1) in records.code_page("interior", "12A").pairings
+	assert Pairing("", MISSING, 1) in cast(CodePage, records.code_page("interior", "12A")).pairings
 
 
 def test_an_option_page_is_per_chassis_model_code(records: ProductionRecords):
-	page = records.code_page("option", "XA1", "Z16A")
+	page = cast(CodePage, records.code_page("option", "XA1", "Z16A"))
 	assert (page.code, page.model_code, page.description, page.total) == ("XA1", "Z16A", "Leather", 6)
-	assert records.code_page("option", "XA1", "Z16D").total == 2  # the Stealths 000006 and 000007
+	# the Stealths 000006 and 000007
+	assert cast(CodePage, records.code_page("option", "XA1", "Z16D")).total == 2
 	assert page.pairings == () and page.fits == ()
 
 
@@ -79,7 +81,7 @@ def test_an_option_page_says_what_the_code_fits_per_grade_and_year(
 ):
 	labels(connection)
 	add_gto(connection)
-	page = records.code_page("option", "302", "Z16A")
+	page = cast(CodePage, records.code_page("option", "302", "Z16A"))
 	assert page.total == 1 and page.by_model == (ModelCount("GTO", 1),)
 	assert page.description == MISSING
 	assert page.fits == (
@@ -104,7 +106,7 @@ def test_a_fit_with_no_cars_built_so_still_shows(connection: sqlite3.Connection,
 		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, "
 		"Items) VALUES ('ASA Japan 2008', 'Z16A', '302', 'MNGF', '93', '1992101', '1993093', 'J50')"
 	)
-	fits = records.code_page("option", "302", "Z16A").fits
+	fits = cast(CodePage, records.code_page("option", "302", "Z16A")).fits
 	assert [(f.model_year, f.cars, len(f.items)) for f in fits] == [("1992", 1, 3), ("1993", 0, 1)]
 
 
@@ -112,7 +114,7 @@ def test_the_last_build_of_a_2000_gto_comes_after_1999(
 	connection: sqlite3.Connection, records: ProductionRecords
 ):
 	add_gto(connection, built="00011", year="00")
-	page = records.code_page("paint", "T87")
+	page = cast(CodePage, records.code_page("paint", "T87"))
 	assert page.first_built == "the 1st production period of October, 1990"
 	assert page.last_built == "the 1st production period of January, 2000"
 	assert page.by_year[-1] == YearCount("2000", 1)
@@ -122,7 +124,7 @@ def test_the_last_build_of_a_2000_gto_comes_after_1999(
 def test_only_factory_records_count(connection: sqlite3.Connection, records: ProductionRecords):
 	add_record(connection, "Z16A-0011452", "Mitsubishi recall 1153", "qmark")
 	connection.execute("UPDATE Production SET Exterior = 'T87', Interior = '12A' WHERE VIN = 'Z16A-0011452'")
-	assert records.code_page("paint", "T87").total == 5
+	assert cast(CodePage, records.code_page("paint", "T87")).total == 5
 	assert all(e.model_code != "Z16A" or e.code for e in records.code_index("option"))
 
 
@@ -133,7 +135,7 @@ def test_a_code_no_factory_car_carries_has_no_page(records: ProductionRecords):
 
 def test_an_unknown_kind_is_refused(records: ProductionRecords):
 	with pytest.raises(ValueError):
-		records.code_page("wheels", "T87")
+		cast(CodePage, records.code_page("wheels", "T87"))
 	with pytest.raises(ValueError):
 		records.code_index("wheels")
 
@@ -173,7 +175,7 @@ def test_the_interior_index(records: ProductionRecords):
 
 
 def test_a_page_as_dict_names_its_lines(records: ProductionRecords):
-	data = records.code_page("paint", "T87").as_dict()
+	data = cast(CodePage, records.code_page("paint", "T87")).as_dict()
 	assert data["by_line"] == [
 		{
 			"manufacturer": "Mitsubishi",

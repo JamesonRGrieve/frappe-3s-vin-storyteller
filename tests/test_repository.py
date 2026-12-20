@@ -7,7 +7,7 @@ from typing import cast
 
 import pytest
 
-from vin_storyteller.repository import PARAMSTYLES, ProductionRecords
+from vin_storyteller.repository import PARAMSTYLES, Car, ProductionRecords
 from vin_storyteller.story import MISSING, Position, Story
 
 
@@ -16,7 +16,7 @@ def test_existing_records_are_caps(records: ProductionRecords):
 
 
 def test_car_row(records: ProductionRecords):
-	car = records.car("JA3AM84J3NY000004")
+	car = cast(Car, records.car("JA3AM84J3NY000004"))
 	assert (
 		car.serial,
 		car.model,

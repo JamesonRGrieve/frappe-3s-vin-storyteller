@@ -7,13 +7,14 @@ import sqlite3
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
+from typing import cast
 
 import pytest
 
 from vin_storyteller.answer import RecordsUnavailable, answer, share_story
 from vin_storyteller.assets import git_commit
 from vin_storyteller.records import Listed, RecordRefused, add_listed_record
-from vin_storyteller.repository import ProductionRecords
+from vin_storyteller.repository import Car, ProductionRecords
 from vin_storyteller.search import (
 	BREAKDOWN_TOP,
 	FoundCar,
@@ -25,7 +26,7 @@ from vin_storyteller.search import (
 	searched_serial,
 )
 from vin_storyteller.stats import AUSTRALIA, Region, _month, _title, region_note, region_of
-from vin_storyteller.story import Gap, InvalidVin, check_digit, normalize_chassis, not_found_message
+from vin_storyteller.story import CodePage, Gap, InvalidVin, check_digit, normalize_chassis, not_found_message
 from vin_storyteller.tests.production_record import GTO, add_gto
 
 VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test
@@ -207,12 +208,12 @@ def test_a_list_of_group_markers_only_leaves_the_catalogue_entry(
 		"INSERT INTO VehicleOption (VIN, Source, OptionCode, Features) VALUES (?, 'PartsSouq EU', 'XA1', ?)",
 		(VIN, "KXX + QXX"),
 	)
-	car = records.car(VIN)
+	car = cast(Car, records.car(VIN))
 	assert records.option_contents(car, VIN) == (records.equipment_items(car), "")
 
 
 def test_no_factory_features_without_a_build_date_or_grade(records: ProductionRecords):
-	car = records.car(VIN)
+	car = cast(Car, records.car(VIN))
 	assert records.features(replace(car, built=""), ()) == ()
 	assert records.features(replace(car, classification=""), ()) == ()
 
@@ -224,7 +225,7 @@ def test_an_option_whose_catalogue_entry_lists_no_items_still_fits(
 		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, "
 		"Items) VALUES ('ASA USA 2007', 'Z16A', 'XA1', 'CLASS01', '92', '1991011', '1992123', '')"
 	)
-	page = records.code_page("option", "XA1", "Z16A")
+	page = cast(CodePage, records.code_page("option", "XA1", "Z16A"))
 	assert page.fits and all(not fit.items for fit in page.fits)
 
 

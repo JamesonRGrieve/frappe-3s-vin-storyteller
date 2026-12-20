@@ -18,7 +18,7 @@ class TestClientAddress:
 		assert client_address(None, "192.168.6.10") == "192.168.6.10"
 
 	@pytest.mark.parametrize("forged", ["", "evil", "203.0.113.7, 198.51.100.2", "203.0.113.7:443", "1.2.3"])
-	def test_ignores_a_header_that_is_not_exactly_one_address(self, forged):
+	def test_ignores_a_header_that_is_not_exactly_one_address(self, forged: str):
 		assert client_address(forged, "192.168.6.10") == "192.168.6.10"
 
 	def test_unknown_when_neither_is_an_address(self):

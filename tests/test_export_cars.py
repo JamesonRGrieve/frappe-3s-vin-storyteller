@@ -3,6 +3,8 @@
 as full stories and counted within their own market."""
 
 import sqlite3
+from collections.abc import Callable, Generator
+from contextlib import AbstractContextManager
 from typing import cast
 
 import pytest
@@ -17,14 +19,21 @@ from vin_storyteller.story import (
 	normalize_frame,
 	not_found_message,
 )
+from vin_storyteller.tests.shapes import story_of, text_of
 
 EXPORT_VIN = "JMAMJZ16AVY000101"
 FRAME = "DMNZ16APY00001"
 
 
 def add_export(
-	connection: sqlite3.Connection, key, serial, model="ER", built="96123", year="97", interior="51H"
-):
+	connection: sqlite3.Connection,
+	key: str,
+	serial: str,
+	model: str = "ER",
+	built: str = "96123",
+	year: str = "97",
+	interior: str = "51H",
+) -> None:
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
 		"DateOfManufacture, ModelYear, Provenance) VALUES (?, ?, ?, 'Z16A', 'MJGFR6', 'T01', 'T87', ?, ?, ?, ?)",
@@ -33,13 +42,13 @@ def add_export(
 
 
 @pytest.fixture
-def records(connection: sqlite3.Connection):
+def records(connection: sqlite3.Connection) -> ProductionRecords:
 	return ProductionRecords(connection, "qmark")
 
 
 def test_an_export_car_tells_a_full_story(connection: sqlite3.Connection, records: ProductionRecords):
 	add_export(connection, EXPORT_VIN, "VY000101")
-	story = records.story(EXPORT_VIN)
+	story = cast(Story, records.story(EXPORT_VIN))
 	assert not story.partial and story.provenance == ASA_GENERAL
 	assert story.vehicle_name == "1997 Mitsubishi 3000GT Twin Turbo (RHD)"
 
@@ -69,12 +78,12 @@ def test_a_car_with_no_interior_on_record_has_no_interior_breakdowns(
 
 
 @pytest.mark.parametrize("raw", ["DMNZ16APY00001", "dmnz16a-py00001", "MNZ16AVY000101", " CMNZ16A PY00101 "])
-def test_frame_numbers_are_recognised(raw):
+def test_frame_numbers_are_recognised(raw: str):
 	assert is_frame_number(raw)
 
 
 @pytest.mark.parametrize("raw", ["DMNZ16APY0000", "Z16A-0011452", "JA3AM84J3NY000004", ""])
-def test_other_keys_are_not_frame_numbers(raw):
+def test_other_keys_are_not_frame_numbers(raw: str):
 	assert not is_frame_number(raw)
 
 
@@ -87,11 +96,13 @@ def test_markets():
 	)
 
 
-def opener(connection: sqlite3.Connection):
+def opener(
+	connection: sqlite3.Connection,
+) -> Callable[[], AbstractContextManager[ProductionRecords]]:
 	from contextlib import contextmanager
 
 	@contextmanager
-	def open_records():
+	def open_records() -> Generator[ProductionRecords]:
 		yield ProductionRecords(connection, "qmark")
 
 	return open_records
@@ -100,27 +111,25 @@ def opener(connection: sqlite3.Connection):
 def test_answer_finds_a_frame_number(connection: sqlite3.Connection):
 	add_export(connection, FRAME, "PY00001", model="EL")
 	body = answer(" dmnz16a-py00001 ", opener(connection), (sqlite3.Error,))
-	assert body["status"] == "found" and body["story"]["vin"] == normalize_frame(FRAME)
+	assert body["status"] == "found" and story_of(body)["vin"] == normalize_frame(FRAME)
 
 
 def test_answer_explains_an_export_key_not_on_record(connection: sqlite3.Connection):
 	body = answer("DMNZ16APY09999", opener(connection), (sqlite3.Error,))
 	assert (
-		body["status"] == "not_found"
-		and "export-market" in body["message"]
-		and "frame number" in body["message"]
+		body["status"] == "not_found" and "export-market" in text_of(body) and "frame number" in text_of(body)
 	)
-	assert "export-market" in not_found_message("JMAMJZ16AVY009999", None)
+	assert "export-market" in cast("str", not_found_message("JMAMJZ16AVY009999", None))
 
 
 def feature(
 	connection: sqlite3.Connection,
-	start="1996061",
-	end="1997053",
-	item="",
-	name="Headlamp washers",
-	classification="MJGFR6",
-):
+	start: str = "1996061",
+	end: str = "1997053",
+	item: str = "",
+	name: str = "Headlamp washers",
+	classification: str = "MJGFR6",
+) -> None:
 	connection.execute(
 		"INSERT INTO FactoryFeature (Source, ModelCode, Classification, StartDate, EndDate, OptionItem, Feature) "
 		"VALUES ('ASA General 2008', 'Z16A', ?, ?, ?, ?, ?)",

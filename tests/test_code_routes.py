@@ -4,7 +4,7 @@
 from vin_storyteller.story import CODE_PAGE_ROUTES, CodeIndexEntry, code_page_endpoint, code_page_endpoints
 
 
-def entry(code, model_code=""):
+def entry(code: str, model_code: str = "") -> CodeIndexEntry:
 	return CodeIndexEntry(code=code, model_code=model_code, description="", total=1, by_model=())
 
 

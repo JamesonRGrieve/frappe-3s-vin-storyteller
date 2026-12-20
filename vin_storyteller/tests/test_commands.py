@@ -9,7 +9,8 @@ import tempfile
 from contextlib import contextmanager
 from unittest.mock import patch
 
-from click.testing import CliRunner
+from click import Command
+from click.testing import CliRunner, Result
 
 import frappe
 from vin_storyteller import commands
@@ -17,9 +18,9 @@ from vin_storyteller.migrations import ADMIN_PASSWORD_ENV, ADMIN_USER_ENV, avail
 from vin_storyteller.story import check_digit
 from vin_storyteller.tests.base import ProductionRecordTestCase, site_database
 
-GAP_VIN = "JA3AM84J3NY000008"
+GAP_SERIAL = "JA3AM84J3NY000008"
 GAP_VIN = (
-	GAP_VIN[:8] + check_digit(GAP_VIN) + GAP_VIN[9:]
+	GAP_SERIAL[:8] + check_digit(GAP_SERIAL) + GAP_SERIAL[9:]
 )  # 1992, between the run's serials 000007 and 000009
 LISTED_VIN = "JMFJF5S24NJ000001"
 
@@ -40,9 +41,9 @@ class TestCommands(ProductionRecordTestCase):
 		):
 			yield
 
-	def invoke(self, command, *args: str):
+	def invoke(self, command: Command, *args: str) -> Result:
 		# The context object bench passes: frappe's pass_context reads its profile flag as an attribute.
-		context = frappe._dict(sites=[frappe.local.site], profile=False, force=False)
+		context: dict[str, object] = frappe._dict(sites=[frappe.local.site], profile=False, force=False)
 		return CliRunner().invoke(command, list(args), obj=context)
 
 	def test_the_command_module(self):

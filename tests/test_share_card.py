@@ -17,9 +17,9 @@ from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.share import HEIGHT, WIDTH, card_text, interior_look, render_card
 from vin_storyteller.story import MISSING, Coded, Position, Story, check_digit
 
-GAP_VIN = "JA3AM84J3NY000008"
+GAP_SERIAL = "JA3AM84J3NY000008"
 GAP_VIN = (
-	GAP_VIN[:8] + check_digit(GAP_VIN) + GAP_VIN[9:]
+	GAP_SERIAL[:8] + check_digit(GAP_SERIAL) + GAP_SERIAL[9:]
 )  # 1992, between the run's serials 000007 and 000009
 
 
@@ -30,18 +30,18 @@ def drawn(png: bytes) -> tuple[int, int]:
 
 
 @pytest.fixture
-def records(connection: sqlite3.Connection):
+def records(connection: sqlite3.Connection) -> ProductionRecords:
 	return ProductionRecords(connection, "qmark")
 
 
 @pytest.fixture
-def partial(connection: sqlite3.Connection, records: ProductionRecords):
+def partial(connection: sqlite3.Connection, records: ProductionRecords) -> Story:
 	"""A car the export is missing, added from a price label: no build, codes or places on record."""
 	add_record(connection, GAP_VIN, "Price label", "qmark")
 	return cast(Story, records.story(GAP_VIN))
 
 
-def test_a_partial_story_has_no_places_or_badge_and_says_what_isnt_recorded(partial):
+def test_a_partial_story_has_no_places_or_badge_and_says_what_isnt_recorded(partial: Story):
 	text = card_text(partial)
 	assert (text.built, text.position, text.positions, text.rarity, text.tier) == ("", "", (), "", None)
 	assert (text.paint, text.interior) == ("Not on record", "Not on record")
@@ -49,7 +49,7 @@ def test_a_partial_story_has_no_places_or_badge_and_says_what_isnt_recorded(part
 	assert drawn(render_card(partial, None)) == (WIDTH, HEIGHT)
 
 
-def test_a_partial_storys_options_fill_one_column_then_two_with_a_count_of_the_rest(partial):
+def test_a_partial_storys_options_fill_one_column_then_two_with_a_count_of_the_rest(partial: Story):
 	few = replace(partial, equipment_items=(Coded("K03", "LEATHER SEAT & ROOM TRIM"), Coded("J50", MISSING)))
 	assert card_text(few).options == ("LEATHER SEAT & ROOM TRIM", "Item J50")
 	assert drawn(render_card(few, "#4F8EBF")) == (WIDTH, HEIGHT)  # one column: every item fits on a line
@@ -69,7 +69,7 @@ def test_a_code_the_record_doesnt_name_is_described_by_its_hint_or_its_code(reco
 
 
 @pytest.mark.parametrize("total", [1, 2])
-def test_the_rarest_badges_are_iridescent(records: ProductionRecords, total):
+def test_the_rarest_badges_are_iridescent(records: ProductionRecords, total: int):
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	rare = replace(story, among_identical=Position(1, total))
 	assert card_text(rare).tier == ("one_of_one" if total == 1 else "one_of_two")
@@ -80,7 +80,7 @@ def test_the_rarest_badges_are_iridescent(records: ProductionRecords, total):
 	("description", "material"), [("Grey leather", "leather"), ("Blue velour", "cloth"), ("Grey", "unknown")]
 )
 def test_the_interior_material_comes_from_its_description_first(
-	records: ProductionRecords, description, material
+	records: ProductionRecords, description: str, material: str
 ):
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	named = replace(story, interior=Coded(story.interior.code, description))

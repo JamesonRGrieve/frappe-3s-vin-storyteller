@@ -54,7 +54,7 @@ def test_unknown_dialect_is_rejected():
 
 
 @pytest.mark.parametrize("path", available(), ids=lambda p: p.stem)
-def test_every_shipped_migration_parses_for_mariadb(path):
+def test_every_shipped_migration_parses_for_mariadb(path: Path):
 	parsed = statements(path.read_text(), "mariadb")
 	assert parsed and all("{" not in s for s in parsed)
 
@@ -136,7 +136,7 @@ class TestAdminCredentials:
 		"environ",
 		[{}, {ADMIN_USER_ENV: "u"}, {ADMIN_PASSWORD_ENV: "p"}, {ADMIN_USER_ENV: "", ADMIN_PASSWORD_ENV: "p"}],
 	)
-	def test_missing_is_an_error_naming_the_variables(self, environ):
+	def test_missing_is_an_error_naming_the_variables(self, environ: dict[str, str]):
 		with pytest.raises(MissingCredentials, match=ADMIN_USER_ENV):
 			admin_credentials(environ)
 

@@ -2,10 +2,12 @@
 import json
 import re
 from pathlib import Path
+from typing import cast
 
 import pytest
 
 from vin_storyteller import swatches
+from vin_storyteller.swatches import Decision, Entry
 
 SHIPPED = Path(__file__).resolve().parents[1] / "vin_storyteller" / "public" / "data" / "swatches.json"
 
@@ -17,13 +19,26 @@ INTERIOR_COLUMNS = (
 )
 
 
-def write(tmp_path: Path, name, header, rows):
+def basis(table: dict[str, Entry], code: str) -> str:
+	return cast("str", table[code]["basis"])
+
+
+def write(tmp_path: Path, name: str, header: str, rows: list[list[str]]) -> Path:
 	path = tmp_path / name
 	path.write_text("\n".join([header, *("\t".join(row) for row in rows)]) + "\n", encoding="utf-8")
 	return path
 
 
-def paint_row(code, mitsubishi, dodge, gt=0, stealth=0, gto=0, other=0, years="92"):
+def paint_row(
+	code: str,
+	mitsubishi: str,
+	dodge: str,
+	gt: int = 0,
+	stealth: int = 0,
+	gto: int = 0,
+	other: int = 0,
+	years: str = "92",
+) -> list[str]:
 	return [
 		code,
 		mitsubishi,
@@ -38,7 +53,17 @@ def paint_row(code, mitsubishi, dodge, gt=0, stealth=0, gto=0, other=0, years="9
 	]
 
 
-def interior_row(code, description, gt=0, stealth=0, gto=0, other=0, k03=0, no_k03=0, years="92"):
+def interior_row(
+	code: str,
+	description: str,
+	gt: int = 0,
+	stealth: int = 0,
+	gto: int = 0,
+	other: int = 0,
+	k03: int = 0,
+	no_k03: int = 0,
+	years: str = "92",
+) -> list[str]:
 	total = gt + stealth + gto + other
 	return [
 		code,
@@ -151,20 +176,20 @@ def test_interior_material_decisions(tmp_path: Path):
 	table = swatches.interior_table(swatches.read_tsv(path))
 	assert "31X" not in table and "INT" not in table
 	assert table["18W"]["material"] == "leather" and table["18W"]["confidence"] == "decided"
-	assert table["08H"]["material"] == "cloth" and "description" in table["08H"]["basis"]
-	assert table["14W"]["material"] == "leather" and "K03" in table["14W"]["basis"]
-	assert table["33W"]["material"] == "cloth" and "none of the 5 GTOs" in table["33W"]["basis"]
+	assert table["08H"]["material"] == "cloth" and "description" in basis(table, "08H")
+	assert table["14W"]["material"] == "leather" and "K03" in basis(table, "14W")
+	assert table["33W"]["material"] == "cloth" and "none of the 5 GTOs" in basis(table, "33W")
 	assert table["04H"]["material"] == "cloth"
 	# Mixed K03 is not decided by the code; J's other evidence is only itself, so unknown.
 	assert table["07J"]["material"] == "unknown"
 	# W: 200 leather cars (18W, 14W's GTOs) against 5 cloth -> inferred leather, naming the counter-evidence.
 	assert table["17W"]["material"] == "leather" and table["17W"]["confidence"] == "inferred"
-	assert "against: 33W" in table["17W"]["basis"]
-	assert table["17W"]["basis"].startswith("suffix letter W: 200 of 205 decided cars")
+	assert "against: 33W" in basis(table, "17W")
+	assert basis(table, "17W").startswith("suffix letter W: 200 of 205 decided cars")
 	assert table["05H"]["material"] == "cloth" and table["05H"]["confidence"] == "inferred"
 	# A: 60 GTOs with K03 (21A; its 3000GTs are not evidence) against 40 cloth cars (08A) -> mixed, unknown.
-	assert table["10A"]["material"] == "unknown" and "mixed" in table["10A"]["basis"]
-	assert table["47E"]["material"] == "unknown" and "no decided code" in table["47E"]["basis"]
+	assert table["10A"]["material"] == "unknown" and "mixed" in basis(table, "10A")
+	assert table["47E"]["material"] == "unknown" and "no decided code" in basis(table, "47E")
 
 
 def test_main_writes_json(tmp_path: Path):
@@ -212,7 +237,7 @@ def test_shipped_table_is_well_formed():
 def test_an_alias_takes_its_paint_codes_published_value():
 	from vin_storyteller.swatches import apply_aliases
 
-	paint = {
+	paint: dict[str, Entry] = {
 		"R38": {
 			"status": "sourced",
 			"hex": "#DA2318",
@@ -254,7 +279,9 @@ def test_an_alias_takes_its_paint_codes_published_value():
 		and paint["RA8"]["status"] == "sourced"
 		and paint["RA8"]["finish"] == "solid"
 	)
-	assert paint["RA8"]["same_paint_as"] == "R38" and "Same paint as R38" in paint["RA8"]["notes"]
+	assert paint["RA8"]["same_paint_as"] == "R38" and "Same paint as R38" in cast(
+		"str", paint["RA8"]["notes"]
+	)
 	assert paint["TA7"]["hex"] == "#123456"  # its own published value is kept
 
 
@@ -268,13 +295,13 @@ def test_us_leather_seat_items_decide_leather_but_their_absence_decides_nothing(
 		"us_with_leather_seat_item": "2391",
 		"us_without_leather_seat_item": "0",
 	}
-	assert decide_material(row)["material"] == "leather"
+	assert cast("Decision", decide_material(row))["material"] == "leather"
 	mixed = dict(row, us_without_leather_seat_item="5")
 	assert decide_material(mixed) is None
 	only_without = dict(row, us_with_leather_seat_item="0", us_without_leather_seat_item="900")
 	assert decide_material(only_without) is None
 	described = dict(row, description="White Cloth, Power Seats")
-	assert decide_material(described)["material"] == "cloth"  # a description still wins
+	assert cast("Decision", decide_material(described))["material"] == "cloth"  # a description still wins
 
 
 def test_us_evidence_does_not_vote_in_the_suffix_letter_rule():
@@ -339,7 +366,7 @@ def test_dodge_values_ship_beside_mitsubishis_and_derived_values_say_so(tmp_path
 
 
 def test_an_alias_takes_the_dodge_value_too():
-	paint = {
+	paint: dict[str, Entry] = {
 		"TA7": {"status": "missing", "hex": "", "flake_hex": "", "source": "", "finish": "", "notes": ""},
 		"T87": {
 			"status": "sourced",
@@ -422,7 +449,7 @@ def test_interior_samples_ship_with_their_car_count(tmp_path: Path):
 
 def test_an_alias_takes_its_paint_codes_names_and_is_listed_on_it():
 	blank = {"status": "missing", "hex": "", "flake_hex": "", "source": "", "finish": "", "notes": ""}
-	paint = {
+	paint: dict[str, Entry] = {
 		"TA7": {**blank, "name": "", "mitsubishi_name": "", "dodge_name": ""},
 		"T87": {
 			**blank,
@@ -529,7 +556,7 @@ def test_a_factory_document_or_agreeing_sellers_decide_the_material(tmp_path: Pa
 
 def test_an_alias_takes_a_sampled_or_given_colour_with_its_flags():
 	"""2026-11-13 (card 391): corrected paints are derived or sampled, not published; their A forms follow them."""
-	paint = {
+	paint: dict[str, Entry] = {
 		"TA7": {"status": "missing", "hex": "", "flake_hex": "", "source": "", "finish": "", "notes": ""},
 		"T87": {
 			"status": "derived",
@@ -560,7 +587,8 @@ def test_a_thin_sample_yields_to_evidence_it_contradicts():
 	light = {"sampled_hex": "#AEADA8", "sampled_cars": 1}  # 63X: one car, light grey, catalogue says black
 	weighed = swatches.weigh_sample(black, light)
 	assert "sampled_hex" not in weighed
-	assert weighed["sample_set_aside"]["hex"] == "#AEADA8" and weighed["sample_set_aside"]["cars"] == 1
+	set_aside = cast("dict[str, object]", weighed["sample_set_aside"])
+	assert set_aside["hex"] == "#AEADA8" and set_aside["cars"] == 1
 	assert swatches.weigh_sample(black, {**light, "sampled_cars": 3}) == {**light, "sampled_cars": 3}
 	assert swatches.weigh_sample({"colour": "Ivory", "colour_confidence": "letter"}, light) == light
 	agrees = {"sampled_hex": "#25262A", "sampled_cars": 1}
@@ -576,14 +604,16 @@ def test_word_tone_matches_the_page():
 
 
 def test_a_code_with_no_suffix_letter_is_no_letter_evidence():
-	evidence = swatches.letter_evidence(
-		{"123": ({"material": "leather"}, 5), "12A": ({"material": "cloth"}, 2)}
-	)
+	decided: dict[str, tuple[Decision, int]] = {
+		"123": (cast("Decision", {"material": "leather"}), 5),
+		"12A": (cast("Decision", {"material": "cloth"}), 2),
+	}
+	evidence = swatches.letter_evidence(decided)
 	assert evidence == {"A": {"leather": 0, "cloth": 2, "codes": {"leather": [], "cloth": ["12A"]}}}
 
 
 def test_an_alias_listed_already_is_listed_once_and_takes_the_dodge_names_citation():
-	paint = {
+	paint: dict[str, Entry] = {
 		"TA7": {"status": "sourced", "hex": "#123456"},
 		"T87": {"also_codes": ["TA7"], "dodge_name": "Bright Blue", "dodge_name_source": "https://x/dodge"},
 	}
@@ -610,7 +640,9 @@ def test_main_applies_the_paint_aliases(tmp_path: Path):
 	assert data["paint"]["TA7"]["same_paint_as"] == "T87" and data["paint"]["T87"]["also_codes"] == ["TA7"]
 
 
-def test_run_as_a_script_it_answers_with_its_usage(monkeypatch: pytest.MonkeyPatch, capsys):
+def test_run_as_a_script_it_answers_with_its_usage(
+	monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
 	import runpy
 	import sys
 
@@ -620,4 +652,6 @@ def test_run_as_a_script_it_answers_with_its_usage(monkeypatch: pytest.MonkeyPat
 	monkeypatch.delitem(sys.modules, "vin_storyteller.swatches")  # run fresh, as `python -m` would
 	with pytest.raises(SystemExit) as stopped:
 		runpy.run_module("vin_storyteller.swatches", run_name="__main__")
-	assert stopped.value.code == 2 and capsys.readouterr().err.strip() == swatches.__doc__.strip()
+	assert (
+		stopped.value.code == 2 and capsys.readouterr().err.strip() == cast("str", swatches.__doc__).strip()
+	)

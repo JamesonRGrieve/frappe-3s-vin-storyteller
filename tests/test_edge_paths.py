@@ -26,7 +26,15 @@ from vin_storyteller.search import (
 	searched_serial,
 )
 from vin_storyteller.stats import AUSTRALIA, Region, _month, _title, region_note, region_of
-from vin_storyteller.story import CodePage, Gap, InvalidVin, check_digit, normalize_chassis, not_found_message
+from vin_storyteller.story import (
+	CodePage,
+	Gap,
+	InvalidVin,
+	Story,
+	check_digit,
+	normalize_chassis,
+	not_found_message,
+)
 from vin_storyteller.tests.production_record import GTO, add_gto
 
 VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test
@@ -58,7 +66,8 @@ def test_a_share_takes_a_chassis_or_a_frame_number(
 	connection: sqlite3.Connection, records: ProductionRecords
 ):
 	add_gto(connection)
-	assert share_story(GTO.replace("-", " "), session_of(records), (sqlite3.Error,)).vin == GTO
+	shared = cast(Story, share_story(GTO.replace("-", " "), session_of(records), (sqlite3.Error,)))
+	assert shared.vin == GTO
 	assert share_story("DMN-Z16APY00001", session_of(records), (sqlite3.Error,)) is None  # not on record
 
 

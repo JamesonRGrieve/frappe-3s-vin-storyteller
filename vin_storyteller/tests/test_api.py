@@ -4,6 +4,7 @@ per-client limits, the cache, the story log, and the generic answer when the rec
 
 import importlib
 import socket
+from typing import cast
 from unittest.mock import patch
 
 import pymysql
@@ -13,6 +14,7 @@ from vin_storyteller import api, assets, hooks
 from vin_storyteller.answer import UNAVAILABLE
 from vin_storyteller.story import CHASSIS_NOT_ON_RECORD, EXPORT_NOT_ON_RECORD
 from vin_storyteller.tests.base import CLIENT, ProductionRecordTestCase, record_config
+from vin_storyteller.tests.shapes import codes_of, page_of, search_of, story_of
 
 VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test
 UNAVAILABLE_TITLE = "VIN Storyteller: production record unavailable"
@@ -44,7 +46,7 @@ class TestTell(ProductionRecordTestCase):
 	def test_a_vin_tells_its_story_and_is_logged_with_the_name_given(self):
 		body = api.tell(vin=f" {VIN.lower()} ", name="  Test   Owner ")
 		self.assertEqual(body["status"], "found")
-		self.assertEqual(body["story"]["vin"], VIN)
+		self.assertEqual(story_of(body)["vin"], VIN)
 		self.assertEqual(
 			self.query("SELECT VIN, Name FROM StoriesTold WHERE Name = %s", ("Test Owner",)),
 			[(VIN, "Test Owner")],
@@ -105,7 +107,7 @@ class TestCodePages(ProductionRecordTestCase):
 	def test_a_code_page_is_answered_once_and_then_from_the_cache(self):
 		body = api.code(kind="paint", code="t87")
 		self.assertEqual(body["status"], "found")
-		self.assertEqual(body["page"]["code"], "T87")
+		self.assertEqual(page_of(body)["code"], "T87")
 		with patch.dict(frappe.conf, record_config(closed_port())):
 			self.assertEqual(api.code(kind="paint", code="T87"), body)  # the record is never read again
 
@@ -119,12 +121,12 @@ class TestCodePages(ProductionRecordTestCase):
 	def test_an_option_code_goes_with_its_model_code(self):
 		body = api.code(kind="option", code="XA1", model="z16a")
 		self.assertEqual(body["status"], "found")
-		self.assertEqual(body["page"]["model_code"], "Z16A")
+		self.assertEqual(page_of(body)["model_code"], "Z16A")
 
 	def test_each_kind_has_an_index(self):
 		body = api.codes(kind="paint")
 		self.assertEqual(body["status"], "found")
-		self.assertLessEqual({"T87", "R25"}, {entry["code"] for entry in body["codes"]})
+		self.assertLessEqual({"T87", "R25"}, {entry["code"] for entry in codes_of(body)})
 		self.assertEqual(api.codes(kind="bogus")["status"], "invalid")
 
 	def test_the_stats_page_counts_the_factory_records(self):
@@ -154,7 +156,7 @@ class TestSearch(ProductionRecordTestCase):
 	def test_a_search_finds_cars_and_ignores_frappes_cmd(self):
 		body = api.search(cmd="vin_storyteller.api.search", q="JA3AM84J3NY")
 		self.assertEqual(body["status"], "found")
-		self.assertIn(VIN, {car["vin"] for car in body["cars"]})
+		self.assertIn(VIN, {car["vin"] for car in search_of(body)["cars"]})
 		with patch.dict(frappe.conf, record_config(closed_port())):
 			self.assertEqual(api.search(q="JA3AM84J3NY"), body)  # cached
 
@@ -170,7 +172,7 @@ class TestSearch(ProductionRecordTestCase):
 		self.assertIn(VIN.encode(), frappe.response["filecontent"])
 
 	def test_an_invalid_export_is_answered_as_a_search_would_be(self):
-		self.assertEqual(api.search_export(page="x")["status"], "invalid")
+		self.assertEqual(cast("dict[str, object]", api.search_export(page="x"))["status"], "invalid")
 
 	def test_an_unreadable_record_gets_the_generic_answer(self):
 		with (
@@ -217,8 +219,12 @@ class TestShare(ProductionRecordTestCase):
 		self.assertEqual(log_error.call_count, 2)
 
 
+class Site:
+	route_prefix: str = "3shub-ca"
+
+
 class TestSitemap(ProductionRecordTestCase):
-	SITE = frappe._dict(route_prefix="3shub-ca")
+	SITE = Site()
 
 	def publish_code_pages(self):
 		page = frappe.get_doc(

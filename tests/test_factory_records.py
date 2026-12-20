@@ -9,18 +9,30 @@ import pytest
 
 from vin_storyteller.records import RecordRefused, add_record
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.story import ASA_JAPAN, ASA_USA, MISSING, Coded, CodePage, ModelCount, Story, full_year
+from vin_storyteller.story import (
+	ASA_JAPAN,
+	ASA_USA,
+	MISSING,
+	Coded,
+	CodePage,
+	Gap,
+	ModelCount,
+	Neighbour,
+	Story,
+	full_year,
+)
 from vin_storyteller.tests.production_record import GTO, add_gto, labels
+from vin_storyteller.tests.shapes import story_of
 
 
 @pytest.fixture
-def records(connection: sqlite3.Connection):
+def records(connection: sqlite3.Connection) -> ProductionRecords:
 	return ProductionRecords(connection, "qmark")
 
 
 def test_an_asa_gto_tells_a_full_story(connection: sqlite3.Connection, records: ProductionRecords):
 	add_gto(connection)
-	story = records.story(GTO)
+	story = cast(Story, records.story(GTO))
 	assert not story.partial and story.provenance == ASA_JAPAN
 	assert story.vehicle_name == "1992 Mitsubishi GTO"
 	assert story.built == "the 2nd production period of March, 1992"
@@ -97,7 +109,7 @@ def test_as_dict_carries_breakdowns_with_descriptions(
 	connection: sqlite3.Connection, records: ProductionRecords
 ):
 	add_gto(connection)
-	data = cast(Story, records.story(GTO)).as_dict()
+	data = story_of(cast(Story, records.story(GTO)).as_dict())
 	colour = next(b for b in data["breakdowns"] if b["scope"] == "colour")
 	assert colour["description"] == "in the same exterior colour, every year"
 	assert {"model": "GTO", "count": 1} in colour["by_model"]
@@ -160,15 +172,15 @@ def test_the_last_gtos_are_2000_model_years():
 @pytest.mark.parametrize(
 	"provenance", ["ASA Japan 2008", "asa japan 2008", "CAPS 2004", "CAPS 1999", "CAPS", "ASA USA 2007"]
 )
-def test_factory_build_names_are_reserved(connection: sqlite3.Connection, provenance):
+def test_factory_build_names_are_reserved(connection: sqlite3.Connection, provenance: str):
 	with pytest.raises(RecordRefused, match="factory"):
 		add_record(connection, "Z16A-0011452", provenance, "qmark")
 
 
 def test_a_gto_on_record_is_not_a_gap_neighbour(connection: sqlite3.Connection, records: ProductionRecords):
 	add_gto(connection, "Z16A-0000010", "0000010", built="92011")
-	gap = records.gap("JA3AM84J3NY000010")
-	assert gap.before.serial == "000009"
+	gap = cast(Gap, records.gap("JA3AM84J3NY000010"))
+	assert cast(Neighbour, gap.before).serial == "000009"
 
 
 def test_production_start_is_calendar_order_across_the_century(
@@ -213,7 +225,7 @@ def test_an_asa_usa_car_is_a_factory_record_counted_with_the_us_cars(
 		"'MJGFL2M', 'XA1', 'T87', '12A', '92033', '92', ?)",
 		(ASA_USA,),
 	)
-	story = records.story("JA3AN74K9NY004601")
+	story = cast(Story, records.story("JA3AN74K9NY004601"))
 	assert not story.partial and story.provenance == ASA_USA
 	assert cast(Story, records.story("JA3AM84J3NY000004")).in_year.total == before + 1
 

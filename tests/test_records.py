@@ -59,7 +59,9 @@ def test_a_year_with_no_caps_twin_borrows_the_nearest_year(connection: sqlite3.C
 		(GAP_VIN, CAPS, "provenance"),
 	],
 )
-def test_refuses_what_it_cannot_ground(connection: sqlite3.Connection, vin: str, provenance: str, reason: str):
+def test_refuses_what_it_cannot_ground(
+	connection: sqlite3.Connection, vin: str, provenance: str, reason: str
+):
 	if "check digit" in reason and check_digit(vin) == vin[8]:
 		pytest.skip("the substituted digit happened to be valid")
 	with pytest.raises(RecordRefused, match=reason):

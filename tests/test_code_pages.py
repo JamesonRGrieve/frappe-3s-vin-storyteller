@@ -186,7 +186,10 @@ def test_a_page_as_dict_names_its_lines(records: ProductionRecords):
 			"name": "Mitsubishi 3000GT VR-4",
 		}
 	]
-	assert data["names"][0] == {"manufacturer": "Mitsubishi", "name": "Fiji Blue"}
+	assert cast("list[dict[str, str]]", data["names"])[0] == {
+		"manufacturer": "Mitsubishi",
+		"name": "Fiji Blue",
+	}
 
 
 def test_a_story_carries_its_model_code_for_option_links(

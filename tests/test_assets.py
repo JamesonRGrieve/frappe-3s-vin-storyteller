@@ -9,7 +9,7 @@ from vin_storyteller import __version__
 from vin_storyteller.assets import APP_ROOT, git_commit, vin_storyteller_asset_version
 
 
-def init(path):
+def init(path: Path) -> str:
 	subprocess.run(["git", "init", "-q", str(path)], check=True)
 	(path / "f").write_text("x")
 	subprocess.run(["git", "-C", str(path), "add", "f"], check=True)

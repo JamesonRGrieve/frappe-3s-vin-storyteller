@@ -4,6 +4,7 @@ catalogue (PartsSouq), and every car's own option list from its catalogue page, 
 database (conftest.py)."""
 
 import sqlite3
+from collections.abc import Sequence
 from typing import cast
 
 import pytest
@@ -13,6 +14,7 @@ from vin_storyteller.story import (
 	MISSING,
 	PARTSOUQ_EU,
 	CatalogueItem,
+	CatalogueOption,
 	Coded,
 	CodePage,
 	LineCount,
@@ -28,18 +30,18 @@ SOURCE = "PartsSouq 2026-11"
 
 
 @pytest.fixture
-def records(connection: sqlite3.Connection):
+def records(connection: sqlite3.Connection) -> ProductionRecords:
 	return ProductionRecords(connection, "qmark")
 
 
-def own_list(connection: sqlite3.Connection, vin, code, features):
+def own_list(connection: sqlite3.Connection, vin: str, code: str, features: Sequence[str]) -> None:
 	connection.execute(
 		"INSERT INTO VehicleOption (VIN, Source, OptionCode, Features) VALUES (?, ?, ?, ?)",
 		(vin, SOURCE, code, " | ".join(features)),
 	)
 
 
-def catalogue_entry(connection, items=("K03", "J50")):
+def catalogue_entry(connection: sqlite3.Connection, items: Sequence[str] = ("K03", "J50")) -> None:
 	"""ASA's contents for the fixture 1992 3000GTs' code XA1 on grade CLASS01."""
 	connection.execute(
 		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, "
@@ -159,7 +161,7 @@ def test_an_item_decodes_a_code_when_three_cars_and_half_of_them_list_it():
 def test_a_european_option_page_counts_its_catalogue_cars_apart(records: ProductionRecords):
 	page = cast(CodePage, records.code_page("option", "T60", "Z16A"))
 	assert page.total == 0 and page.by_model == () and page.by_line == () and page.fits == ()
-	catalogue = page.catalogue
+	catalogue = cast(CatalogueOption, page.catalogue)
 	assert (catalogue.source, catalogue.cars, catalogue.listed) == (SOURCE, 293, 293)
 	assert catalogue.by_line == (LineCount("Mitsubishi", "3000GT", "Twin Turbo (RHD)", "Z16A", 293),)
 	assert [y.model_year for y in catalogue.by_year] == ["1993", "1994", "1995"]
@@ -167,18 +169,19 @@ def test_a_european_option_page_counts_its_catalogue_cars_apart(records: Product
 	assert (catalogue.first_built, catalogue.last_built) == ("June 1992", "December 1994")
 	assert CatalogueItem("ENGLAND SPEC", 293, True) in catalogue.items
 	assert all(item.decoded for item in catalogue.items) and len(catalogue.items) == 7
-	assert page.as_dict()["catalogue"]["by_line"][0]["name"] == "Mitsubishi 3000GT Twin Turbo (RHD)"
+	as_dict = cast("dict[str, list[dict[str, str]]]", page.as_dict()["catalogue"])
+	assert as_dict["by_line"][0]["name"] == "Mitsubishi 3000GT Twin Turbo (RHD)"
 
 
 def test_items_on_only_some_of_a_codes_cars_are_not_its_contents(records: ProductionRecords):
 	page = cast(CodePage, records.code_page("option", "U02", "Z16A"))
-	items = {item.description: item for item in page.catalogue.items}
+	items = {item.description: item for item in cast(CatalogueOption, page.catalogue).items}
 	assert items["GERMANY SPEC"] == CatalogueItem("GERMANY SPEC", 658, True)
 	assert items["SEAT HEATER"] == CatalogueItem("SEAT HEATER", 65, False)
 
 
 def test_a_code_on_too_few_catalogue_cars_has_a_page_but_decodes_nothing(records: ProductionRecords):
-	catalogue = records.code_page("option", "T61", "Z16A").catalogue
+	catalogue = cast(CatalogueOption, cast(CodePage, records.code_page("option", "T61", "Z16A")).catalogue)
 	assert (catalogue.cars, catalogue.items) == (2, ())
 
 

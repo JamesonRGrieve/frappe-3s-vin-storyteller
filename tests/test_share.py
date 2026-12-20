@@ -4,6 +4,7 @@
 import io
 import sqlite3
 from contextlib import contextmanager
+from dataclasses import replace
 from typing import cast
 
 import pytest
@@ -20,12 +21,12 @@ from vin_storyteller.share import (
 	render_card,
 	swatch_hints,
 )
-from vin_storyteller.story import Story
+from vin_storyteller.story import Coded, Story
 from vin_storyteller.swatches import INTERIOR_TONES
 
 
 @pytest.fixture
-def records(connection: sqlite3.Connection):
+def records(connection: sqlite3.Connection) -> ProductionRecords:
 	return ProductionRecords(connection, "qmark")
 
 
@@ -38,7 +39,7 @@ def session_of(records: ProductionRecords):
 
 
 def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records: ProductionRecords):
-	story = share_story(" ja3am84j3ny000001 ", session_of(records), (sqlite3.Error,))
+	story = cast(Story, share_story(" ja3am84j3ny000001 ", session_of(records), (sqlite3.Error,)))
 	assert story.vin == "JA3AM84J3NY000001"
 	assert share_story("not a vin", session_of(records), (sqlite3.Error,)) is None
 	assert share_story("JA3AM84J3NY999999", session_of(records), (sqlite3.Error,)) is None
@@ -111,7 +112,7 @@ def test_the_interior_tile_is_resolved_as_the_animated_swatch_resolves_it(record
 	# A colour word in the record's own description outranks the table's colour (here the description names grey).
 	assert story.interior.description == "Grey"
 	assert interior_look(named, story)[0] == dict(INTERIOR_TONES)["grey"]
-	unnamed = story.__class__(**{**story.__dict__, "interior": story.interior.__class__(code, "MISSING")})
+	unnamed = replace(story, interior=Coded(code, "MISSING"))
 	assert interior_look(named, unnamed) == (dict(INTERIOR_TONES)["red"], "leather")
 	assert interior_look({"interior_tones": tones, "interior": {}}, unnamed) == (
 		None,

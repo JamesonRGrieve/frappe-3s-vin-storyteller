@@ -5,7 +5,7 @@ provenance, regions named as the charts name them."""
 import sqlite3
 from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Any, cast
+from typing import cast
 
 import pytest
 
@@ -14,19 +14,20 @@ from vin_storyteller.records import add_record
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.search import InvalidSearch, MissingEntry, SearchQuery, missing_groups, parse_query
 from vin_storyteller.story import Story
+from vin_storyteller.tests.shapes import SearchBody, search_of
 
 
 @pytest.fixture
-def records(connection: sqlite3.Connection):
+def records(connection: sqlite3.Connection) -> ProductionRecords:
 	return ProductionRecords(connection, "qmark")
 
 
-def run(records: ProductionRecords, **params):
+def run(records: ProductionRecords, **params: str) -> SearchBody:
 	@contextmanager
 	def session():
 		yield records
 
-	return search_answer(params, session, (sqlite3.Error,))
+	return search_of(search_answer(params, session, (sqlite3.Error,)))
 
 
 def test_queries_parse_and_refuse_what_isnt_a_search():
@@ -138,22 +139,22 @@ def test_missing_only_lists_the_gaps_the_filters_cover(records: ProductionRecord
 	assert run(records, missing="1", **{"from": "1997", "to": "1997"})["missing_total"] == 0
 
 
-def searched(records: ProductionRecords, **params: str) -> dict[str, Any]:
+def searched(records: ProductionRecords, **params: str) -> SearchBody:
 	"""A search's answer body, typed for the tests below."""
 
 	@contextmanager
 	def session() -> Generator[ProductionRecords]:
 		yield records
 
-	return cast(dict[str, Any], search_answer(params, session, (sqlite3.Error,)))
+	return search_of(search_answer(params, session, (sqlite3.Error,)))
 
 
 def test_missing_only_sums_every_range_by_market_and_year_not_only_the_listed_ones(
 	records: ProductionRecords,
 ) -> None:
 	body = searched(records, missing="1")
-	groups: list[dict[str, Any]] = body["missing_groups"]
-	total: int = body["missing_total"]
+	groups = body["missing_groups"]
+	total = body["missing_total"]
 	assert total > len(body["missing"])  # more ranges than one answer lists
 	assert sum(int(g["ranges"]) for g in groups) == total
 	assert body["missing_serials"] == sum(int(g["serials"]) for g in groups) >= total
@@ -295,7 +296,7 @@ def test_a_search_downloads_as_csv(records: ProductionRecords):
 	filename, text = search_csv({"paint": "R25"}, session, (sqlite3.Error,))
 	lines = text.strip().split("\n")
 	assert filename.endswith(".csv") and lines[0].split(",") == list(CSV_COLUMNS) and len(lines) == 4
-	assert search_csv({}, session, (sqlite3.Error,))["status"] == "invalid"
+	assert cast("dict[str, object]", search_csv({}, session, (sqlite3.Error,)))["status"] == "invalid"
 
 
 def test_a_storys_spec_twins_and_build_period_are_searches_that_agree_with_its_counts(

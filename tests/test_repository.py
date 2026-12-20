@@ -7,6 +7,7 @@ from typing import cast
 
 import pytest
 
+from vin_storyteller.dbapi import Connection
 from vin_storyteller.repository import PARAMSTYLES, Car, ProductionRecords
 from vin_storyteller.story import MISSING, Position, Story
 
@@ -153,7 +154,8 @@ def test_queries_are_parameterized(records: ProductionRecords):
 def test_paramstyles():
 	assert PARAMSTYLES == {"format": "%s", "qmark": "?"}
 	with pytest.raises(KeyError):
-		ProductionRecords(None, paramstyle="named")
+		no_connection: Connection = cast("Connection", None)
+		ProductionRecords(no_connection, paramstyle="named")
 
 
 def test_record_story_logs_vin_name_hour_and_time(connection: sqlite3.Connection):

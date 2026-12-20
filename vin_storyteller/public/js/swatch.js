@@ -17,32 +17,54 @@
 //                -> Promise of the swatch model (status, name, finish / material, label).
 //   VinSwatch.configure({ src }) points at another copy of swatches.json (before the first render).
 //   VinSwatch.unmount(element) stops drawing it.
+
+/** @typedef {import("./swatch-core.js").Swatch} Swatch */
+/** @typedef {import("./swatch-core.js").Light} Light */
+/** @typedef {import("./swatch-core.js").SwatchCoreApi} SwatchCoreApi */
+/** @typedef {{paint: Record<string, import("./swatch-core.js").PaintEntry>, interior: Record<string, import("./swatch-core.js").InteriorEntry>, interior_tones: [string, string][]}} SwatchTableData swatches.json */
+/** @typedef {{kind?: string | undefined, code?: string | undefined, description?: string | undefined, make?: string | undefined, caption?: boolean | undefined}} SwatchRenderOptions */
+/**
+ * @typedef {{
+ *   render: (target: HTMLElement, options?: SwatchRenderOptions) => Promise<Swatch>,
+ *   mountAll: (root?: ParentNode) => Promise<Swatch[]>, unmount: (target: Element) => void,
+ *   configure: (options?: {src?: string}) => void, load: () => Promise<SwatchTableData>,
+ * }} SwatchApi The API on globalThis.VinSwatch
+ */
+/** @typedef {typeof globalThis & {VinSwatchCore: SwatchCoreApi | undefined, VinSwatch?: SwatchApi}} SwatchGlobals */
+/** @typedef {"uRes" | "uUnit" | "uLight" | "uMode" | "uBase" | "uFlake" | "uFinish" | "uSurface" | "uSeed" | "uUvMap"} UniformName */
+/** @typedef {{canvas: HTMLCanvasElement, gl: WebGLRenderingContext, uniforms: Record<UniformName, WebGLUniformLocation | null>, lost: boolean, target: WebGLTexture, framebuffer: WebGLFramebuffer, targetWidth: number, targetHeight: number}} Renderer */
+/** @typedef {{element: HTMLElement, canvas: HTMLCanvasElement, context: CanvasRenderingContext2D | null, swatch: Swatch, uniforms: ReturnType<SwatchCoreApi["uniformsFor"]>, light: Light, visible: boolean, dirty: boolean, pixels?: ImageData}} SwatchRecord */
 (() => {
 	"use strict";
 
-	const core = globalThis.VinSwatchCore;
-	if (!core || globalThis.VinSwatch) return;
+	const globals = /** @type {SwatchGlobals} */ (globalThis);
+	const core = /** @type {SwatchCoreApi} */ (globals.VinSwatchCore);
+	if (!core || globals.VinSwatch) return;
 
 	const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 	const FINE_POINTER = "(hover: hover) and (pointer: fine)";
+	/** @type {SwatchTableData} */
 	const EMPTY_DATA = Object.freeze({ paint: {}, interior: {}, interior_tones: [] });
 	// The data carries the same version as this script (?v=<commit>), so a CDN never pairs new code with old data.
 	let dataSource = core.versionedUrl("/assets/vin_storyteller/data/swatches.json", ownVersion());
 
 	// This script's own ?v=, from its script tag or, when it was import()ed, from the page's resource entries.
+	/** @returns {string} */
 	function ownVersion() {
-		const src = document.currentScript?.src
+		const src = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src
 			|| (globalThis.performance?.getEntriesByType?.("resource") || [])
 				.map((entry) => entry.name)
 				.find((name) => /\/vin_storyteller\/js\/swatch\.js(\?|$)/.test(name));
 		return core.versionOf(src);
 	}
+	/** @type {Promise<SwatchTableData> | null} */
 	let dataPromise = null;
 
+	/** @returns {Promise<SwatchTableData>} */
 	function loadData() {
 		if (!dataPromise) {
 			dataPromise = fetch(dataSource, { credentials: "omit", headers: { Accept: "application/json" } })
-				.then((response) => (response.ok ? response.json() : EMPTY_DATA))
+				.then((response) => /** @type {Promise<Partial<SwatchTableData>> | Partial<SwatchTableData>} */ (response.ok ? response.json() : EMPTY_DATA))
 				.then((data) => ({ paint: data.paint || {}, interior: data.interior || {}, interior_tones: data.interior_tones || [] }))
 				.catch(() => EMPTY_DATA);
 		}
@@ -228,8 +250,15 @@ void main() {
 	gl_FragColor = vec4(colour, 1.0);
 }`;
 
+	/** @type {Renderer | null | undefined} */
 	let renderer; // undefined: not tried yet; null: no WebGL here
 
+	/**
+	 * @param {WebGLRenderingContext} gl
+	 * @param {number} type
+	 * @param {string} source
+	 * @returns {WebGLShader | null}
+	 */
 	function compile(gl, type, source) {
 		const shader = gl.createShader(type);
 		gl.shaderSource(shader, source);
@@ -237,11 +266,13 @@ void main() {
 		return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 	}
 
+	/** @returns {Renderer | null} */
 	function createRenderer() {
 		const canvas = document.createElement("canvas");
-		const gl =
+		const gl = /** @type {WebGLRenderingContext | null} */ (
 			canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false }) ||
-			canvas.getContext("experimental-webgl", { antialias: false, premultipliedAlpha: false });
+				canvas.getContext("experimental-webgl", { antialias: false, premultipliedAlpha: false })
+		);
 		if (!gl) return null;
 		const vs = compile(gl, gl.VERTEX_SHADER, VERTEX);
 		const fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
@@ -258,9 +289,10 @@ void main() {
 		const position = gl.getAttribLocation(program, "aPos");
 		gl.enableVertexAttribArray(position);
 		gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+		/** @param {string} name */
 		const at = (name) => gl.getUniformLocation(program, name);
-		const uniforms = {};
-		for (const name of ["uRes", "uUnit", "uLight", "uMode", "uBase", "uFlake", "uFinish", "uSurface", "uSeed", "uUvMap"]) {
+		const uniforms = /** @type {Record<UniformName, WebGLUniformLocation | null>} */ ({});
+		for (const name of /** @type {const} */ (["uRes", "uUnit", "uLight", "uMode", "uBase", "uFlake", "uFinish", "uSurface", "uSeed", "uUvMap"])) {
 			uniforms[name] = at(name);
 		}
 		// Swatches draw into an offscreen framebuffer and are read back from it: the result never depends on how (or
@@ -281,6 +313,7 @@ void main() {
 		return state;
 	}
 
+	/** @returns {Renderer | null} */
 	function getRenderer() {
 		if (renderer === undefined) {
 			try {
@@ -292,6 +325,7 @@ void main() {
 		return renderer && !renderer.lost ? renderer : null;
 	}
 
+	/** @param {SwatchRecord} record */
 	function draw(record) {
 		const r = getRenderer();
 		if (!r) return fallBack(record);
@@ -335,6 +369,7 @@ void main() {
 		record.context.putImageData(record.pixels, 0, 0);
 	}
 
+	/** @param {SwatchRecord} record */
 	function fallBack(record) {
 		record.element.classList.add("vsw--static");
 		record.element.style.backgroundImage = core.staticBackground(record.swatch);
@@ -342,17 +377,32 @@ void main() {
 
 	// ---- Motion ----
 
+	/** @type {Map<Element, SwatchRecord>} */
 	const records = new Map(); // element -> record
+	/** @type {"still" | "pointer" | "scroll"} */
 	let mode = "still";
 	let pointerTarget = { ...core.REST_LIGHT };
 	let frame = 0;
 	let lastTime = 0;
 
+	/**
+	 * @param {string} query
+	 * @returns {{matches: boolean, addEventListener?: MediaQueryList["addEventListener"]}}
+	 */
+	/**
+	 * @param {string} query
+	 * @returns {{matches: boolean, addEventListener?: MediaQueryList["addEventListener"]}}
+	 */
 	const media = (query) => (globalThis.matchMedia ? globalThis.matchMedia(query) : { matches: false });
+	/** @returns {void} */
 	function readMode() {
 		mode = core.motionMode({ reducedMotion: media(REDUCED_MOTION).matches, finePointer: media(FINE_POINTER).matches });
 	}
 
+	/**
+	 * @param {SwatchRecord} record
+	 * @returns {Readonly<Light>}
+	 */
 	function targetFor(record) {
 		if (mode === "pointer") return pointerTarget;
 		if (mode === "scroll") {
@@ -362,6 +412,7 @@ void main() {
 		return core.REST_LIGHT;
 	}
 
+	/** @param {number} time */
 	function tick(time) {
 		frame = 0;
 		const dt = lastTime ? Math.min(0.1, (time - lastTime) / 1000) : 0.016;
@@ -381,11 +432,13 @@ void main() {
 		if (moving) schedule();
 		else lastTime = 0;
 	}
+	/** @returns {void} */
 	function schedule() {
 		if (!frame) frame = requestAnimationFrame(tick);
 	}
 
 	let listening = false;
+	/** @returns {void} */
 	function listen() {
 		if (listening) return;
 		listening = true;
@@ -431,6 +484,13 @@ void main() {
 
 	// ---- Mounting ----
 
+	/**
+	 * @template {keyof HTMLElementTagNameMap} K
+	 * @param {K} tag
+	 * @param {string} [className]
+	 * @param {string} [text]
+	 * @returns {HTMLElementTagNameMap[K]}
+	 */
 	function element(tag, className, text) {
 		const node = document.createElement(tag);
 		if (className) node.className = className;
@@ -438,12 +498,21 @@ void main() {
 		return node;
 	}
 
+	/**
+	 * @param {SwatchTableData} data
+	 * @param {string} kind
+	 * @param {unknown} code
+	 * @param {string} description
+	 * @param {string} make
+	 * @returns {Swatch}
+	 */
 	function swatchFor(data, kind, code, description, make) {
 		const key = String(code ?? "").trim().toUpperCase();
 		if (kind === "interior") return core.interiorSwatch(data.interior[key], description, data.interior_tones);
 		return core.paintSwatch(data.paint[key], description, make);
 	}
 
+	/** @param {Element} target */
 	function unmount(target) {
 		const record = records.get(target);
 		if (!record) return;
@@ -453,6 +522,11 @@ void main() {
 
 	// Draw a swatch into `target` (its size comes from CSS: .vsw sets an aspect ratio). Replaces whatever the
 	// element held. Resolves to the swatch model so callers can write their own caption.
+	/**
+	 * @param {HTMLElement} target
+	 * @param {SwatchRenderOptions} [options]
+	 * @returns {Promise<Swatch>}
+	 */
 	async function render(target, { kind = "paint", code = "", description = "", make = "", caption = false } = {}) {
 		const data = await loadData();
 		const swatch = swatchFor(data, kind, code, description, make);
@@ -460,6 +534,7 @@ void main() {
 		const parts = core.captionParts(swatch, String(code ?? "").trim().toUpperCase());
 		const canvas = element("canvas", "vsw-canvas");
 		canvas.setAttribute("aria-hidden", "true");
+		/** @type {HTMLElement[]} */
 		const children = [canvas];
 		if (swatch.label === core.NOT_ON_FILE) children.push(element("span", "vsw-badge", core.NOT_ON_FILE));
 		if (caption) {
@@ -494,8 +569,12 @@ void main() {
 		return swatch;
 	}
 
+	/**
+	 * @param {ParentNode} [root]
+	 * @returns {Promise<Swatch[]>}
+	 */
 	function mountAll(root = document) {
-		const nodes = root.querySelectorAll("[data-swatch]");
+		const nodes = /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-swatch]"));
 		return Promise.all(
 			Array.from(nodes, (node) =>
 				render(node, {
@@ -509,6 +588,10 @@ void main() {
 		);
 	}
 
+	/**
+	 * @param {{src?: string}} [options]
+	 * @returns {void}
+	 */
 	function configure({ src } = {}) {
 		if (src) {
 			dataSource = src;
@@ -516,7 +599,7 @@ void main() {
 		}
 	}
 
-	globalThis.VinSwatch = Object.freeze({ render, mountAll, unmount, configure, load: loadData });
+	globals.VinSwatch = Object.freeze({ render, mountAll, unmount, configure, load: loadData });
 
 	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => mountAll());
 	else mountAll();

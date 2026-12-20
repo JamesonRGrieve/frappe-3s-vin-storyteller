@@ -3,10 +3,13 @@
 // search's missing=1 answer) grouped by market and model year, each range a mailto asking for a photo of the VIN tag,
 // and checks a visitor's VIN or chassis number against the record. Pure helpers are in stats-core.js; page text is
 // set with text nodes only.
+
+/** @typedef {import("./stats-core.js").StatsCoreApi} StatsCoreApi */
+/** @typedef {typeof globalThis & {VinStatsCore: StatsCoreApi}} LostGlobals */
 (() => {
 	"use strict";
 
-	const core = globalThis.VinStatsCore;
+	const core = /** @type {LostGlobals} */ (globalThis).VinStatsCore;
 	const MESSAGES = {
 		busy: "Listing the missing ranges…",
 		failed: "The production record is unavailable right now. Please try again later.",
@@ -19,6 +22,13 @@
 	const SEARCH_TEXT = /^[A-Z0-9]{6,17}$/;
 	const CHASSIS_NUMBER = /^Z1[56]A0[0-9]{6}$/; // a Japanese GTO's, typed without its hyphen
 
+	/**
+	 * @template {keyof HTMLElementTagNameMap} K
+	 * @param {K} tag
+	 * @param {string} [className]
+	 * @param {string} [text]
+	 * @returns {HTMLElementTagNameMap[K]}
+	 */
 	function element(tag, className, text) {
 		const node = document.createElement(tag);
 		if (className) node.className = className;
@@ -26,32 +36,57 @@
 		return node;
 	}
 
+	/**
+	 * @param {string} text
+	 * @param {string} href
+	 * @param {string} [className]
+	 * @returns {HTMLAnchorElement}
+	 */
 	function link(text, href, className) {
 		const node = element("a", className, text);
 		node.href = href;
 		return node;
 	}
 
+	/**
+	 * @param {HTMLElement} status
+	 * @param {string} text
+	 * @param {string} [tone]
+	 */
 	function setStatus(status, text, tone = "notice") {
 		status.textContent = text;
 		status.dataset.tone = tone;
 		status.hidden = !text;
 	}
 
+	/**
+	 * @param {string} url
+	 * @returns {Promise<SearchReply | undefined>}
+	 */
 	async function fetchJson(url) {
 		const response = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" });
 		if (!response.ok) {
-			const error = new Error(String(response.status));
+			/** @type {Error & {status?: number}} */
+		const error = new Error(String(response.status));
 			error.status = response.status;
 			throw error;
 		}
-		return (await response.json()).message;
+		return /** @type {{message?: SearchReply}} */ (await response.json()).message;
 	}
 
+	/**
+	 * @param {unknown} error
+	 * @returns {string}
+	 */
 	function failure(error) {
-		return error.status === HTTP_TOO_MANY_REQUESTS ? MESSAGES.limited : MESSAGES.failed;
+		return /** @type {{status?: number}} */ (error).status === HTTP_TOO_MANY_REQUESTS ? MESSAGES.limited : MESSAGES.failed;
 	}
 
+	/**
+	 * @param {HTMLElement} list
+	 * @param {string} value
+	 * @param {string} label
+	 */
 	function tile(list, value, label) {
 		const item = element("li");
 		item.append(element("span", "vst-n", value), element("span", "vst-l", label));
@@ -60,6 +95,7 @@
 
 	/** @typedef {{market: string, model_year: string, vin: string, first: string, last: string, count: number, note: string}} MissingEntry */
 	/** @typedef {{market: string, model_year: string, ranges: number, serials: number, notes: string[]}} MissingGroup */
+	/** @typedef {{status?: string, message?: string, missing?: MissingEntry[], missing_groups?: MissingGroup[], missing_serials?: number, missing_total?: number, cars?: {vin: string}[], total?: number}} SearchReply The search API's answer */
 
 	/**
 	 * @param {number} n
@@ -96,6 +132,7 @@
 	 */
 	async function fillRanges(root, group, list, more) {
 		list.replaceChildren(element("li", "vst-note", MESSAGES.busy));
+		/** @type {SearchReply | undefined} */
 		let body;
 		try {
 			body = await fetchJson(`${root.dataset.searchEndpoint}?${core.groupQuery(group)}`);
@@ -148,11 +185,16 @@
 		return block;
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @returns {Promise<void>}
+	 */
 	async function listMissing(root) {
-		const status = root.querySelector('[aria-labelledby="vst-lost-list-h"] .vst-status');
-		const totals = root.querySelector(".vst-lost-totals");
-		const groups = root.querySelector(".vst-lost-groups");
+		const status = /** @type {HTMLElement} */ (root.querySelector('[aria-labelledby="vst-lost-list-h"] .vst-status'));
+		const totals = /** @type {HTMLElement} */ (root.querySelector(".vst-lost-totals"));
+		const groups = /** @type {HTMLElement} */ (root.querySelector(".vst-lost-groups"));
 		setStatus(status, MESSAGES.busy, "busy");
+		/** @type {SearchReply | undefined} */
 		let body;
 		try {
 			body = await fetchJson(`${root.dataset.searchEndpoint}?missing=1`);
@@ -172,15 +214,16 @@
 		setStatus(status, "");
 		totals.replaceChildren();
 		// Every range counts here, not only the ones an answer lists (missing_groups and missing_serials cover them all).
-		tile(totals, core.formatNumber(body.missing_serials), "cars missing from the factory records");
-		tile(totals, core.formatNumber(body.missing_total), "missing ranges");
+		tile(totals, core.formatNumber(/** @type {number} */ (body.missing_serials)), "cars missing from the factory records");
+		tile(totals, core.formatNumber(/** @type {number} */ (body.missing_total)), "missing ranges");
 		totals.hidden = false;
 		groups.replaceChildren(...summary.map((group) => groupBlock(root, group)));
 	}
 
+	/** @param {HTMLElement} root */
 	function checkVin(root) {
-		const form = root.querySelector(".vst-lost-check");
-		const answer = root.querySelector(".vst-lost-answer");
+		const form = /** @type {HTMLFormElement & {elements: {q: HTMLInputElement}}} */ (root.querySelector(".vst-lost-check"));
+		const answer = /** @type {HTMLElement} */ (root.querySelector(".vst-lost-answer"));
 		form.addEventListener("submit", async (event) => {
 			event.preventDefault();
 			const text = form.elements.q.value.replace(/[\s-]/g, "").toUpperCase();
@@ -189,6 +232,7 @@
 				return;
 			}
 			answer.textContent = MESSAGES.checking;
+			/** @type {SearchReply | undefined} */
 			let body;
 			try {
 				body = await fetchJson(`${root.dataset.searchEndpoint}?q=${encodeURIComponent(text)}`);
@@ -263,7 +307,7 @@
 		form.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
 		const started = Date.now();
 		while (Date.now() - started < TOKEN_WAIT_MS) {
-			const widget = form.querySelector(".cf-turnstile");
+			const widget = /** @type {HTMLElement | null} */ (form.querySelector(".cf-turnstile"));
 			const api = turnstile();
 			const token = widget && api ? api.getResponse(widget) : "";
 			if (token) return token;
@@ -275,7 +319,7 @@
 
 	/** @param {HTMLFormElement} form */
 	function resetHuman(form) {
-		const widget = form.querySelector(".cf-turnstile");
+		const widget = /** @type {HTMLElement | null} */ (form.querySelector(".cf-turnstile"));
 		const api = turnstile();
 		if (widget && api) api.reset(widget);
 	}
@@ -321,7 +365,7 @@
 		});
 		if (!response.ok) return { text: reportFailure(response), sent: false };
 		/** @type {ReportAnswer} */
-		const body = (await response.json()).message || {};
+		const body = /** @type {{message?: ReportAnswer}} */ (await response.json()).message || {};
 		return { text: reportAnswer(body), sent: body.status === "sent" };
 	}
 
@@ -339,7 +383,7 @@
 	/** @param {HTMLElement} root */
 	function reportForm(root) {
 		const form = /** @type {HTMLFormElement | null} */ (root.querySelector(".vst-lost-report"));
-		const answer = root.querySelector(".vst-lost-report-answer");
+		const answer = /** @type {HTMLElement} */ (root.querySelector(".vst-lost-report-answer"));
 		if (!form || !answer) return;
 		const button = /** @type {HTMLButtonElement} */ (form.querySelector('button[type="submit"]'));
 		form.addEventListener("submit", async (event) => {
@@ -365,7 +409,7 @@
 	}
 
 	function boot() {
-		document.querySelectorAll(".vst-lost[data-search-endpoint]").forEach((root) => {
+		/** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".vst-lost[data-search-endpoint]")).forEach((root) => {
 			checkVin(root);
 			listMissing(root);
 			reportForm(/** @type {HTMLElement} */ (root));

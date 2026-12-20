@@ -79,7 +79,7 @@
  *   sortRows: <R extends (string | number)[]>(rows: R[], column: number, descending: boolean) => R[],
  *   SEARCH_COLUMNS: readonly string[], searchParams: (filter: Filter, fields: SearchFields, page: number) => string,
  *   builtLabel: (built: string | null | undefined) => string, carCells: (car: FoundCar) => (string | number)[],
- *   missingCells: (entry: MissingEntry) => (string | number)[], tagMailto: (entry: MissingEntry) => string,
+ *   missingCells: (entry: MissingEntry) => (string | number)[], tagMailto: (entry: {vin: string, count: number}) => string,
  *   groupQuery: (group: MarketYear) => string,
  *   rangesOf: <T extends MarketYear>(entries: T[], group: MarketYear) => T[],
  *   MARKET_NAMES: Record<string, string>, TAG_ADDRESS: string, SEARCH_FIELDS: readonly SearchFieldName[],
@@ -853,7 +853,7 @@
 
 	// A mailto link asking the owner for a photo of the VIN tag, the VIN (or range) in the subject.
 	/**
-	 * @param {MissingEntry} entry
+	 * @param {{vin: string, count: number}} entry
 	 * @returns {string}
 	 */
 	function tagMailto(entry) {

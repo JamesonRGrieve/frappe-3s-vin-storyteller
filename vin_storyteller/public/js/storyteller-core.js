@@ -24,11 +24,12 @@
 /** @typedef {{classification: Coded, model_year: string, items: Coded[], cars: number, source: string}} OptionFit */
 /** @typedef {{description: string, cars: number, decoded: boolean}} CatalogueItem */
 /** @typedef {{name: string, model_code: string, count: number}} LineCount */
+/** @typedef {{model_year: string, count: number}} YearCount */
 /** @typedef {{source: string, cars: number, listed: number, by_line: LineCount[], first_built: string, last_built: string, items: CatalogueItem[]}} CatalogueOption */
 /**
  * @typedef {{
  *   kind: string, code: string, model_code: string, description: string, names: MakerName[], total: number,
- *   by_model: ModelCount[], by_line: LineCount[], first_built: string, last_built: string, pairings: Pairing[],
+ *   by_model: ModelCount[], by_year: YearCount[], by_line: LineCount[], first_built: string, last_built: string, pairings: Pairing[],
  *   fits: OptionFit[], same_paint: string[], catalogue: CatalogueOption | null,
  * }} CodePage
  */

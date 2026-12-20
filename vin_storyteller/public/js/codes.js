@@ -1,10 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // VIN Storyteller per-code pages (card 330): reads the kind and code from the address, asks the API for the code's
 // page or the kind's index, and renders it as text nodes only. Pure helpers live in storyteller-core.js.
+
+/** @typedef {import("./storyteller-core.js").StoryCoreApi} StoryCoreApi */
+/** @typedef {import("./storyteller-core.js").CodePage} CodePage */
+/** @typedef {import("./storyteller-core.js").CodeIndexEntry} CodeIndexEntry */
+/** @typedef {import("./storyteller-core.js").CatalogueOption} CatalogueOption */
+/** @typedef {import("./storyteller-core.js").CodeRoute} CodeRoute */
+/** @typedef {import("./storyteller-core.js").ModelCount} ModelCount */
+/** @typedef {import("./swatch.js").SwatchApi} SwatchApi */
+/** @typedef {typeof globalThis & {VinStorytellerCore: StoryCoreApi, VinSwatch?: SwatchApi}} CodesGlobals */
+/** @typedef {{status: string, message?: string, page?: CodePage, codes?: CodeIndexEntry[]}} CodeReply The API's answer to a code or index request */
 (() => {
 	"use strict";
 
-	const core = globalThis.VinStorytellerCore;
+	const globals = /** @type {CodesGlobals} */ (globalThis);
+	const core = globals.VinStorytellerCore;
 	const MESSAGES = {
 		busy: "Reading the production record…",
 		failed: "The production record is unavailable right now. Please try again later.",
@@ -12,11 +23,19 @@
 		invalid: "That address isn't a code page. Here is every code instead.",
 	};
 	const HTTP_TOO_MANY_REQUESTS = 429;
+	/** @type {Record<string, {kind: string, caption: string, column: string}>} */
 	const PAIRED = {
 		paint: { kind: "interior", caption: "Interiors built in this paint", column: "Interior" },
 		interior: { kind: "paint", caption: "Paints built with this interior", column: "Paint" },
 	};
 
+	/**
+	 * @template {keyof HTMLElementTagNameMap} K
+	 * @param {K} tag
+	 * @param {string} [className]
+	 * @param {string} [text]
+	 * @returns {HTMLElementTagNameMap[K]}
+	 */
 	function element(tag, className, text) {
 		const node = document.createElement(tag);
 		if (className) node.className = className;
@@ -25,6 +44,11 @@
 	}
 
 	// A link when there is an address, else plain text.
+	/**
+	 * @param {string | null} href
+	 * @param {string} text
+	 * @returns {Node}
+	 */
 	function linkOrText(href, text) {
 		if (!href) return document.createTextNode(text);
 		const link = element("a", "", text);
@@ -32,13 +56,22 @@
 		return link;
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @param {string} text
+	 * @param {string} [tone]
+	 */
 	function setStatus(root, text, tone = "notice") {
-		const status = root.querySelector(".vst-status");
+		const status = /** @type {HTMLElement} */ (root.querySelector(".vst-status"));
 		status.textContent = text;
 		status.dataset.tone = tone;
 		status.hidden = !text;
 	}
 
+	/**
+	 * @param {(string | Node)[]} cells
+	 * @returns {HTMLTableRowElement}
+	 */
 	function row(cells) {
 		const tr = element("tr");
 		cells.forEach((cell, i) => {
@@ -50,6 +83,11 @@
 		return tr;
 	}
 
+	/**
+	 * @param {string} kind
+	 * @param {string} code
+	 * @returns {HTMLSpanElement}
+	 */
 	function swatch(kind, code) {
 		const span = element("span", "vst-swatch");
 		span.dataset.swatchKind = kind;
@@ -59,6 +97,11 @@
 		return span;
 	}
 
+	/**
+	 * @param {ModelCount} count
+	 * @param {number} total
+	 * @returns {HTMLLIElement}
+	 */
 	function modelItem(count, total) {
 		const item = element("li", "vst-breakdown");
 		item.append(
@@ -71,10 +114,11 @@
 
 	// Card 329: draw each paint or interior swatch hook with swatch.js (globalThis.VinSwatch) once it has loaded;
 	// without it the hooks stay hidden.
+	/** @param {HTMLElement} root */
 	function fillSwatches(root) {
-		const swatch = globalThis.VinSwatch;
+		const swatch = globals.VinSwatch;
 		if (!swatch) return;
-		root.querySelectorAll(".vst-swatch[data-swatch-kind]").forEach((hook) => {
+		/** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(".vst-swatch[data-swatch-kind]")).forEach((hook) => {
 			const { swatchKind: kind, swatchCode: code } = hook.dataset;
 			if (!kind || !code) {
 				hook.hidden = true;
@@ -86,14 +130,18 @@
 		});
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @param {CodePage} page
+	 */
 	function renderPage(root, page) {
 		const style = root.dataset.codeRoutes;
-		const section = root.querySelector(".vst-code-page");
-		section.querySelector(".vst-code-kind").textContent = core.KIND_NAMES[page.kind];
+		const section = /** @type {HTMLElement} */ (root.querySelector(".vst-code-page"));
+		/** @type {HTMLElement} */ (section.querySelector(".vst-code-kind")).textContent = /** @type {string} */ (core.KIND_NAMES[page.kind]);
 		const title = core.codeTitle(page);
-		section.querySelector(".vst-code-title").textContent = title;
+		/** @type {HTMLElement} */ (section.querySelector(".vst-code-title")).textContent = title;
 		document.title = `${title} | ${document.title}`;
-		const mark = section.querySelector(".vst-code-heading .vst-swatch");
+		const mark = /** @type {HTMLElement} */ (section.querySelector(".vst-code-heading .vst-swatch"));
 		if (page.kind === "option") {
 			mark.dataset.swatchKind = "";
 			mark.dataset.swatchCode = "";
@@ -101,30 +149,30 @@
 			mark.dataset.swatchKind = page.kind;
 			mark.dataset.swatchCode = page.code;
 		}
-		section.querySelector(".vst-code-names").textContent = core.codeNamesText(page);
-		section.querySelector('[data-field="total"]').textContent = core.formatNumber(page.total);
-		section.querySelector('[data-field="total_label"]').textContent =
+		/** @type {HTMLElement} */ (section.querySelector(".vst-code-names")).textContent = core.codeNamesText(page);
+		/** @type {HTMLElement} */ (section.querySelector('[data-field="total"]')).textContent = core.formatNumber(page.total);
+		/** @type {HTMLElement} */ (section.querySelector('[data-field="total_label"]')).textContent =
 			`${page.total === 1 ? "car" : "cars"} built with this code in the factory records`;
-		section.querySelector(".vst-code-span").textContent = core.spanText(page);
+		/** @type {HTMLElement} */ (section.querySelector(".vst-code-span")).textContent = core.spanText(page);
 
-		section.querySelector(".vst-code-models .vst-breakdowns").replaceChildren(
+		/** @type {HTMLElement} */ (section.querySelector(".vst-code-models .vst-breakdowns")).replaceChildren(
 			...page.by_model.map((c) => modelItem(c, page.total)),
 		);
-		section.querySelector(".vst-code-years tbody").replaceChildren(
+		/** @type {HTMLElement} */ (section.querySelector(".vst-code-years tbody")).replaceChildren(
 			...page.by_year.map((y) => row([y.model_year, core.formatNumber(y.count), core.shareText(y.count, page.total)])),
 		);
-		section.querySelector(".vst-code-lines tbody").replaceChildren(
+		/** @type {HTMLElement} */ (section.querySelector(".vst-code-lines tbody")).replaceChildren(
 			...page.by_line.map((l) =>
 				row([`${l.name} (${l.model_code})`, core.formatNumber(l.count), core.shareText(l.count, page.total)]),
 			),
 		);
 
-		const pairings = section.querySelector(".vst-code-pairings");
+		const pairings = /** @type {HTMLElement} */ (section.querySelector(".vst-code-pairings"));
 		const paired = PAIRED[page.kind];
 		if (paired) {
-			pairings.querySelector("caption").textContent = paired.caption;
-			pairings.querySelector(".vst-code-pairings-kind").textContent = paired.column;
-			pairings.querySelector("tbody").replaceChildren(
+			/** @type {HTMLElement} */ (pairings.querySelector("caption")).textContent = paired.caption;
+			/** @type {HTMLElement} */ (pairings.querySelector(".vst-code-pairings-kind")).textContent = paired.column;
+			/** @type {HTMLElement} */ (pairings.querySelector("tbody")).replaceChildren(
 				...page.pairings.map((p) => {
 					const cell = element("span", "vst-code-cell");
 					if (p.code) cell.append(swatch(paired.kind, p.code));
@@ -135,8 +183,8 @@
 		}
 		pairings.hidden = !paired || page.pairings.length === 0;
 
-		const fits = section.querySelector(".vst-code-fits");
-		fits.querySelector(".vst-code-fits-list").replaceChildren(
+		const fits = /** @type {HTMLElement} */ (section.querySelector(".vst-code-fits"));
+		/** @type {HTMLElement} */ (fits.querySelector(".vst-code-fits-list")).replaceChildren(
 			...page.fits.map((fit) => {
 				const parts = core.fitParts(fit);
 				const item = element("li", "vst-history-item");
@@ -152,36 +200,46 @@
 		// A code only cars on record from a parts catalogue carry has no factory production to show (card 388).
 		const factory = page.total > 0;
 		for (const selector of [".vst-stats", ".vst-code-models", ".vst-code-years", ".vst-code-lines", ".vst-provenance"])
-			section.querySelector(selector).hidden = !factory;
-		if (!factory) section.querySelector(".vst-code-span").textContent = "No car in the factory records carries this code.";
-		renderCatalogue(section.querySelector(".vst-code-catalogue"), page.catalogue);
+			/** @type {HTMLElement} */ (section.querySelector(selector)).hidden = !factory;
+		if (!factory) /** @type {HTMLElement} */ (section.querySelector(".vst-code-span")).textContent = "No car in the factory records carries this code.";
+		renderCatalogue(/** @type {HTMLElement} */ (section.querySelector(".vst-code-catalogue")), page.catalogue);
 
 		section.hidden = false;
 	}
 
 	// An option code's cars on record from a parts catalogue, counted apart from the factory records (card 388).
+	/**
+	 * @param {HTMLElement} block
+	 * @param {CatalogueOption | null} catalogue
+	 */
 	function renderCatalogue(block, catalogue) {
 		block.hidden = !catalogue;
 		if (!catalogue) return;
 		const parts = core.catalogueParts(catalogue);
-		block.querySelector(".vst-code-catalogue-total").textContent = parts.total;
-		block.querySelector(".vst-code-catalogue-label").textContent = parts.label;
-		block.querySelector(".vst-code-catalogue-span").textContent = parts.span;
-		block.querySelector(".vst-code-catalogue-lines tbody").replaceChildren(...parts.lines.map(row));
-		block.querySelector(".vst-code-catalogue-rule").textContent = parts.rule;
-		block.querySelector(".vst-code-catalogue-items").replaceChildren(...parts.items.map((text) => element("li", "", text)));
-		block.querySelector(".vst-code-catalogue-some").replaceChildren(...parts.some.map((text) => element("li", "", text)));
-		block.querySelector(".vst-code-catalogue-some-h").hidden = parts.some.length === 0;
-		block.querySelector(".vst-code-catalogue-source").textContent = parts.source;
+		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-total")).textContent = parts.total;
+		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-label")).textContent = parts.label;
+		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-span")).textContent = parts.span;
+		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-lines tbody")).replaceChildren(...parts.lines.map(row));
+		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-rule")).textContent = parts.rule;
+		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-items")).replaceChildren(...parts.items.map((text) => element("li", "", text)));
+		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-some")).replaceChildren(...parts.some.map((text) => element("li", "", text)));
+		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-some-h")).hidden = parts.some.length === 0;
+		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-source")).textContent = parts.source;
 	}
 
 	// The colour chart (card 391): a swatch card per paint or interior, drawn as each scrolls into view.
+	/**
+	 * @param {HTMLElement} root
+	 * @param {"paint" | "interior" | "option"} kind
+	 * @param {CodeIndexEntry[]} codes
+	 * @returns {Promise<void>}
+	 */
 	async function renderChart(root, kind, codes) {
-		const section = root.querySelector(".vst-code-index");
-		const tools = section.querySelector(".vst-chart-tools");
-		const chart = section.querySelector(".vst-chart");
-		const table = section.querySelector(".vst-code-table");
-		const swatch = globalThis.VinSwatch;
+		const section = /** @type {HTMLElement} */ (root.querySelector(".vst-code-index"));
+		const tools = /** @type {HTMLElement} */ (section.querySelector(".vst-chart-tools"));
+		const chart = /** @type {HTMLElement} */ (section.querySelector(".vst-chart"));
+		const table = /** @type {HTMLElement} */ (section.querySelector(".vst-code-table"));
+		const swatch = globals.VinSwatch;
 		if (kind === "option" || !swatch) {
 			tools.hidden = chart.hidden = true;
 			table.hidden = false;
@@ -189,7 +247,7 @@
 		}
 		const data = await swatch.load().catch(() => null);
 		const style = root.dataset.codeRoutes;
-		const sortSelect = tools.querySelector('select[name="chart-sort"]');
+		const sortSelect = /** @type {HTMLSelectElement} */ (tools.querySelector('select[name="chart-sort"]'));
 		const draw = () => {
 			const watcher =
 				"IntersectionObserver" in globalThis
@@ -198,8 +256,8 @@
 								for (const entry of entries) {
 									if (!entry.isIntersecting) continue;
 									observer.unobserve(entry.target);
-									const { chartKind, chartCode } = entry.target.dataset;
-									swatch.render(entry.target, { kind: chartKind, code: chartCode }).catch(() => {});
+									const { chartKind, chartCode } = /** @type {HTMLElement} */ (entry.target).dataset;
+									swatch.render(/** @type {HTMLElement} */ (entry.target), { kind: chartKind, code: chartCode }).catch(() => {});
 								}
 							},
 							{ rootMargin: "300px" },
@@ -225,15 +283,16 @@
 				}),
 			);
 		};
+		/** @param {string | undefined} view */
 		const show = (view) => {
 			chart.hidden = view !== "chart";
 			table.hidden = view === "chart";
-			tools.querySelector('select[name="chart-sort"]').closest("label").hidden = view !== "chart";
-			tools.querySelectorAll(".vst-chart-view").forEach((b) => {
+			/** @type {HTMLLabelElement} */ (/** @type {HTMLSelectElement} */ (tools.querySelector('select[name="chart-sort"]')).closest("label")).hidden = view !== "chart";
+			/** @type {NodeListOf<HTMLButtonElement>} */ (tools.querySelectorAll(".vst-chart-view")).forEach((b) => {
 				b.setAttribute("aria-pressed", String(b.dataset.view === view));
 			});
 		};
-		tools.querySelectorAll(".vst-chart-view").forEach((button) => {
+		/** @type {NodeListOf<HTMLButtonElement>} */ (tools.querySelectorAll(".vst-chart-view")).forEach((button) => {
 			button.onclick = () => show(button.dataset.view);
 		});
 		sortSelect.onchange = draw;
@@ -242,11 +301,16 @@
 		show("chart");
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @param {"paint" | "interior" | "option"} kind
+	 * @param {CodeIndexEntry[]} codes
+	 */
 	function renderIndex(root, kind, codes) {
 		const style = root.dataset.codeRoutes;
-		const section = root.querySelector(".vst-code-index");
-		section.querySelector(".vst-name").textContent = core.KIND_PLURALS[kind];
-		section.querySelector("tbody").replaceChildren(
+		const section = /** @type {HTMLElement} */ (root.querySelector(".vst-code-index"));
+		/** @type {HTMLElement} */ (section.querySelector(".vst-name")).textContent = /** @type {string} */ (core.KIND_PLURALS[kind]);
+		/** @type {HTMLElement} */ (section.querySelector("tbody")).replaceChildren(
 			...codes.map((entry) => {
 				const parts = core.indexEntryParts(entry);
 				const cell = element("span", "vst-code-cell");
@@ -258,16 +322,25 @@
 		section.hidden = false;
 	}
 
+	/**
+	 * @param {string} url
+	 * @returns {Promise<CodeReply>}
+	 */
 	async function fetchJson(url) {
 		const response = await fetch(url, { headers: { Accept: "application/json" } });
 		if (response.status === HTTP_TOO_MANY_REQUESTS) return { status: "limited" };
 		if (!response.ok) return { status: "error" };
-		return (await response.json()).message;
+		return /** @type {{message: CodeReply}} */ (await response.json()).message;
 	}
 
+	/**
+	 * @param {HTMLElement} root
+	 * @param {CodeRoute} route
+	 * @returns {Promise<void>}
+	 */
 	async function show(root, route) {
 		setStatus(root, MESSAGES.busy, "busy");
-		root.querySelectorAll(".vst-code-nav a").forEach((link) => {
+		/** @type {NodeListOf<HTMLAnchorElement>} */ (root.querySelectorAll(".vst-code-nav a")).forEach((link) => {
 			if (link.dataset.kind === route.kind) link.setAttribute("aria-current", "page");
 		});
 		try {
@@ -276,7 +349,7 @@
 				const reply = await fetchJson(`${root.dataset.codeEndpoint}?${query}`);
 				if (reply.status === "found") {
 					setStatus(root, "");
-					renderPage(root, reply.page);
+					renderPage(root, /** @type {CodePage} */ (reply.page));
 					fillSwatches(root);
 					return;
 				}
@@ -284,7 +357,7 @@
 					setStatus(root, reply.status === "limited" ? MESSAGES.limited : MESSAGES.failed, "error");
 					return;
 				}
-				setStatus(root, reply.message, "notice");
+				setStatus(root, /** @type {string} */ (reply.message), "notice");
 			}
 			const reply = await fetchJson(`${root.dataset.indexEndpoint}?${new URLSearchParams({ kind: route.kind })}`);
 			if (reply.status !== "found") {
@@ -292,15 +365,15 @@
 				return;
 			}
 			if (!route.code) setStatus(root, route.invalid ? MESSAGES.invalid : "", "notice");
-			renderIndex(root, route.kind, reply.codes);
+			renderIndex(root, /** @type {"paint" | "interior" | "option"} */ (route.kind), /** @type {CodeIndexEntry[]} */ (reply.codes));
 			fillSwatches(root);
-			renderChart(root, route.kind, reply.codes);
+			renderChart(root, /** @type {"paint" | "interior" | "option"} */ (route.kind), /** @type {CodeIndexEntry[]} */ (reply.codes));
 		} catch {
 			setStatus(root, MESSAGES.failed, "error");
 		}
 	}
 
-	document.querySelectorAll(".vst-codes").forEach((root) => {
+	/** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".vst-codes")).forEach((root) => {
 		const route = core.parseCodeRoute(location.pathname, location.search);
 		if (route) show(root, route);
 		else setStatus(root, MESSAGES.invalid, "notice");

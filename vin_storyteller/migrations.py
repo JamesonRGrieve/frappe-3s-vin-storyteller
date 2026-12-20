@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
-from vin_storyteller.dbapi import Connection
+from vin_storyteller.dbapi import Connection, Row
 
 MIGRATIONS_DIR = Path(__file__).parent / "sql" / "migrations"
 ADMIN_USER_ENV = "VIN_STORYTELLER_DB_ADMIN_USER"
@@ -53,7 +53,7 @@ def statements(sql: str, dialect: str) -> list[str]:
 	return [s.strip() for s in body.split(";") if s.strip()]
 
 
-def _execute(connection: Connection, sql: str, params: tuple = ()) -> list[tuple]:
+def _execute(connection: Connection, sql: str, params: tuple[object, ...] = ()) -> list[Row]:
 	cursor = connection.cursor()
 	try:
 		cursor.execute(sql, params)

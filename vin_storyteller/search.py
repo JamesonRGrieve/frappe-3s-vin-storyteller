@@ -9,9 +9,15 @@ from __future__ import annotations
 import csv
 import io
 import re
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
+from typing import TYPE_CHECKING, cast
 
 from vin_storyteller.story import CODE_PATTERN, full_year, model_name
+
+if TYPE_CHECKING:
+	from vin_storyteller.dbapi import Row
+	from vin_storyteller.stats import Region
 
 PAGE_SIZE = 50
 MAX_SCAN = 20000  # rows a search reads before region filtering; past it the answer says it was cut short
@@ -83,30 +89,30 @@ class SearchQuery:
 		return "|".join(str(v) if not isinstance(v, tuple) else ",".join(v) for v in asdict(self).values())
 
 
-def _list(params: dict, name: str) -> tuple[str, ...]:
+def _list(params: Mapping[str, object], name: str) -> tuple[str, ...]:
 	raw = params.get(name) or ""
-	values = raw if isinstance(raw, (list, tuple)) else str(raw).split(",")
+	values = cast("Sequence[str]", raw) if isinstance(raw, (list, tuple)) else str(raw).split(",")
 	out = tuple(dict.fromkeys(v.strip() for v in values if v and v.strip()))
 	if len(out) > LIST_MAX:
 		raise InvalidSearch(f"too many values for {name}")
 	return out
 
 
-def _code(params: dict, name: str) -> str:
+def _code(params: Mapping[str, object], name: str) -> str:
 	code = str(params.get(name) or "").strip().upper()
 	if code and not CODE_PATTERN.match(code):
 		raise InvalidSearch(f"{name} must be a 2-4 character code")
 	return code
 
 
-def _built(params: dict, name: str) -> str:
+def _built(params: Mapping[str, object], name: str) -> str:
 	built = str(params.get(name) or "").strip()
 	if built and not BUILT_PATTERN.match(built):
 		raise InvalidSearch(f"{name} must be a build month YYMM or production period YYMMP")
 	return built
 
 
-def parse_query(params: dict) -> SearchQuery:
+def parse_query(params: Mapping[str, object]) -> SearchQuery:
 	"""A search from request parameters (q, model, market, region, from, to, paint, interior, option, page; line,
 	built or built_from/built_to, sort, desc, exact, series)."""
 	text = re.sub(r"\s+", "", str(params.get("q") or "")).upper()
@@ -114,7 +120,7 @@ def parse_query(params: dict) -> SearchQuery:
 		raise InvalidSearch(
 			"search text is a VIN or chassis-number fragment or a code: 2-17 letters and digits"
 		)
-	years = {}
+	years: dict[str, str] = {}
 	for name in ("from", "to"):
 		year = str(params.get(name) or "").strip()
 		if year and not YEAR_PATTERN.match(year):
@@ -124,7 +130,7 @@ def parse_query(params: dict) -> SearchQuery:
 	if any(m not in MODEL_NAMES for m in models):
 		raise InvalidSearch("model must be 3000GT, Stealth or GTO")
 	try:
-		page = max(1, int(params.get("page") or 1))
+		page = max(1, int(cast("str | int", params.get("page") or 1)))
 	except ValueError as error:
 		raise InvalidSearch("page must be a number") from error
 	lines = tuple(line.upper() for line in _list(params, "line"))
@@ -181,7 +187,7 @@ class FoundCar:
 	provenance: str
 
 
-def found_car(row: tuple, region) -> FoundCar:
+def found_car(row: Row, region: Region) -> FoundCar:
 	"""A FoundCar from a repository row and its stats.Region."""
 	(
 		vin,
@@ -282,7 +288,7 @@ def chassis_on_record_key(text: str) -> str:
 	return f"{chassis[1]}-0{chassis[2]}" if chassis else ""
 
 
-def missing_entry(row: tuple, vin: str = "") -> MissingEntry:
+def missing_entry(row: Row, vin: str = "") -> MissingEntry:
 	market, year, pattern, first, last, note = row
 	span = first if first == last else f"{first}-{last}"
 	return MissingEntry(
@@ -338,7 +344,7 @@ def in_built_range(built: str, low: str, high: str) -> bool:
 	return not (high and key[: len(high) + 1] > calendar_built(high))
 
 
-SORT_KEYS = {
+SORT_KEYS: dict[str, Callable[[FoundCar], tuple[str, ...]]] = {
 	"": lambda c: (c.model_year, c.vin),
 	"vin": lambda c: (c.vin,),
 	"built": lambda c: (calendar_built(c.built), c.vin),
@@ -367,12 +373,12 @@ class Share:
 BREAKDOWNS = ("paint", "interior", "option", "grade", "line", "model_year", "region")
 
 
-def breakdown(cars: list[FoundCar], names: dict[str, dict[str, str]]) -> dict[str, list[dict]]:
+def breakdown(cars: list[FoundCar], names: dict[str, dict[str, str]]) -> dict[str, list[dict[str, object]]]:
 	"""How a search's cars split by paint, interior, option, grade, model line, model year and region: the
 	BREAKDOWN_TOP largest values with counts and percentages, the rest summed as 'other'. `names` gives display
 	names per facet and code (paint and interior names, grade texts)."""
 	total = len(cars)
-	facets = {
+	facets: dict[str, Callable[[FoundCar], str]] = {
 		"paint": lambda c: c.paint,
 		"interior": lambda c: c.interior,
 		"option": lambda c: f"{c.model_code} {c.option}".strip(),
@@ -381,7 +387,7 @@ def breakdown(cars: list[FoundCar], names: dict[str, dict[str, str]]) -> dict[st
 		"model_year": lambda c: c.model_year,
 		"region": lambda c: c.region,
 	}
-	out: dict[str, list[dict]] = {}
+	out: dict[str, list[dict[str, object]]] = {}
 	for facet, value in facets.items():
 		counts: dict[str, int] = {}
 		for car in cars:

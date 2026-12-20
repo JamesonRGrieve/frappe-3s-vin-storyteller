@@ -19,6 +19,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import cast
 
 from vin_storyteller.story import (
 	MISSING,
@@ -170,7 +171,7 @@ def region_note(region: Region) -> str:
 
 def spec_market(descriptions: Iterable[str]) -> str | None:
 	"""The market an export car's option items name ("ENGLAND SPEC" -> England), or None when none does."""
-	markets = set()
+	markets: set[str] = set()
 	for description in descriptions:
 		match = SPEC_ITEM.match((description or "").strip().upper())
 		if match:
@@ -282,8 +283,13 @@ class Catalogue:
 	item_names: dict[str, str] | None = None
 
 	def items(
-		self, model_code: str, option: str, classification: str, model_year: str, fallback: dict
-	) -> tuple:
+		self,
+		model_code: str,
+		option: str,
+		classification: str,
+		model_year: str,
+		fallback: dict[tuple[str, str, str], tuple[str, ...]],
+	) -> tuple[str, ...] | None:
 		"""The option items a car's option code fits for its grade and model year (else any year's), or None
 		when the catalogue holds none."""
 		key = (model_code, option.strip(), classification.strip())
@@ -337,26 +343,28 @@ def _code(raw: str, placeholder: str) -> str:
 	return "" if code in ("", placeholder) else code
 
 
-class _Index:
+class _Index[T]:
 	"""Values in first-seen order, each with its index."""
 
-	def __init__(self):
-		self.values: dict = {}
+	def __init__(self) -> None:
+		self.values: dict[T, int] = {}
 
-	def __call__(self, value) -> int:
+	def __call__(self, value: T) -> int:
 		return self.values.setdefault(value, len(self.values))
 
 
-def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue) -> dict:
+def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue) -> dict[str, object]:
 	"""The stats page's data: dimensions (years, models, regions), and per facet its values and rows of
 	[year, model, region, value, cars] (indexes into the dimension and value lists)."""
 	rows = list(rows)
 	digits = destination_digits(catalogue.destinations)
-	years, models, regions = _Index(), _Index(), _Index()
-	values = {facet: _Index() for facet in FACETS}
-	counts: dict[str, dict[tuple, int]] = {facet: {} for facet in FACETS}
+	years: _Index[str] = _Index()
+	models: _Index[str] = _Index()
+	regions: _Index[Region] = _Index()
+	values: dict[str, _Index[str | tuple[str, str]]] = {facet: _Index() for facet in FACETS}
+	counts: dict[str, dict[tuple[int, ...], int]] = {facet: {} for facet in FACETS}
 
-	spec_totals: dict[tuple, int] = {}
+	spec_totals: dict[tuple[str, ...], int] = {}
 	for row in rows:  # the original storyteller's "identical cars": same year, line, colours and option code
 		spec = _spec(row)
 		spec_totals[spec] = spec_totals.get(spec, 0) + row.count
@@ -392,7 +400,7 @@ def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue) -> dict:
 		tier = rarity_tier(spec_totals[_spec(row)]) or "common"
 		items = catalogue.items(row.model_code, row.equipment, row.classification, row.model_year, any_year)
 		year = full_year(row.model_year) if row.model_year else ""
-		facet_values = {
+		facet_values: dict[str, str | tuple[str, str]] = {
 			"paint": paint,
 			"interior": interior,
 			"line": _line_name(row),
@@ -428,7 +436,7 @@ def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue) -> dict:
 	}
 
 
-def _spec(row: StatsRow) -> tuple:
+def _spec(row: StatsRow) -> tuple[str, ...]:
 	return (
 		row.model_year,
 		row.model_key,
@@ -439,23 +447,25 @@ def _spec(row: StatsRow) -> tuple:
 	)
 
 
-def _describe(facet: str, value, catalogue: Catalogue) -> dict:
+def _describe(facet: str, value: str | tuple[str, str], catalogue: Catalogue) -> dict[str, object]:
 	"""A facet value as the page shows it."""
+	text = cast("str", value)
+	pair = cast("tuple[str, str]", value)
 	if facet == "paint":
-		return {"code": value, "name": catalogue.paint_names.get(value, MISSING) if value else NOT_RECORDED}
+		return {"code": text, "name": catalogue.paint_names.get(text, MISSING) if text else NOT_RECORDED}
 	if facet == "interior":
 		return {
-			"code": value,
-			"name": catalogue.interior_names.get(value, MISSING) if value else NOT_RECORDED,
+			"code": text,
+			"name": catalogue.interior_names.get(text, MISSING) if text else NOT_RECORDED,
 		}
 	if facet == "colours":
-		return {"paint": value[0], "interior": value[1]}
+		return {"paint": pair[0], "interior": pair[1]}
 	if facet == "rarity":
-		return {"code": value, "name": RARITY_NAMES[value], "order": RARITY_ORDER.index(value)}
+		return {"code": text, "name": RARITY_NAMES[text], "order": RARITY_ORDER.index(text)}
 	if facet == "options":
-		return {"code": value, "name": (catalogue.item_names or {}).get(value, MISSING)}
+		return {"code": text, "name": (catalogue.item_names or {}).get(text, MISSING)}
 	if facet == "option_records":
-		return {"code": value, "name": OPTIONS_ON_RECORD_NAMES[value]}
+		return {"code": text, "name": OPTIONS_ON_RECORD_NAMES[text]}
 	if facet == "month":
-		return {"code": value, "name": value or NOT_RECORDED}
+		return {"code": text, "name": text or NOT_RECORDED}
 	return {"name": value}

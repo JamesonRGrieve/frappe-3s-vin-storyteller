@@ -10,8 +10,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import cast
 
-from vin_storyteller.dbapi import Connection
+from vin_storyteller.dbapi import Connection, Row
 from vin_storyteller.search import (
 	AUSTRALIAN_YEARS,
 	MAX_SCAN,
@@ -128,7 +129,7 @@ class ProductionRecords:
 		self.connection = connection
 		self.placeholder = PARAMSTYLES[paramstyle]
 
-	def _rows(self, sql: str, params: tuple) -> list[tuple]:
+	def _rows(self, sql: str, params: tuple[object, ...]) -> list[Row]:
 		cursor = self.connection.cursor()
 		try:
 			cursor.execute(sql.replace("%s", self.placeholder), params)
@@ -136,18 +137,20 @@ class ProductionRecords:
 		finally:
 			cursor.close()
 
-	def _one(self, sql: str, params: tuple) -> tuple | None:
+	def _one(self, sql: str, params: tuple[object, ...]) -> Row | None:
 		rows = self._rows(sql, params)
 		return rows[0] if rows else None
 
-	def _count_plant(self, where: str, params: tuple) -> int:
+	def _count_plant(self, where: str, params: tuple[object, ...]) -> int:
 		"""Factory-record cars of every market matching `where`: the whole plant's output."""
-		return int(
+		row: Row = cast(
+			"Row",
 			self._one(
 				f"SELECT COUNT(*) FROM Production WHERE ({where}) AND {FACTORY}",
 				(*params, *FACTORY_PROVENANCES),
-			)[0]
+			),
 		)
+		return int(row[0])
 
 	def _plant_year_position(self, car: Car, vin: str) -> Position:
 		"""Its place in the whole plant's output for its model year (every 3000GT, Stealth and GTO, every market).
@@ -164,16 +167,18 @@ class ProductionRecords:
 			self._count_plant(earlier, params) + 1, self._count_plant("ModelYear = %s", (car.model_year,))
 		)
 
-	def _count(self, where: str, params: tuple, market: str = "us") -> int:
+	def _count(self, where: str, params: tuple[object, ...], market: str = "us") -> int:
 		"""Factory-record cars in the same market matching `where`: records from other sources never shift a count."""
-		return int(
+		row: Row = cast(
+			"Row",
 			self._one(
 				f"SELECT COUNT(*) FROM Production WHERE ({where}) AND {FACTORY} AND {MARKETS[market]}",
 				(*params, *FACTORY_PROVENANCES),
-			)[0]
+			),
 		)
+		return int(row[0])
 
-	def _earliest(self, where: str, params: tuple) -> str | None:
+	def _earliest(self, where: str, params: tuple[object, ...]) -> str | None:
 		"""The earliest 'YYMMP' build date matching `where`, in calendar order: a 1999 build ('99...') comes before a
 		2000 one ('00...'), which a plain MIN would put first."""
 		row = self._one(
@@ -184,7 +189,7 @@ class ProductionRecords:
 		)
 		return (row[0] or row[1]) if row else None
 
-	def _breakdown(self, scope: str, where: str, params: tuple) -> Breakdown:
+	def _breakdown(self, scope: str, where: str, params: tuple[object, ...]) -> Breakdown:
 		"""Factory-record cars of every model and market matching `where`, by model (3000GT, Stealth, GTO)."""
 		rows = self._rows(
 			"SELECT m.Model, COUNT(*) FROM Production p JOIN Model m ON m.ModelCode = p.Model "
@@ -448,7 +453,7 @@ class ProductionRecords:
 			breakdowns=self.breakdowns(car),
 		)
 
-	def _coded_exterior(self, car: Car, manufacturer: str, paint: tuple | None) -> Coded:
+	def _coded_exterior(self, car: Car, manufacturer: str, paint: Row | None) -> Coded:
 		return _unrecorded(car.exterior) or Coded(
 			car.exterior, exterior_description(manufacturer, *paint) if paint else MISSING
 		)
@@ -498,7 +503,7 @@ class ProductionRecords:
 			for code, paint in self._rows("SELECT Code, PaintCode FROM PaintAlias", ())
 		}
 
-	def paint_row(self, code: str) -> tuple | None:
+	def paint_row(self, code: str) -> Row | None:
 		"""A paint's (Mitsubishi, Dodge) names: its own row, else its plain code's for a CAPS "A" form (RA5 is R25,
 		Morocco Red Mica), so a car or page with an "A" code is never shown as undecoded when its paint is named."""
 		query = "SELECT MitsubishiDescription, DodgeDescription FROM Exterior WHERE ExteriorCode = %s"
@@ -529,7 +534,7 @@ class ProductionRecords:
 			return f"p.Exterior IN ({', '.join(['%s'] * len(family))})", family
 		return f"{CODE_COLUMNS[kind]} = %s", (code,)
 
-	def _line_tally(self, where: str, scoped: tuple) -> Tally:
+	def _line_tally(self, where: str, scoped: tuple[object, ...]) -> Tally:
 		return tally(
 			LineRow(year, manufacturer, model, trim, line_code, int(n))
 			for year, manufacturer, model, trim, line_code, n in self._rows(
@@ -614,7 +619,7 @@ class ProductionRecords:
 			items=catalogue_items((f.strip() for f in features.split("|")) for _, features in lists.values()),
 		)
 
-	def _pairings(self, kind: str, where: str, scoped: tuple) -> tuple[Pairing, ...]:
+	def _pairings(self, kind: str, where: str, scoped: tuple[object, ...]) -> tuple[Pairing, ...]:
 		"""A paint's interiors, or an interior's paints, most-built first."""
 		if kind == "paint":
 			rows = self._rows(
@@ -648,7 +653,9 @@ class ProductionRecords:
 		]
 		return tuple(sorted(pairings, key=lambda p: (-p.count, p.code)))
 
-	def _fits(self, code: str, model_code: str, where: str, scoped: tuple) -> tuple[OptionFit, ...]:
+	def _fits(
+		self, code: str, model_code: str, where: str, scoped: tuple[object, ...]
+	) -> tuple[OptionFit, ...]:
 		"""What the catalogue says an option code fits, per grade and model year, with the cars built so."""
 		entries: dict[tuple[str, str, str], str] = {}
 		for source, grade, year, items in self._rows(

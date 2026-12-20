@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import calendar
 import re
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
+from typing import cast
 
 VIN_PATTERN = re.compile(r"^[A-HJ-NPR-Z0-9]{17}$")  # 17 characters, never I, O or Q
 MISSING = "MISSING"  # the record's own placeholder for an undeciphered code
@@ -19,7 +21,7 @@ class InvalidVin(ValueError):
 	"""Raised when the input cannot be a VIN."""
 
 
-def normalize_vin(raw: str) -> str:
+def normalize_vin(raw: str | None) -> str:
 	"""The VIN in canonical form (upper case, no whitespace), or InvalidVin."""
 	vin = "".join((raw or "").split()).upper()
 	if not VIN_PATTERN.match(vin):
@@ -448,7 +450,7 @@ class Story:
 			found = [Rarity("spec", self.among_identical.total, COMMON_TIER)]
 		return sorted(found, key=lambda r: (TIER_ORDER.index(r.tier), r.total))
 
-	def as_dict(self) -> dict:
+	def as_dict(self) -> dict[str, object]:
 		rarities = self.rarities
 		return {
 			**asdict(self),
@@ -499,7 +501,7 @@ def build_order(built: str) -> str:
 BUILT_PATTERN = re.compile(r"^[0-9]{4}[1-3]$")
 
 
-def build_span(dates) -> tuple[str, str] | None:
+def build_span(dates: Iterable[str | None]) -> tuple[str, str] | None:
 	"""The first and last of some 'YYMMP' build dates, in calendar order; None when none is a date."""
 	valid = sorted((d for d in dates if d and BUILT_PATTERN.match(d)), key=build_order)
 	return (valid[0], valid[-1]) if valid else None
@@ -554,11 +556,11 @@ class Tally:
 	by_line: tuple[LineCount, ...]  # largest first
 
 
-def tally(rows) -> Tally:
+def tally(rows: Iterable[LineRow]) -> Tally:
 	"""A code's production by model, by model year and by model line, from its LineRows."""
 	models: dict[str, int] = {}
 	years: dict[str, int] = {}
-	lines: dict[tuple, int] = {}
+	lines: dict[tuple[str, str, str, str], int] = {}
 	for row in rows:
 		models[model_name(row.model)] = models.get(model_name(row.model), 0) + row.count
 		year = full_year(row.model_year) if row.model_year else ""
@@ -631,7 +633,7 @@ class CatalogueOption:
 	items: tuple[CatalogueItem, ...]  # listed by at least CATALOGUE_MIN_CARS cars, most-listed first
 
 
-def catalogue_items(lists) -> tuple[CatalogueItem, ...]:
+def catalogue_items(lists: Iterable[Iterable[str]]) -> tuple[CatalogueItem, ...]:
 	"""An option code's items from its cars' own lists (each an iterable of item texts), by the 3-cars rule. Group
 	markers ("KXX + QXX") stand for items, not items themselves, so they never count."""
 	lists = [{item for item in found if item and not GROUP_MARKER.match(item)} for found in lists]
@@ -646,7 +648,7 @@ def catalogue_items(lists) -> tuple[CatalogueItem, ...]:
 	)
 
 
-def month_span(dates) -> tuple[str, str] | None:
+def month_span(dates: Iterable[str | None]) -> tuple[str, str] | None:
 	"""The first and last of some 'YYMM' build months, in calendar order; None when none is a month."""
 	valid = sorted({d.strip() for d in dates if d and MONTH_PATTERN.match(d.strip())}, key=build_order)
 	return (valid[0], valid[-1]) if valid else None
@@ -689,15 +691,14 @@ class CodePage:
 	# option: its cars on record from a parts catalogue, counted apart from the factory total (card 388)
 	catalogue: CatalogueOption | None = None
 
-	def as_dict(self) -> dict:
-		data = {
+	def as_dict(self) -> dict[str, object]:
+		data: dict[str, object] = {
 			**asdict(self),
 			"by_line": [{**asdict(line), "name": line.name} for line in self.by_line],
 		}
 		if self.catalogue:
-			data["catalogue"]["by_line"] = [
-				{**asdict(line), "name": line.name} for line in self.catalogue.by_line
-			]
+			catalogue = cast("dict[str, object]", data["catalogue"])
+			catalogue["by_line"] = [{**asdict(line), "name": line.name} for line in self.catalogue.by_line]
 		return data
 
 
@@ -727,7 +728,7 @@ def code_page_endpoint(prefix: str, kind: str, code: str, model_code: str = "") 
 	return f"{prefix}/storyteller/{kind}/{tail}"
 
 
-def code_page_endpoints(prefix: str, index: dict[str, tuple]) -> list[str]:
+def code_page_endpoints(prefix: str, index: Mapping[str, tuple[CodeIndexEntry, ...]]) -> list[str]:
 	"""Every code page under ``prefix`` for the sitemap, from each kind's code index entries."""
 	return [
 		code_page_endpoint(prefix, kind, entry.code, entry.model_code)

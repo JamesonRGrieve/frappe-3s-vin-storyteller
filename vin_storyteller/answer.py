@@ -7,7 +7,7 @@ types that mean the database could not be read; the Frappe endpoint in api.py su
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from dataclasses import asdict
 
@@ -71,7 +71,7 @@ def answer(
 	raw_vin: str | None,
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
-) -> dict:
+) -> dict[str, object]:
 	"""The API response body for `raw_vin`: status invalid | not_found | found (with the story)."""
 	if is_chassis_number(raw_vin) or is_frame_number(raw_vin):
 		chassis_number = is_chassis_number(raw_vin)
@@ -135,7 +135,7 @@ def code_answer(
 	raw_model: str | None,
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
-) -> dict:
+) -> dict[str, object]:
 	"""The API response body for a code page: status invalid | not_found | found (with the page)."""
 	try:
 		kind, code, model_code = code_request(kind, raw_code, raw_model)
@@ -155,7 +155,7 @@ def index_answer(
 	kind: str | None,
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
-) -> dict:
+) -> dict[str, object]:
 	"""The API response body for a kind's index: every code with its total and models."""
 	if kind not in CODE_KINDS:
 		return {"status": "invalid", "message": KINDS_INVALID}
@@ -174,7 +174,7 @@ STATS_EMPTY = "There are no factory records to count yet."
 def stats_answer(
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
-) -> dict:
+) -> dict[str, object]:
 	"""The API response body for the stats page: status found (with the stats) | not_found."""
 	try:
 		with open_records() as records:
@@ -192,10 +192,10 @@ SEARCH_TOO_BROAD = "Narrow the search: give part of a VIN, a code, a model, a ye
 
 
 def search_answer(
-	params: dict,
+	params: Mapping[str, object],
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
-) -> dict:
+) -> dict[str, object]:
 	"""The API response body for a car search: status found (cars, total, page, pages, truncated; missing ranges,
 	and for "missing only" their sums by market and model year) | invalid."""
 	try:
@@ -235,10 +235,10 @@ def search_answer(
 
 
 def search_csv(
-	params: dict,
+	params: Mapping[str, object],
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
-) -> tuple[str, str] | dict:
+) -> tuple[str, str] | dict[str, object]:
 	"""Every car a search matches as CSV: (filename, text), or an invalid answer body."""
 	try:
 		query = parse_query(params)

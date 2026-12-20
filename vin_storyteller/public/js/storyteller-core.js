@@ -263,6 +263,17 @@
 	 */
 	const featuresText = (features) => (features || []).map((f) => `${f} · fitted at the factory (parts catalogue)`);
 
+	// What is wrong with a VIN as typed so far, or "" when nothing is.
+	/**
+	 * @param {string} vin
+	 * @returns {string}
+	 */
+	function vinProblem(vin) {
+		if (NOT_VIN_CHARACTER.test(vin)) return "Use letters and numbers only.";
+		if (LOOK_ALIKES.test(vin)) return "VINs never contain I, O or Q. Did you mean 1 or 0?";
+		return vin.length > VIN_LENGTH ? `That's more than ${VIN_LENGTH} characters.` : "";
+	}
+
 	// Live feedback while typing: the count so far and, once something is wrong, why. `ready` means the VIN
 	// can be looked up; nothing here blocks submitting (the submit handler validates again).
 	/**
@@ -277,11 +288,8 @@
 			return { count: "chassis?", state: "typing", ready: false, message: "" };
 		}
 		const count = `${vin.length} / ${VIN_LENGTH}`;
-		if (NOT_VIN_CHARACTER.test(vin)) return { count, state: "bad", ready: false, message: "Use letters and numbers only." };
-		if (LOOK_ALIKES.test(vin)) {
-			return { count, state: "bad", ready: false, message: "VINs never contain I, O or Q. Did you mean 1 or 0?" };
-		}
-		if (vin.length > VIN_LENGTH) return { count, state: "bad", ready: false, message: `That's more than ${VIN_LENGTH} characters.` };
+		const message = vinProblem(vin);
+		if (message) return { count, state: "bad", ready: false, message };
 		if (vin.length === VIN_LENGTH) return { count, state: "ready", ready: true, message: "" };
 		return { count, state: vin.length ? "typing" : "empty", ready: false, message: "" };
 	}
@@ -380,34 +388,51 @@
 	const STORY_CODE = /^[A-Z0-9-]{1,8}$/;
 	const BUILT = /^[0-9]{4}[0-3]$/;
 
+	// The search for the cars built exactly like this one.
+	/**
+	 * @param {Story} story
+	 * @returns {Record<string, string> | null}
+	 */
+	function twinsSearch(story) {
+		const codes = [story.exterior?.code, story.interior?.code, story.equipment?.code].map((code) => code || "");
+		if (!codes.every((code) => STORY_CODE.test(code)) || !/^[0-9]{4}$/.test(story.model_year || "")) return null;
+		const [paint = "", interior = "", option = ""] = codes;
+		return {
+			from: story.model_year,
+			to: story.model_year,
+			find_line: story.line_code,
+			find_paint: paint,
+			find_interior: interior,
+			find_option: option,
+			find_exact: "1",
+			find_sort: "vin",
+		};
+	}
+
+	// The search for the cars built in the same production period, or the same month.
+	/**
+	 * @param {Story} story
+	 * @param {string} kind
+	 * @returns {Record<string, string> | null}
+	 */
+	function builtSearch(story, kind) {
+		if (!BUILT.test(story.built_code || "")) return null;
+		const built = kind === "period" ? story.built_code : story.built_code.slice(0, 4);
+		const series = /^[a-z]{2,6}$/.test(story.series || "") ? { find_series: story.series } : {};
+		return { find_built_from: built, find_built_to: built, ...series, find_sort: "built" };
+	}
+
 	/**
 	 * @param {Story | null | undefined} story
 	 * @param {string} kind
 	 * @returns {string | null}
 	 */
 	function exploreHref(story, kind) {
-		const params = new URLSearchParams();
 		if (!story || story.partial || !STORY_CODE.test(story.line_code || "")) return null;
-		if (kind === "twins") {
-			const codes = [story.exterior?.code, story.interior?.code, story.equipment?.code];
-			if (!codes.every((c) => STORY_CODE.test(c || "")) || !/^[0-9]{4}$/.test(story.model_year || "")) return null;
-			params.set("from", story.model_year);
-			params.set("to", story.model_year);
-			params.set("find_line", story.line_code);
-			params.set("find_paint", /** @type {string} */ (codes[0]));
-			params.set("find_interior", /** @type {string} */ (codes[1]));
-			params.set("find_option", /** @type {string} */ (codes[2]));
-			params.set("find_exact", "1");
-			params.set("find_sort", "vin");
-		} else if (kind === "period" || kind === "month") {
-			if (!BUILT.test(story.built_code || "")) return null;
-			const built = kind === "period" ? story.built_code : story.built_code.slice(0, 4);
-			params.set("find_built_from", built);
-			params.set("find_built_to", built);
-			if (/^[a-z]{2,6}$/.test(story.series || "")) params.set("find_series", story.series);
-			params.set("find_sort", "built");
-		} else return null;
-		return `${STATS_PATH}?${params.toString()}#find`;
+		let search = null;
+		if (kind === "twins") search = twinsSearch(story);
+		else if (kind === "period" || kind === "month") search = builtSearch(story, kind);
+		return search && `${STATS_PATH}?${new URLSearchParams(search).toString()}#find`;
 	}
 
 	/**
@@ -429,6 +454,20 @@
 		return `${indexHref(kind)}?${query}`;
 	}
 
+	// The code and option model an address names: in its path (/option/<model>/<code>, /paint/<code>), else its query.
+	/**
+	 * @param {string} kind
+	 * @param {string[]} segments
+	 * @param {URLSearchParams} params
+	 * @returns {{code: string, model: string}}
+	 */
+	function routeCodes(kind, segments, params) {
+		const [first = "", second = ""] = segments;
+		if (kind !== "option") return { code: segments.length ? first : canonical(params.get("code")), model: "" };
+		if (segments.length) return { code: second, model: first };
+		return { code: canonical(params.get("code")), model: canonical(params.get("model")) };
+	}
+
 	// What a code page's address asks for: { kind, code, model } (code "" for the kind's index, and `invalid` when the
 	// address names something that can't be a code), or null when it isn't a code page's address.
 	/**
@@ -441,11 +480,7 @@
 		if (!match) return null;
 		const kind = /** @type {string} */ (match[1]);
 		const segments = (match[2] || "").split("/").filter(Boolean).map((s) => canonical(decoded(s)));
-		const params = new URLSearchParams(search || "");
-		let code = canonical(params.get("code"));
-		let model = canonical(params.get("model"));
-		if (segments.length) [code, model] = kind === "option" ? [segments[1] || "", /** @type {string} */ (segments[0])] : [/** @type {string} */ (segments[0]), ""];
-		if (kind !== "option") model = "";
+		const { code, model } = routeCodes(kind, segments, new URLSearchParams(search || ""));
 		if (!segments.length && !code && !model) return { kind, code: "", model: "" };
 		const valid = isCode(kind, code) && (kind !== "option" || MODEL_CODE.test(model));
 		return valid ? { kind, code, model } : { kind, code: "", model: "", invalid: true };
@@ -728,6 +763,93 @@
 
 	const CHART_SORTS = Object.freeze({ cars: "Most built", colour: "Colour", code: "Code" });
 
+	/** @typedef {Omit<ChartEntry, "by_model"> & {by_model: Map<string, number>}} ChartDraft A card while its codes are added up */
+
+	/**
+	 * @param {SwatchInfo} info
+	 * @param {CodeIndexEntry} entry
+	 * @returns {string}
+	 */
+	function chartName(info, entry) {
+		const described = entry.description !== UNDECODED ? entry.description : "";
+		return info.mitsubishi_name || info.name || info.description || described;
+	}
+
+	// An interior's colour and material, or a paint's finish.
+	/**
+	 * @param {"paint" | "interior"} kind
+	 * @param {SwatchInfo} info
+	 * @returns {string}
+	 */
+	function chartDetail(kind, info) {
+		if (kind !== "interior") return info.finish || "";
+		return [info.colour, info.material !== "unknown" ? info.material : ""].filter(Boolean).join(" ");
+	}
+
+	/**
+	 * @param {"paint" | "interior"} kind
+	 * @param {string} code
+	 * @param {SwatchInfo} info
+	 * @param {CodeIndexEntry} entry
+	 * @returns {ChartDraft}
+	 */
+	function chartDraft(kind, code, info, entry) {
+		return {
+			code,
+			also: [],
+			name: chartName(info, entry),
+			dodge_name: info.dodge_name && info.dodge_name !== info.mitsubishi_name ? info.dodge_name : "",
+			detail: chartDetail(kind, info),
+			years: yearsText(info.model_years),
+			hex: info.hex || info.sampled_hex || "",
+			total: 0,
+			by_model: new Map(),
+		};
+	}
+
+	// The code a card is filed under: a paint recorded under two codes goes on its plain code's card.
+	/**
+	 * @param {"paint" | "interior"} kind
+	 * @param {string} code
+	 * @param {Record<string, SwatchInfo>} table
+	 * @returns {string}
+	 */
+	function chartHome(kind, code, table) {
+		const same = kind === "paint" ? table[code]?.same_paint_as : "";
+		return same && table[same] ? same : code;
+	}
+
+	/**
+	 * @param {ChartDraft} card
+	 * @param {CodeIndexEntry} entry
+	 * @returns {void}
+	 */
+	function addToCard(card, entry) {
+		if (card.code !== entry.code) card.also.push(entry.code);
+		card.total += entry.total;
+		for (const m of entry.by_model || []) card.by_model.set(m.model, (card.by_model.get(m.model) || 0) + m.count);
+	}
+
+	/**
+	 * @param {ChartEntry} a
+	 * @param {ChartEntry} b
+	 */
+	const byCode = (a, b) => a.code.localeCompare(b.code);
+	/**
+	 * @param {ChartEntry} a
+	 * @param {ChartEntry} b
+	 */
+	const byColour = (a, b) => {
+		const [x, y] = [hueKey(a.hex), hueKey(b.hex)];
+		for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return /** @type {number} */ (x[i]) - /** @type {number} */ (y[i]);
+		return byCode(a, b);
+	};
+	/**
+	 * @param {ChartEntry} a
+	 * @param {ChartEntry} b
+	 */
+	const byCars = (a, b) => b.total - a.total || byCode(a, b);
+
 	// The chart's cards: one per paint (a code's "A" form, e.g. WA5, folds into its plain code W75 with its cars
 	// added) or per interior, with its names, years and cars by model, in the chosen order.
 	/**
@@ -739,46 +861,17 @@
 	 */
 	function chartEntries(kind, codes, data, sort = "cars") {
 		const table = data?.[kind] || {};
-		/** @type {Map<string, Omit<ChartEntry, "by_model"> & {by_model: Map<string, number>}>} */
+		/** @type {Map<string, ChartDraft>} */
 		const cards = new Map();
 		for (const entry of codes || []) {
-			const info = table[entry.code] || {};
-			const home = kind === "paint" && info.same_paint_as && table[info.same_paint_as] ? info.same_paint_as : entry.code;
-			const homeInfo = table[home] || info;
-			if (!cards.has(home)) {
-				cards.set(home, {
-					code: home,
-					also: [],
-					name: homeInfo.mitsubishi_name || homeInfo.name || homeInfo.description || (entry.description !== UNDECODED ? entry.description : ""),
-					dodge_name: homeInfo.dodge_name && homeInfo.dodge_name !== homeInfo.mitsubishi_name ? homeInfo.dodge_name : "",
-					detail: kind === "interior" ? [homeInfo.colour, homeInfo.material !== "unknown" ? homeInfo.material : ""].filter(Boolean).join(" ") : homeInfo.finish || "",
-					years: yearsText(homeInfo.model_years),
-					hex: homeInfo.hex || homeInfo.sampled_hex || "",
-					total: 0,
-					by_model: new Map(),
-				});
-			}
-			const card = /** @type {NonNullable<ReturnType<typeof cards.get>>} */ (cards.get(home));
-			if (home !== entry.code) card.also.push(entry.code);
-			card.total += entry.total;
-			for (const m of entry.by_model || []) card.by_model.set(m.model, (card.by_model.get(m.model) || 0) + m.count);
+			const home = chartHome(kind, entry.code, table);
+			const card = cards.get(home) ?? chartDraft(kind, home, table[home] || {}, entry);
+			cards.set(home, card);
+			addToCard(card, entry);
 		}
 		const list = [...cards.values()].map((c) => ({ ...c, also: c.also.sort(), by_model: [...c.by_model].map(([model, count]) => ({ model, count })) }));
-		/**
-		 * @param {ChartEntry} a
-		 * @param {ChartEntry} b
-		 */
-		const byCode = (a, b) => a.code.localeCompare(b.code);
-		/**
-		 * @param {ChartEntry} a
-		 * @param {ChartEntry} b
-		 */
-		const keyed = (a, b) => {
-			const [x, y] = [hueKey(a.hex), hueKey(b.hex)];
-			for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return /** @type {number} */ (x[i]) - /** @type {number} */ (y[i]);
-			return byCode(a, b);
-		};
-		return list.sort(sort === "code" ? byCode : sort === "colour" ? keyed : (a, b) => b.total - a.total || byCode(a, b));
+		if (sort === "code") return list.sort(byCode);
+		return list.sort(sort === "colour" ? byColour : byCars);
 	}
 
 	// A chart card's lines of text.

@@ -136,6 +136,20 @@
 		else h = (r - g) / d + 4;
 		return { h: h * 60, s, l };
 	}
+	// One channel of an HSL colour: where `t` (its hue offset, in turns) falls on the ramp between `p` and `q`.
+	/**
+	 * @param {number} p
+	 * @param {number} q
+	 * @param {number} t
+	 * @returns {number}
+	 */
+	function hueChannel(p, q, t) {
+		const u = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
+		if (u < 1 / 6) return p + (q - p) * 6 * u;
+		if (u < 1 / 2) return q;
+		if (u < 2 / 3) return p + (q - p) * (2 / 3 - u) * 6;
+		return p;
+	}
 	/**
 	 * @param {HSL} c
 	 * @returns {RGB}
@@ -145,15 +159,7 @@
 		if (s === 0) return { r: l, g: l, b: l };
 		const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
 		const p = 2 * l - q;
-		/** @param {number} t */
-		const channel = (t) => {
-			const u = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
-			if (u < 1 / 6) return p + (q - p) * 6 * u;
-			if (u < 1 / 2) return q;
-			if (u < 2 / 3) return p + (q - p) * (2 / 3 - u) * 6;
-			return p;
-		};
-		return { r: channel(hue + 1 / 3), g: channel(hue), b: channel(hue - 1 / 3) };
+		return { r: hueChannel(p, q, hue + 1 / 3), g: hueChannel(p, q, hue), b: hueChannel(p, q, hue - 1 / 3) };
 	}
 	/**
 	 * @param {RGB} c
@@ -296,6 +302,43 @@
 		cloth: Object.freeze({ gloss: 0.05, peel: 0.8 }),
 		unknown: Object.freeze({ gloss: 0.2, peel: 0.3 }),
 	});
+	// An interior measured from listing photos of cars with its code (operator 2026-10-27: sampled everywhere), or null.
+	/**
+	 * @param {InteriorEntry | undefined} entry
+	 * @param {string} named
+	 * @param {boolean} saysColour whether the name itself gives the colour
+	 */
+	function sampledLook(entry, named, saysColour) {
+		const base = parseHex(entry?.sampled_hex);
+		if (!base) return null;
+		const colour = entry?.colour || "";
+		return {
+			status: "sampled",
+			colour: saysColour ? "" : colour,
+			sampledCars: entry?.sampled_cars || 0,
+			label: named || colour || "Interior",
+			base,
+		};
+	}
+
+	// An interior drawn in its colour word's shade, or the neutral panel when no colour is on file.
+	/**
+	 * @param {InteriorEntry | undefined} entry
+	 * @param {string} named
+	 * @param {{hex: string} | null} ownTone
+	 * @param {{hex: string} | null} tableTone
+	 */
+	function tonedLook(entry, named, ownTone, tableTone) {
+		const tone = ownTone || tableTone;
+		const colour = entry?.colour || "";
+		return {
+			status: tone ? "named" : "missing",
+			colour: tableTone ? colour : "",
+			label: tone ? named || colour : NOT_ON_FILE,
+			base: /** @type {RGB} */ (parseHex(tone ? tone.hex : NEUTRAL)),
+		};
+	}
+
 	// The colour word comes from the description when it names one, else from the shipped table (named, from
 	// the catalogue's trim parts, or from the US trim letter); a letter-inferred colour is said to be likely.
 	/**
@@ -308,38 +351,16 @@
 		const named = description && description !== "MISSING" ? description : entry?.description || "";
 		const { material, confidence, basis } = interiorMaterial(entry, named);
 		const ownTone = interiorTone(named, tones);
-		const sampled = parseHex(entry?.sampled_hex);
-		const tone = ownTone || interiorTone(entry?.colour, tones);
-		const colourConfidence = ownTone ? "named" : tone ? /** @type {InteriorEntry} */ (entry).colour_confidence || "" : "";
-		if (sampled) {
-			// Measured from listing photos of cars with this code (operator 2026-10-27: sampled everywhere).
-			return {
-				kind: "interior",
-				status: "sampled",
-				material,
-				confidence,
-				basis,
-				colour: ownTone ? "" : /** @type {InteriorEntry} */ (entry).colour || "",
-				colourConfidence,
-				sampledCars: /** @type {InteriorEntry} */ (entry).sampled_cars || 0,
-				name: named,
-				label: named || /** @type {InteriorEntry} */ (entry).colour || "Interior",
-				base: /** @type {RGB} */ (sampled),
-				params: MATERIAL_PARAMS[material],
-			};
-		}
+		const tableTone = ownTone ? null : interiorTone(entry?.colour, tones);
 		return {
 			kind: "interior",
-			status: tone ? "named" : "missing",
 			material,
 			confidence,
 			basis,
-			colour: ownTone ? "" : tone ? /** @type {{colour: string}} */ (entry).colour : "",
-			colourConfidence,
+			colourConfidence: ownTone ? "named" : (tableTone && entry?.colour_confidence) || "",
 			name: named,
-			label: tone ? named || /** @type {{colour: string}} */ (entry).colour : NOT_ON_FILE,
-			base: /** @type {RGB} */ (parseHex(tone ? tone.hex : NEUTRAL)),
 			params: MATERIAL_PARAMS[material],
+			...(sampledLook(entry, named, Boolean(ownTone)) ?? tonedLook(entry, named, ownTone, tableTone)),
 		};
 	}
 
@@ -492,40 +513,76 @@
 	const FINISH_NAMES = { solid: "Solid", metallic: "Metallic", pearl: "Pearl" };
 	/** @type {Record<string, string>} */
 	const MATERIAL_NAMES = { leather: "Leather", cloth: "Cloth", unknown: "Trim material not on file" };
+	/** @typedef {{title: string, detail: string}} Caption */
+
+	/**
+	 * @param {Swatch} swatch
+	 * @param {boolean} onRecord whether the car's record has a paint code
+	 * @returns {Caption}
+	 */
+	function paintCaption(swatch, onRecord) {
+		const title = swatch.name || "Paint";
+		if (swatch.status === "missing") return { title, detail: onRecord ? NOT_ON_FILE : "No colour on record" };
+		const finish = FINISH_NAMES[/** @type {string} */ (swatch.finish)] || "";
+		const how = swatch.sampled ? "sampled from photos" : "approximate colour";
+		return { title, detail: swatch.approximate ? [finish, how].filter(Boolean).join(" · ") : finish };
+	}
+
+	// "Black leather", or "Black · Trim material not on file".
+	/**
+	 * @param {Swatch} swatch
+	 * @param {string} colour
+	 * @param {string} material
+	 * @returns {string}
+	 */
+	const trimText = (swatch, colour, material) =>
+		swatch.material === "unknown" ? `${colour} · ${material}` : `${colour} ${material.toLowerCase()}`;
+
+	// Where an interior's colour comes from: photos of so many cars, or a representative shade.
+	/**
+	 * @param {Swatch} swatch
+	 * @param {string} material
+	 * @returns {string}
+	 */
+	function interiorDetail(swatch, material) {
+		if (swatch.status === "sampled") {
+			const cars = swatch.sampledCars === 1 ? "1 car's" : `${swatch.sampledCars} cars'`;
+			const what = swatch.colour ? trimText(swatch, swatch.colour, material) : material;
+			return `${what} · sampled from ${cars} photos`;
+		}
+		const colour = swatch.colour && swatch.colour + (swatch.colourConfidence === "letter" ? " (likely)" : "");
+		return `${colour ? trimText(swatch, colour, material) : material} · representative shade`;
+	}
+
+	/**
+	 * @param {Swatch} swatch
+	 * @param {boolean} onRecord whether the car's record has an interior code
+	 * @returns {Caption}
+	 */
+	function interiorCaption(swatch, onRecord) {
+		// An inferred material (from the code's suffix letter) is said to be likely, not stated as fact.
+		const material = MATERIAL_NAMES[/** @type {string} */ (swatch.material)] + (swatch.confidence === "inferred" ? " (likely)" : "");
+		// The name is the title, unless it says nothing the detail doesn't.
+		/** @param {string | undefined} repeated */
+		const title = (repeated) => (swatch.name && swatch.name !== repeated ? swatch.name : "Interior");
+		if (swatch.status !== "named" && swatch.status !== "sampled") {
+			return { title: title("MISSING"), detail: onRecord ? `${material} · ${NOT_ON_FILE}` : "No interior on record" };
+		}
+		const detail = interiorDetail(swatch, material);
+		if (swatch.status === "named" && !swatch.colour) return { title: swatch.name, detail };
+		return { title: title(swatch.colour), detail };
+	}
+
 	/**
 	 * @param {Swatch} swatch
 	 * @param {string | null | undefined} [code]
-	 * @returns {{title: string, detail: string}}
+	 * @returns {Caption}
 	 */
 	function captionParts(swatch, code) {
+		const { title, detail } = swatch.kind === "paint" ? paintCaption(swatch, Boolean(code)) : interiorCaption(swatch, Boolean(code));
 		// A paint shown once for all its codes is labelled with each (T87 / TA7).
 		const codes = [code, ...(swatch.alsoCodes || [])].filter(Boolean).join(" / ");
-		/** @param {string} text */
-		const coded = (text) => (codes ? `${text} · ${codes}` : text);
-		if (swatch.kind === "paint") {
-			if (swatch.status === "missing") {
-				return { title: coded(swatch.name || "Paint"), detail: code ? NOT_ON_FILE : "No colour on record" };
-			}
-			const finish = FINISH_NAMES[/** @type {string} */ (swatch.finish)] || "";
-			const how = swatch.sampled ? "sampled from photos" : "approximate colour";
-			return { title: coded(swatch.name || "Paint"), detail: swatch.approximate ? [finish, how].filter(Boolean).join(" · ") : finish };
-		}
-		// An inferred material (from the code's suffix letter) is said to be likely, not stated as fact.
-		const material = MATERIAL_NAMES[/** @type {string} */ (swatch.material)] + (swatch.confidence === "inferred" ? " (likely)" : "");
-		if (swatch.status === "sampled") {
-			const cars = swatch.sampledCars === 1 ? "1 car's" : `${swatch.sampledCars} cars'`;
-			const what = !swatch.colour ? material : swatch.material === "unknown" ? `${swatch.colour} · ${material}` : `${swatch.colour} ${material.toLowerCase()}`;
-			return { title: coded(swatch.name && swatch.name !== swatch.colour ? swatch.name : "Interior"), detail: `${what} · sampled from ${cars} photos` };
-		}
-		if (swatch.status !== "named") {
-			return { title: coded(swatch.name && swatch.name !== "MISSING" ? swatch.name : "Interior"), detail: code ? `${material} · ${NOT_ON_FILE}` : "No interior on record" };
-		}
-		if (swatch.colour) {
-			const colour = swatch.colour + (swatch.colourConfidence === "letter" ? " (likely)" : "");
-			const what = swatch.material === "unknown" ? `${colour} · ${material}` : `${colour} ${material.toLowerCase()}`;
-			return { title: coded(swatch.name && swatch.name !== swatch.colour ? swatch.name : "Interior"), detail: `${what} · representative shade` };
-		}
-		return { title: coded(swatch.name), detail: `${material} · representative shade` };
+		return { title: codes ? `${title} · ${codes}` : title, detail };
 	}
 
 	/** @type {typeof globalThis & {VinSwatchCore: SwatchCoreApi}} */ (globalThis).VinSwatchCore = Object.freeze({

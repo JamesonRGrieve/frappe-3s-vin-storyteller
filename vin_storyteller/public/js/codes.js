@@ -333,6 +333,36 @@
 		return /** @type {{message: CodeReply}} */ (await response.json()).message;
 	}
 
+	// Says why a request failed.
+	/**
+	 * @param {HTMLElement} root
+	 * @param {string} status
+	 */
+	function showFailure(root, status) {
+		setStatus(root, status === "limited" ? MESSAGES.limited : MESSAGES.failed, "error");
+	}
+
+	// Shows the code's own page; false when the code isn't on record, so that its kind's index shows instead.
+	/**
+	 * @param {HTMLElement} root
+	 * @param {CodeRoute} route
+	 * @returns {Promise<boolean>}
+	 */
+	async function showCode(root, route) {
+		const query = new URLSearchParams({ kind: route.kind, code: route.code, model: route.model });
+		const reply = await fetchJson(`${root.dataset.codeEndpoint}?${query}`);
+		if (reply.status === "not_found") {
+			setStatus(root, /** @type {string} */ (reply.message), "notice");
+			return false;
+		}
+		if (reply.status === "found") {
+			setStatus(root, "");
+			renderPage(root, /** @type {CodePage} */ (reply.page));
+			fillSwatches(root);
+		} else showFailure(root, reply.status);
+		return true;
+	}
+
 	/**
 	 * @param {HTMLElement} root
 	 * @param {CodeRoute} route
@@ -344,24 +374,10 @@
 			if (link.dataset.kind === route.kind) link.setAttribute("aria-current", "page");
 		});
 		try {
-			if (route.code) {
-				const query = new URLSearchParams({ kind: route.kind, code: route.code, model: route.model });
-				const reply = await fetchJson(`${root.dataset.codeEndpoint}?${query}`);
-				if (reply.status === "found") {
-					setStatus(root, "");
-					renderPage(root, /** @type {CodePage} */ (reply.page));
-					fillSwatches(root);
-					return;
-				}
-				if (reply.status !== "not_found") {
-					setStatus(root, reply.status === "limited" ? MESSAGES.limited : MESSAGES.failed, "error");
-					return;
-				}
-				setStatus(root, /** @type {string} */ (reply.message), "notice");
-			}
+			if (route.code && (await showCode(root, route))) return;
 			const reply = await fetchJson(`${root.dataset.indexEndpoint}?${new URLSearchParams({ kind: route.kind })}`);
 			if (reply.status !== "found") {
-				setStatus(root, reply.status === "limited" ? MESSAGES.limited : MESSAGES.failed, "error");
+				showFailure(root, reply.status);
 				return;
 			}
 			if (!route.code) setStatus(root, route.invalid ? MESSAGES.invalid : "", "notice");

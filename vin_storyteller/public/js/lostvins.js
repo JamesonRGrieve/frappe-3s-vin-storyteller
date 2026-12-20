@@ -220,6 +220,55 @@
 		groups.replaceChildren(...summary.map((group) => groupBlock(root, group)));
 	}
 
+	/**
+	 * @param {string} text
+	 * @returns {boolean}
+	 */
+	const isFullVin = (text) => text.length === 17 || CHASSIS_NUMBER.test(text);
+
+	// Whether a found car is exactly the one typed. A chassis number is typed without its hyphen (Z16A0011338); the
+	// record has it (Z16A-0011338).
+	/**
+	 * @param {SearchReply} body
+	 * @param {string} text
+	 * @returns {boolean}
+	 */
+	const isOnRecord = (body, text) => (body.cars || []).some((car) => car.vin.replace(/-/g, "") === text);
+
+	// Answers a VIN or serial the records were searched for: on record, partly matched, in a missing range, or unknown.
+	/**
+	 * @param {HTMLElement} answer
+	 * @param {string} text
+	 * @param {SearchReply} body
+	 * @returns {void}
+	 */
+	function showAnswer(answer, text, body) {
+		answer.replaceChildren();
+		if (isOnRecord(body, text)) {
+			answer.append(
+				`${text} is on record. `,
+				link("Read its story", `/storyteller?vin=${encodeURIComponent(text)}`),
+				". If anything in it looks wrong, a photo of the VIN tag helps us correct it.",
+			);
+			return;
+		}
+		const range = (body.missing || [])[0];
+		const fullVin = isFullVin(text);
+		if (!fullVin && !range && body.total) {
+			answer.append(
+				`${core.formatNumber(body.total)} ${body.total === 1 ? "car" : "cars"} on record match ${text}. `,
+				link("See them", `/storyteller/stats?find_q=${encodeURIComponent(text)}#find`),
+				", or type the full VIN.",
+			);
+			return;
+		}
+		// A full VIN asks about that car; a serial alone asks about its range (the owner types the VIN in).
+		const tagLink = link("Send us its VIN tag", core.tagMailto(range && !fullVin ? range : { vin: text, count: 1 }));
+		if (range) {
+			answer.append(`${text} falls in a missing range: the factory records hold nothing about it. `, tagLink, " and it goes back on the record.");
+		} else answer.append(`${text} isn't in the records we hold. `, tagLink, " and we'll look into it.");
+	}
+
 	/** @param {HTMLElement} root */
 	function checkVin(root) {
 		const form = /** @type {HTMLFormElement & {elements: {q: HTMLInputElement}}} */ (root.querySelector(".vst-lost-check"));
@@ -244,36 +293,7 @@
 				answer.textContent = body?.message || MESSAGES.failed;
 				return;
 			}
-			answer.replaceChildren();
-			// A chassis number is typed without its hyphen (Z16A0011338); the record has it (Z16A-0011338).
-			const exact = (body.cars || []).find((car) => car.vin.replace(/-/g, "") === text);
-			if (exact) {
-				answer.append(
-					`${text} is on record. `,
-					link("Read its story", `/storyteller?vin=${encodeURIComponent(text)}`),
-					". If anything in it looks wrong, a photo of the VIN tag helps us correct it.",
-				);
-				return;
-			}
-			const range = (body.missing || [])[0];
-			const fullVin = text.length === 17 || CHASSIS_NUMBER.test(text);
-			if (!fullVin && !range && body.total) {
-				answer.append(
-					`${core.formatNumber(body.total)} ${body.total === 1 ? "car" : "cars"} on record match ${text}. `,
-					link("See them", `/storyteller/stats?find_q=${encodeURIComponent(text)}#find`),
-					", or type the full VIN.",
-				);
-				return;
-			}
-			// A full VIN asks about that car; a serial alone asks about its range (the owner types the VIN in).
-			const ask = range && !fullVin ? range : { vin: text, count: 1 };
-			answer.append(
-				range
-					? `${text} falls in a missing range: the factory records hold nothing about it. `
-					: `${text} isn't in the records we hold. `,
-				link("Send us its VIN tag", core.tagMailto(ask)),
-				range ? " and it goes back on the record." : " and we'll look into it.",
-			);
+			showAnswer(answer, text, body);
 		});
 	}
 

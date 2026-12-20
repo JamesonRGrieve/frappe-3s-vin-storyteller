@@ -744,6 +744,18 @@
 		return Boolean(fields.missing || SEARCH_FIELDS.some((name) => name !== "sort" && fields[name]));
 	}
 
+	/**
+	 * @param {URLSearchParams} params
+	 * @param {SearchFields} fields
+	 * @returns {void}
+	 */
+	function setSearch(params, fields) {
+		for (const name of SEARCH_FIELDS) if (fields[name]) params.set(`find_${name}`, fields[name]);
+		if (fields.missing) params.set("find_missing", "1");
+		if (fields.desc) params.set("find_desc", "1");
+		if (fields.exact && fields.paint) params.set("find_exact", "1");
+	}
+
 	// The page address: the filters (stateQuery) plus the search fields, as find_<name>.
 	/**
 	 * @param {Filter} state
@@ -752,12 +764,7 @@
 	 */
 	function addressQuery(state, fields) {
 		const params = new URLSearchParams(stateQuery(state).slice(1));
-		if (fields && hasSearch(fields)) {
-			for (const name of SEARCH_FIELDS) if (fields[name]) params.set(`find_${name}`, fields[name]);
-			if (fields.missing) params.set("find_missing", "1");
-			if (fields.desc) params.set("find_desc", "1");
-			if (fields.exact && fields.paint) params.set("find_exact", "1");
-		}
+		if (fields && hasSearch(fields)) setSearch(params, fields);
 		const query = params.toString();
 		return query ? `?${query}` : "";
 	}

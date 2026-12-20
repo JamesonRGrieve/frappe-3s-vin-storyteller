@@ -326,6 +326,24 @@ void main() {
 		return renderer && !renderer.lost ? renderer : null;
 	}
 
+	// Makes the shared framebuffer at least this big; false when the GPU won't have it.
+	/**
+	 * @param {Renderer} r
+	 * @param {{width: number, height: number}} size
+	 * @returns {boolean}
+	 */
+	function growTarget(r, size) {
+		if (r.targetWidth >= size.width && r.targetHeight >= size.height) return true;
+		const { gl } = r;
+		r.targetWidth = Math.max(r.targetWidth, size.width);
+		r.targetHeight = Math.max(r.targetHeight, size.height);
+		gl.bindTexture(gl.TEXTURE_2D, r.target);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, r.targetWidth, r.targetHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+		gl.bindFramebuffer(gl.FRAMEBUFFER, r.framebuffer);
+		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, r.target, 0);
+		return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+	}
+
 	/** @param {SwatchRecord} record */
 	function draw(record) {
 		const r = getRenderer();
@@ -339,15 +357,7 @@ void main() {
 			record.canvas.width = size.width;
 			record.canvas.height = size.height;
 		}
-		if (r.targetWidth < size.width || r.targetHeight < size.height) {
-			r.targetWidth = Math.max(r.targetWidth, size.width);
-			r.targetHeight = Math.max(r.targetHeight, size.height);
-			gl.bindTexture(gl.TEXTURE_2D, r.target);
-			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, r.targetWidth, r.targetHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-			gl.bindFramebuffer(gl.FRAMEBUFFER, r.framebuffer);
-			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, r.target, 0);
-			if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return fallBack(record);
-		}
+		if (!growTarget(r, size)) return fallBack(record);
 		gl.bindFramebuffer(gl.FRAMEBUFFER, r.framebuffer);
 		gl.viewport(0, 0, size.width, size.height);
 		const v = record.uniforms;
@@ -410,6 +420,23 @@ void main() {
 		return core.REST_LIGHT;
 	}
 
+	// Moves a swatch's light toward its target, redrawing when it moved; true while it has further to go.
+	/**
+	 * @param {SwatchRecord} record
+	 * @param {number} dt
+	 * @returns {boolean}
+	 */
+	function moveLight(record, dt) {
+		const target = targetFor(record);
+		const next = mode === "still" ? target : core.approach(record.light, target, dt);
+		if (record.dirty || !core.settled(record.light, next, 1e-4)) {
+			record.light = next;
+			record.dirty = false;
+			draw(record);
+		}
+		return !core.settled(record.light, target);
+	}
+
 	/** @param {number} time */
 	function tick(time) {
 		frame = 0;
@@ -418,14 +445,7 @@ void main() {
 		let moving = false;
 		for (const record of records.values()) {
 			if (!record.visible) continue;
-			const target = targetFor(record);
-			const next = mode === "still" ? target : core.approach(record.light, target, dt);
-			if (record.dirty || !core.settled(record.light, next, 1e-4)) {
-				record.light = next;
-				record.dirty = false;
-				draw(record);
-			}
-			if (!core.settled(record.light, target)) moving = true;
+			if (moveLight(record, dt)) moving = true;
 		}
 		if (moving) schedule();
 		else lastTime = 0;

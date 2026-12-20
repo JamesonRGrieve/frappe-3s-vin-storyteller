@@ -187,6 +187,128 @@
 		return CODE.test(/** @type {string} */ (code || "")) ? `/storyteller/${kind}?code=${encodeURIComponent(/** @type {string} */ (code))}` : null;
 	}
 
+	// --- table rows and result text ---
+
+	// A row's cell: its first is the row's heading.
+	/**
+	 * @param {number} index
+	 * @param {string} [className]
+	 * @returns {HTMLTableCellElement}
+	 */
+	function rowCell(index, className) {
+		const td = element(index === 0 ? "th" : "td", className);
+		if (index === 0) td.scope = "row";
+		return td;
+	}
+
+	/**
+	 * @param {HTMLTableCellElement} td
+	 * @param {string} text
+	 * @param {string | null} [href]
+	 * @returns {void}
+	 */
+	function fillCell(td, text, href) {
+		if (!href) {
+			td.textContent = text;
+			return;
+		}
+		const link = element("a", "", text);
+		link.href = href;
+		td.append(link);
+	}
+
+	/**
+	 * @param {string | number} cell
+	 * @returns {string}
+	 */
+	function cellText(cell) {
+		if (typeof cell === "number") return core.formatNumber(cell);
+		return cell === MISSING ? NO_NAME : cell;
+	}
+
+	// What a found car's cell links to: its story, its paint's page or its interior's page.
+	/**
+	 * @param {FoundCar} car
+	 * @param {number} index
+	 * @param {string | number} cell
+	 * @returns {string | null}
+	 */
+	function carHref(car, index, cell) {
+		if (index === 0) return `/storyteller?vin=${encodeURIComponent(car.vin)}`;
+		if (index === 4) return codeHref("paint", cell);
+		return index === 5 ? codeHref("interior", cell) : null;
+	}
+
+	/**
+	 * @param {FoundCar} car
+	 * @returns {HTMLTableRowElement}
+	 */
+	function carRow(car) {
+		const tr = element("tr");
+		core.carCells(car).forEach((cell, i) => {
+			const td = rowCell(i);
+			fillCell(td, /** @type {string} */ (cell), carHref(car, i, cell));
+			tr.append(td);
+		});
+		return tr;
+	}
+
+	// A missing range's row: from its fifth column, one link spans the four columns a range has nothing for.
+	/**
+	 * @param {MissingEntry} entry
+	 * @returns {HTMLTableRowElement}
+	 */
+	function missingRow(entry) {
+		const tr = element("tr", "vst-missing");
+		core.missingCells(entry).forEach((cell, i) => {
+			if (i > 4 && i < 8) return;
+			const td = rowCell(i);
+			if (i === 4) {
+				td.colSpan = 4;
+				fillCell(td, "Send your VIN tag", core.tagMailto(entry));
+			} else td.textContent = /** @type {string} */ (cell);
+			tr.append(td);
+		});
+		return tr;
+	}
+
+	/**
+	 * @param {number} count
+	 * @param {string} one
+	 * @param {string} many
+	 * @returns {string}
+	 */
+	const counted = (count, one, many) => `${core.formatNumber(count)} ${count === 1 ? one : many}`;
+
+	// "12 cars; 3 missing ranges in red.", or "No cars on record match."
+	/**
+	 * @param {number} total
+	 * @param {boolean} truncated
+	 * @param {number} missingShown
+	 * @param {number} missingTotal
+	 * @returns {string}
+	 */
+	function resultsText(total, truncated, missingShown, missingTotal) {
+		if (!total && !missingTotal) return "No cars on record match.";
+		const cut = truncated ? " (search cut short: narrow it to see every match)" : "";
+		const cars = total && `${counted(total, "car", "cars")}${cut}`;
+		const rest = missingShown < missingTotal ? ` (first ${missingShown} shown; narrow the filters for the rest)` : "";
+		const missing = missingTotal && `${counted(missingTotal, "missing range", "missing ranges")} in red${rest}`;
+		return `${[cars, missing].filter(Boolean).join("; ")}.`;
+	}
+
+	// "Built 1992-03", or "Built 1992-03 to …" when one end is open.
+	/**
+	 * @param {string} first
+	 * @param {string} last
+	 * @returns {string}
+	 */
+	function builtText(first, last) {
+		const from = core.builtLabel(first.padEnd(5, "0"));
+		const to = core.builtLabel(last.padEnd(5, "0"));
+		return first === last ? `Built ${from}` : `Built ${from || "…"} to ${to || "…"}`;
+	}
+
 	// --- ECharts scaffolding ----------------------------------------------------------------------------------------
 
 	/**
@@ -544,7 +666,11 @@
 			tile(core.formatNumber(summary.regions), "regions", "Markets and destinations the factory records name.");
 			tile(core.formatNumber(summary.paints), "paint codes", "A paint's earlier \"A\"-form codes count as the same paint.");
 			tile(core.formatNumber(summary.interiors), "interior codes");
-			if (!summary.total) return;
+			if (summary.total) this.renderHighlights(tile);
+		}
+
+		/** @param {(value: string, label: string, note?: string) => void} tile */
+		renderHighlights(tile) {
 			const h = core.highlights(this.stats, this.filter);
 			for (const g of h.generations) {
 				tile(core.formatNumber(g.count), g.value.name, "Split at the 1994 model year facelift (fixed headlamps).");
@@ -553,17 +679,25 @@
 				const p = h.commonestPaint;
 				tile(p.value.code, `top paint: ${this.paintName(p.value)}, ${core.formatNumber(p.count)} cars`);
 			}
-			if (h.scarcestPaints.length) {
-				const p = h.scarcestPaints;
+			this.renderScarcest(h.scarcestPaints, tile);
+			if (h.mostRegion) tile(core.formatNumber(h.mostRegion.count), `cars for ${h.mostRegion.name}, the most of any region`, h.mostRegion.note);
+			if (h.fewestRegion) tile(core.formatNumber(h.fewestRegion.count), `cars for ${h.fewestRegion.name}, the fewest`, h.fewestRegion.note);
+		}
+
+		/**
+		 * @param {CodedEntry[]} p
+		 * @param {(value: string, label: string, note?: string) => void} tile
+		 */
+		renderScarcest(p, tile) {
+			const [first] = p;
+			if (first) {
 				const names = p.slice(0, 3).map((e) => `${e.value.code} ${this.paintName(e.value)}`);
 				const more = p.length > 3 ? ` and ${p.length - 3} more` : "";
 				tile(
-					core.formatNumber(/** @type {CodedEntry} */ (p[0]).count),
-					`${/** @type {CodedEntry} */ (p[0]).count === 1 ? "car" : "cars"} in the scarcest ${p.length > 1 ? "paints" : "paint"}: ${names.join("; ")}${more}`,
+					core.formatNumber(first.count),
+					`${first.count === 1 ? "car" : "cars"} in the scarcest ${p.length > 1 ? "paints" : "paint"}: ${names.join("; ")}${more}`,
 				);
 			}
-			if (h.mostRegion) tile(core.formatNumber(h.mostRegion.count), `cars for ${h.mostRegion.name}, the most of any region`, h.mostRegion.note);
-			if (h.fewestRegion) tile(core.formatNumber(h.fewestRegion.count), `cars for ${h.fewestRegion.name}, the fewest`, h.fewestRegion.note);
 		}
 
 		// A category axis label's width: its full width on a wide screen, a third of the page on a phone.
@@ -1141,11 +1275,7 @@
 			if (fields.exact && fields.paint) chip(`Paint code ${fields.paint} only, not its other codes`, [], () => {
 				/** @type {SearchState} */ (this.search).exact = false;
 			});
-			if (fields.built_from || fields.built_to) {
-				const from = core.builtLabel(/** @type {string} */ (fields.built_from).padEnd(5, "0"));
-				const to = core.builtLabel(/** @type {string} */ (fields.built_to).padEnd(5, "0"));
-				chip(fields.built_from === fields.built_to ? `Built ${from}` : `Built ${from || "…"} to ${to || "…"}`, ["built_from", "built_to"]);
-			}
+			if (fields.built_from || fields.built_to) chip(builtText(fields.built_from || "", fields.built_to || ""), ["built_from", "built_to"]);
 			holder.replaceChildren(...chips);
 			holder.hidden = !chips.length;
 		}
@@ -1210,41 +1340,56 @@
 				const panel = element("section", "vst-stats-breakdown-panel");
 				panel.append(element("h4", "vst-stats-breakdown-h", title));
 				const list = element("ol", "vst-stats-breakdown-list");
-				for (const share of shares) {
-					const item = element("li", "vst-stats-breakdown-item");
-					const narrowed = core.narrowBy(facet, share, /** @type {SearchState} */ (this.search).fields);
-					const label = element(narrowed ? "button" : "span", "vst-stats-breakdown-label");
-					if (facet === "paint" || facet === "interior") {
-						const colour = this.swatchColour(facet, /** @type {string} */ (share.code));
-						if (colour) {
-							const dot = element("span", "vst-stats-breakdown-dot");
-							dot.style.background = colour;
-							dot.setAttribute("aria-hidden", "true");
-							label.append(dot);
-						}
-					}
-					label.append(document.createTextNode(core.shareLabel(share)));
-					label.title = core.shareLabel(share);
-					if (narrowed) {
-						/** @type {HTMLButtonElement} */ (label).type = "button";
-						label.title = `${core.shareLabel(share)}: narrow the search to these cars`;
-						label.addEventListener("click", () => {
-							this.fillSearchForm(narrowed);
-							this.runSearch(1);
-						});
-					}
-					const bar = element("span", "vst-stats-breakdown-bar");
-					bar.style.setProperty("--share", `${share.percent}%`);
-					bar.setAttribute("aria-hidden", "true");
-					const count = element("span", "vst-stats-breakdown-count", `${core.formatNumber(share.count)} · ${share.percent}%`);
-					item.append(label, bar, count);
-					list.append(item);
-				}
+				list.append(...shares.map((share) => this.breakdownItem(facet, share)));
 				panel.append(list);
 				panels.push(panel);
 			}
 			holder.replaceChildren(...panels);
 			holder.hidden = !panels.length || !total;
+		}
+
+		/**
+		 * @param {string} facet
+		 * @param {ShareRow} share
+		 * @returns {HTMLLIElement}
+		 */
+		breakdownItem(facet, share) {
+			const item = element("li", "vst-stats-breakdown-item");
+			const bar = element("span", "vst-stats-breakdown-bar");
+			bar.style.setProperty("--share", `${share.percent}%`);
+			bar.setAttribute("aria-hidden", "true");
+			const count = element("span", "vst-stats-breakdown-count", `${core.formatNumber(share.count)} · ${share.percent}%`);
+			item.append(this.breakdownLabel(facet, share), bar, count);
+			return item;
+		}
+
+		// A breakdown value's name, with its colour; a button when the search can narrow to it.
+		/**
+		 * @param {string} facet
+		 * @param {ShareRow} share
+		 * @returns {HTMLElement}
+		 */
+		breakdownLabel(facet, share) {
+			const narrowed = core.narrowBy(facet, share, /** @type {SearchState} */ (this.search).fields);
+			const label = element(narrowed ? "button" : "span", "vst-stats-breakdown-label");
+			const colour = facet === "paint" || facet === "interior" ? this.swatchColour(facet, /** @type {string} */ (share.code)) : null;
+			if (colour) {
+				const dot = element("span", "vst-stats-breakdown-dot");
+				dot.style.background = colour;
+				dot.setAttribute("aria-hidden", "true");
+				label.append(dot);
+			}
+			label.append(document.createTextNode(core.shareLabel(share)));
+			label.title = core.shareLabel(share);
+			if (narrowed) {
+				/** @type {HTMLButtonElement} */ (label).type = "button";
+				label.title = `${core.shareLabel(share)}: narrow the search to these cars`;
+				label.addEventListener("click", () => {
+					this.fillSearchForm(narrowed);
+					this.runSearch(1);
+				});
+			}
+			return label;
 		}
 
 		/**
@@ -1261,19 +1406,7 @@
 			/** @type {SearchState} */ (this.search).cars = cars;
 			/** @type {SearchState} */ (this.search).page = page;
 			const status = /** @type {HTMLElement} */ (section.querySelector(".vst-stats-search-status"));
-			/** @type {string[]} */
-			const parts = [];
-			if (total || !missingTotal)
-				parts.push(
-					total
-						? `${core.formatNumber(total)} ${total === 1 ? "car" : "cars"}${truncated ? " (search cut short: narrow it to see every match)" : ""}`
-						: "No cars on record match",
-				);
-			if (missingTotal)
-				parts.push(
-					`${core.formatNumber(missingTotal)} missing ${missingTotal === 1 ? "range" : "ranges"} in red${missing.length < missingTotal ? ` (first ${missing.length} shown; narrow the filters for the rest)` : ""}`,
-				);
-			status.textContent = `${parts.join("; ")}.`;
+			status.textContent = resultsText(total, truncated, missing.length, missingTotal);
 			const table = /** @type {HTMLElement} */ (section.querySelector(".vst-stats-results"));
 			const head = element("tr");
 			for (const title of core.SEARCH_COLUMNS) {
@@ -1283,46 +1416,8 @@
 			}
 			/** @type {HTMLElement} */ (table.querySelector("thead")).replaceChildren(head);
 			/** @type {HTMLElement} */ (table.querySelector("tbody")).replaceChildren(
-				...cars.map((car) => {
-					const tr = element("tr");
-					core.carCells(car).forEach((cell, i) => {
-						const td = element(i === 0 ? "th" : "td");
-						if (i === 0) td.scope = "row";
-						const href =
-							i === 0
-								? `/storyteller?vin=${encodeURIComponent(car.vin)}`
-								: i === 4
-									? codeHref("paint", cell)
-									: i === 5
-										? codeHref("interior", cell)
-										: null;
-						if (href) {
-							const link = element("a", "", /** @type {string} */ (cell));
-							link.href = href;
-							td.append(link);
-						} else td.textContent = /** @type {string} */ (cell);
-						tr.append(td);
-					});
-					return tr;
-				}),
-			);
-			/** @type {HTMLElement} */ (table.querySelector("tbody")).append(
-				...missing.map((entry) => {
-					const tr = element("tr", "vst-missing");
-					core.missingCells(entry).forEach((cell, i) => {
-						const td = element(i === 0 ? "th" : "td");
-						if (i === 0) td.scope = "row";
-						if (i === 4) {
-							const link = element("a", "", "Send your VIN tag");
-							link.href = core.tagMailto(entry);
-							td.colSpan = 4;
-							td.append(link);
-						} else if (i > 4 && i < 8) return;
-						else td.textContent = /** @type {string} */ (cell);
-						tr.append(td);
-					});
-					return tr;
-				}),
+				...cars.map(carRow),
+				...missing.map(missingRow),
 			);
 			/** @type {HTMLElement} */ (section.querySelector(".vst-stats-table-wrap")).hidden = !cars.length && !missing.length;
 			/** @type {HTMLButtonElement} */ (section.querySelector(".vst-stats-search-csv")).hidden = !cars.length;
@@ -1381,21 +1476,17 @@
 			});
 			/** @type {HTMLElement} */ (table.querySelector("thead")).replaceChildren(head);
 			const body = /** @type {HTMLElement} */ (table.querySelector("tbody"));
+			const kind = this.table.facet === "paint" || this.table.facet === "interior" ? this.table.facet : null;
 			body.replaceChildren(
 				...rows.map((row) => {
 					const tr = element("tr");
-					row.forEach((cell, i) => {
-						const td = element(i === 0 ? "th" : "td", typeof cell === "number" || header[i] === "Share" ? "vst-num" : "");
-						if (i === 0) td.scope = "row";
-						const kind = this.table.facet === "paint" || this.table.facet === "interior" ? this.table.facet : null;
-						const href = kind && i === 0 ? codeHref(kind, cell) : null;
-						if (href) {
-							const link = element("a", "", /** @type {string} */ (cell));
-							link.href = href;
-							td.append(link);
-						} else td.textContent = typeof cell === "number" ? core.formatNumber(cell) : cell === MISSING ? NO_NAME : cell;
-						tr.append(td);
-					});
+					tr.append(
+						...row.map((cell, i) => {
+							const td = rowCell(i, typeof cell === "number" || header[i] === "Share" ? "vst-num" : "");
+							fillCell(td, cellText(cell), kind && i === 0 ? codeHref(kind, cell) : null);
+							return td;
+						}),
+					);
 					return tr;
 				}),
 			);

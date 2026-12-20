@@ -320,6 +320,16 @@
 			.sort((a, b) => a.year.localeCompare(b.year));
 	}
 
+	/**
+	 * Adds a row's cars to a series; a row whose group or column isn't charted adds nothing.
+	 * @param {number[] | undefined} data
+	 * @param {number | undefined} index
+	 * @param {number} cars
+	 */
+	function addCars(data, index, cars) {
+		if (data && index !== undefined) data[index] = (data[index] ?? 0) + cars;
+	}
+
 	// Cars per model year for each group a row belongs to: {years: ['1991', ...], series: [{key, data: [...]}]}.
 	/**
 	 * @template G
@@ -334,9 +344,7 @@
 		const column = new Map(axis.map((y, i) => [y.index, i]));
 		const series = new Map(groups.map((g) => [g, /** @type {number[]} */ (new Array(axis.length).fill(0))]));
 		for (const row of rows) {
-			const key = groupOf(row);
-			if (series.has(key))
-				/** @type {number[]} */ (series.get(key))[/** @type {number} */ (column.get(row[YEAR]))] += row[CARS];
+			addCars(series.get(groupOf(row)), column.get(row[YEAR]), row[CARS]);
 		}
 		return { years: axis.map((y) => y.year), series: groups.map((key) => ({ key, data: /** @type {number[]} */ (series.get(key)) })) };
 	}
@@ -420,10 +428,7 @@
 		const series = new Map(models.map((m) => [m, /** @type {number[]} */ (new Array(months.length).fill(0))]));
 		for (const row of rows) {
 			const month = /** @type {CodedValue} */ (values[row[VALUE]]).code;
-			if (month)
-				/** @type {number[]} */ (series.get(/** @type {string} */ (stats.models[row[MODEL]])))[
-					/** @type {number} */ (column.get(month))
-				] += row[CARS];
+			if (month) addCars(series.get(/** @type {string} */ (stats.models[row[MODEL]])), column.get(month), row[CARS]);
 		}
 		return { months, series: models.map((key) => ({ key, data: /** @type {number[]} */ (series.get(key)) })) };
 	}

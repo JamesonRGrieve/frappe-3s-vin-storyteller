@@ -261,6 +261,7 @@ void main() {
 	 */
 	function compile(gl, type, source) {
 		const shader = gl.createShader(type);
+		if (!shader) return null;
 		gl.shaderSource(shader, source);
 		gl.compileShader(shader);
 		return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
@@ -328,7 +329,8 @@ void main() {
 	/** @param {SwatchRecord} record */
 	function draw(record) {
 		const r = getRenderer();
-		if (!r) return fallBack(record);
+		const { context } = record;
+		if (!r || !context) return fallBack(record);
 		const { gl, uniforms: u } = r;
 		// Phones (no fine pointer) draw at most 400 px a side: every frame is read back on the CPU.
 		const maxSide = mode === "pointer" ? 640 : 400;
@@ -366,7 +368,7 @@ void main() {
 		const bytes = size.width * size.height * 4;
 		if (!record.pixels || record.pixels.data.length !== bytes) record.pixels = new ImageData(size.width, size.height);
 		gl.readPixels(0, 0, size.width, size.height, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(record.pixels.data.buffer));
-		record.context.putImageData(record.pixels, 0, 0);
+		context.putImageData(record.pixels, 0, 0);
 	}
 
 	/** @param {SwatchRecord} record */
@@ -385,10 +387,6 @@ void main() {
 	let frame = 0;
 	let lastTime = 0;
 
-	/**
-	 * @param {string} query
-	 * @returns {{matches: boolean, addEventListener?: MediaQueryList["addEventListener"]}}
-	 */
 	/**
 	 * @param {string} query
 	 * @returns {{matches: boolean, addEventListener?: MediaQueryList["addEventListener"]}}

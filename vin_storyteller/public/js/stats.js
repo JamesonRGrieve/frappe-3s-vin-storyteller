@@ -31,7 +31,7 @@
 /** @typedef {Share & {percent: number, count: number}} ShareRow A breakdown value of the search answer */
 /** @typedef {{status?: string, message?: string, cars: FoundCar[], total: number, page: number, pages: number, truncated: boolean, missing?: MissingEntry[], missing_total?: number, breakdown?: Record<string, ShareRow[]>}} StatsSearchReply */
 /** @typedef {{active: boolean, page: number, cars: FoundCar[], section: HTMLElement, fields: SearchFields, exact?: boolean}} SearchState The car search's state */
-/** @typedef {{facet: string, search: string, sort: number | null, descending: boolean}} TableState */
+/** @typedef {{facet: keyof StatsFacets, search: string, sort: number | null, descending: boolean}} TableState */
 /** @typedef {HTMLFormElement & {elements: {market: HTMLSelectElement, region: HTMLSelectElement, from: HTMLSelectElement, to: HTMLSelectElement}}} FiltersForm */
 /** @typedef {HTMLFormElement & {elements: Record<SearchFieldName, HTMLInputElement> & {missing: HTMLInputElement, desc: HTMLInputElement}}} SearchFormElement */
 /** @typedef {import("./stats-core.js").RegionTotal} RegionTotal */
@@ -421,7 +421,7 @@
 			/** @param {"market" | "region" | "from" | "to"} name */
 			const value = (name) => form.elements[name].value;
 			this.setFilter({
-				model: [...form.querySelectorAll('input[name="model"]:checked')].map((i) => i.value),
+				model: [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll('input[name="model"]:checked'))].map((i) => i.value),
 				market: value("market") ? [value("market")] : [],
 				region: value("region") ? [value("region")] : [],
 				from: value("from"),
@@ -522,6 +522,11 @@
 		renderTiles(summary) {
 			const list = /** @type {HTMLElement} */ (this.root.querySelector(".vst-stats-tiles"));
 			list.replaceChildren();
+			/**
+			 * @param {string} value
+			 * @param {string} label
+			 * @param {string} [note]
+			 */
 			const tile = (value, label, note) => {
 				const item = element("li");
 				item.append(element("span", "vst-n", value));
@@ -553,8 +558,8 @@
 				const names = p.slice(0, 3).map((e) => `${e.value.code} ${this.paintName(e.value)}`);
 				const more = p.length > 3 ? ` and ${p.length - 3} more` : "";
 				tile(
-					core.formatNumber(p[0].count),
-					`${p[0].count === 1 ? "car" : "cars"} in the scarcest ${p.length > 1 ? "paints" : "paint"}: ${names.join("; ")}${more}`,
+					core.formatNumber(/** @type {CodedEntry} */ (p[0]).count),
+					`${/** @type {CodedEntry} */ (p[0]).count === 1 ? "car" : "cars"} in the scarcest ${p.length > 1 ? "paints" : "paint"}: ${names.join("; ")}${more}`,
 				);
 			}
 			if (h.mostRegion) tile(core.formatNumber(h.mostRegion.count), `cars for ${h.mostRegion.name}, the most of any region`, h.mostRegion.note);
@@ -745,7 +750,7 @@
 		/** @returns {ChartOption} */
 		regionYearsChart() {
 			const { years, series, slots } = core.regionsByYear(this.stats, this.filter, TOP_REGIONS);
-			return this.lineChart(years, series, (key) => (slots.has(key) ? this.colours.series[/** @type {number} */ (slots.get(key))] : this.colours.other));
+			return this.lineChart(years, series, (key) => (slots.has(key) ? /** @type {string} */ (this.colours.series[/** @type {number} */ (slots.get(key))]) : this.colours.other));
 		}
 
 		/** @returns {ChartOption | null} */
@@ -816,7 +821,7 @@
 						const rows = [["Cars", core.formatNumber(e.count)], ["Share", core.percent(e.count, total)]];
 						if (swatch?.finish) rows.push(["Finish", swatch.finish]);
 						if (swatch?.dodge_name && swatch.dodge_name !== swatch.mitsubishi_name) rows.push(["Dodge's name", swatch.dodge_name]);
-						return tooltipRows(name(e.value), rows, noteOf(e.value).trim());
+						return tooltipRows(/** @type {string} */ (name(e.value)), rows, /** @type {string} */ (noteOf(e.value)).trim());
 					},
 				},
 				xAxis: { type: "value", ...axisStyle(c), axisLabel: { show: false }, splitLine: { show: false } },
@@ -897,7 +902,7 @@
 			const names = this.stats.facets[facet].values.map((v) => v.name).sort();
 			return this.stackedYears(
 				result,
-				(s) => (s.key === -1 || s.value.name === "Not recorded" ? this.colours.other : this.colours.series[names.indexOf(s.value.name) % 8]),
+				(s) => (s.key === -1 || s.value.name === "Not recorded" ? this.colours.other : /** @type {string} */ (this.colours.series[names.indexOf(/** @type {string} */ (s.value.name)) % 8])),
 				(s) => s.value.name,
 				false,
 			);
@@ -925,7 +930,7 @@
 					trigger: "item",
 					formatter: (p) => {
 						const [x, y, n] = /** @type {[number, number, number]} */ (p.data);
-						return tooltipRows(`${label(m.paints[x], paintName(m.paints[x]))} with ${label(m.interiors[y], interiorName(m.interiors[y]))}`, [["Cars", core.formatNumber(n)]]);
+						return tooltipRows(`${label(/** @type {string} */ (m.paints[x]), paintName(/** @type {string} */ (m.paints[x])))} with ${label(/** @type {string} */ (m.interiors[y]), interiorName(/** @type {string} */ (m.interiors[y])))}`, [["Cars", core.formatNumber(n)]]);
 					},
 				},
 				xAxis: { type: "category", data: m.paints, ...axisStyle(c), axisLabel: { color: c.text, interval: 0, rotate: 45 }, splitArea: { show: false } },
@@ -1062,7 +1067,7 @@
 				event.preventDefault();
 				this.runSearch(1);
 			});
-			for (const name of ["sort", "desc"])
+			for (const name of /** @type {const} */ (["sort", "desc"]))
 				form.elements[name].addEventListener("change", () => {
 					if (/** @type {SearchState} */ (this.search).active) this.runSearch(1);
 				});
@@ -1075,7 +1080,7 @@
 			/** @type {HTMLElement} */ (section.querySelector('[data-page="next"]')).addEventListener("click", () => this.runSearch(/** @type {SearchState} */ (this.search).page + 1));
 			/** @type {HTMLButtonElement} */ (section.querySelector(".vst-stats-search-csv")).addEventListener("click", () => {
 				const rows = /** @type {SearchState} */ (this.search).cars.map((car) => core.carCells(car));
-				const blob = new Blob([`\ufeff${core.toCsv(core.SEARCH_COLUMNS, rows)}`], { type: "text/csv;charset=utf-8" });
+				const blob = new Blob([`\ufeff${core.toCsv([...core.SEARCH_COLUMNS], rows)}`], { type: "text/csv;charset=utf-8" });
 				const link = element("a");
 				link.href = URL.createObjectURL(blob);
 				link.download = `3s-cars-search-page-${/** @type {SearchState} */ (this.search).page}.csv`;
@@ -1088,7 +1093,7 @@
 
 		/** @param {SearchFields} fields */
 		fillSearchForm(fields) {
-			const form = /** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-form");
+			const form = /** @type {SearchFormElement} */ (/** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-form"));
 			for (const name of core.SEARCH_FIELDS) form.elements[name].value = fields[name] || "";
 			form.elements.missing.checked = Boolean(fields.missing);
 			form.elements.desc.checked = Boolean(fields.desc);
@@ -1098,8 +1103,8 @@
 
 		/** @returns {SearchForm} */
 		searchFields() {
-			const form = /** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-form");
-			const fields = Object.fromEntries(core.SEARCH_FIELDS.map((n) => [n, form.elements[n].value.trim()]));
+			const form = /** @type {SearchFormElement} */ (/** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-form"));
+			const fields = /** @type {SearchForm} */ (/** @type {unknown} */ (Object.fromEntries(core.SEARCH_FIELDS.map((n) => [n, form.elements[n].value.trim()]))));
 			fields.missing = form.elements.missing.checked;
 			fields.desc = form.elements.desc.checked;
 			fields.exact = Boolean(/** @type {SearchState} */ (this.search).exact && fields.paint);
@@ -1109,7 +1114,7 @@
 		// The filters a link set that have no box in the form (model line, build period), each removable.
 		/** @param {SearchFields} fields */
 		showNarrowed(fields) {
-			const holder = /** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-narrowed");
+			const holder = /** @type {HTMLElement} */ (/** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-narrowed"));
 			/** @type {HTMLButtonElement[]} */
 			const chips = [];
 			/**
@@ -1122,7 +1127,7 @@
 				button.type = "button";
 				button.setAttribute("aria-label", `Remove: ${text}`);
 				button.addEventListener("click", () => {
-					const form = /** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-form");
+					const form = /** @type {SearchFormElement} */ (/** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-form"));
 					clear.forEach((name) => {
 						form.elements[name].value = "";
 					});
@@ -1137,8 +1142,8 @@
 				/** @type {SearchState} */ (this.search).exact = false;
 			});
 			if (fields.built_from || fields.built_to) {
-				const from = core.builtLabel(fields.built_from.padEnd(5, "0"));
-				const to = core.builtLabel(fields.built_to.padEnd(5, "0"));
+				const from = core.builtLabel(/** @type {string} */ (fields.built_from).padEnd(5, "0"));
+				const to = core.builtLabel(/** @type {string} */ (fields.built_to).padEnd(5, "0"));
 				chip(fields.built_from === fields.built_to ? `Built ${from}` : `Built ${from || "…"} to ${to || "…"}`, ["built_from", "built_to"]);
 			}
 			holder.replaceChildren(...chips);
@@ -1196,7 +1201,7 @@
 		 * @param {number} total
 		 */
 		showBreakdown(breakdown, total) {
-			const holder = /** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-breakdown");
+			const holder = /** @type {HTMLElement} */ (/** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-breakdown"));
 			/** @type {HTMLElement[]} */
 			const panels = [];
 			for (const [facet, title] of Object.entries(core.BREAKDOWN_TITLES)) {
@@ -1221,7 +1226,7 @@
 					label.append(document.createTextNode(core.shareLabel(share)));
 					label.title = core.shareLabel(share);
 					if (narrowed) {
-						label.type = "button";
+						/** @type {HTMLButtonElement} */ (label).type = "button";
 						label.title = `${core.shareLabel(share)}: narrow the search to these cars`;
 						label.addEventListener("click", () => {
 							this.fillSearchForm(narrowed);
@@ -1292,10 +1297,10 @@
 										? codeHref("interior", cell)
 										: null;
 						if (href) {
-							const link = element("a", "", cell);
+							const link = element("a", "", /** @type {string} */ (cell));
 							link.href = href;
 							td.append(link);
-						} else td.textContent = cell;
+						} else td.textContent = /** @type {string} */ (cell);
 						tr.append(td);
 					});
 					return tr;
@@ -1313,7 +1318,7 @@
 							td.colSpan = 4;
 							td.append(link);
 						} else if (i > 4 && i < 8) return;
-						else td.textContent = cell;
+						else td.textContent = /** @type {string} */ (cell);
 						tr.append(td);
 					});
 					return tr;
@@ -1324,8 +1329,8 @@
 			const pager = /** @type {HTMLElement} */ (section.querySelector(".vst-stats-pager"));
 			pager.hidden = pages <= 1;
 			/** @type {HTMLElement} */ (pager.querySelector(".vst-stats-page-label")).textContent = `Page ${page} of ${pages}`;
-			/** @type {HTMLElement} */ (pager.querySelector('[data-page="prev"]')).disabled = page <= 1;
-			/** @type {HTMLElement} */ (pager.querySelector('[data-page="next"]')).disabled = page >= pages;
+			/** @type {HTMLButtonElement} */ (pager.querySelector('[data-page="prev"]')).disabled = page <= 1;
+			/** @type {HTMLButtonElement} */ (pager.querySelector('[data-page="next"]')).disabled = page >= pages;
 		}
 
 		// --- the numbers ---
@@ -1333,7 +1338,7 @@
 		buildTable() {
 			const section = /** @type {HTMLElement} */ (this.root.querySelector(".vst-stats-data"));
 			/** @type {HTMLSelectElement} */ (section.querySelector('select[name="facet"]')).addEventListener("change", (event) => {
-				this.table = { ...this.table, facet: /** @type {HTMLSelectElement} */ (event.target).value, sort: null, descending: true };
+				this.table = { ...this.table, facet: /** @type {keyof StatsFacets} */ (/** @type {HTMLSelectElement} */ (event.target).value), sort: null, descending: true };
 				this.renderTable();
 			});
 			/** @type {HTMLInputElement} */ (section.querySelector('input[name="search"]')).addEventListener("input", (event) => {
@@ -1385,7 +1390,7 @@
 						const kind = this.table.facet === "paint" || this.table.facet === "interior" ? this.table.facet : null;
 						const href = kind && i === 0 ? codeHref(kind, cell) : null;
 						if (href) {
-							const link = element("a", "", cell);
+							const link = element("a", "", /** @type {string} */ (cell));
 							link.href = href;
 							td.append(link);
 						} else td.textContent = typeof cell === "number" ? core.formatNumber(cell) : cell === MISSING ? NO_NAME : cell;

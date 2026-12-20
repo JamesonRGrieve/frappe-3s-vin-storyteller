@@ -50,7 +50,7 @@
 /** @typedef {{code?: string, name?: string}} Share A breakdown value of the search answer */
 /** @typedef {{q?: string, missing?: boolean, desc?: boolean, exact?: boolean, paint?: string, interior?: string, option?: string, line?: string, built_from?: string, built_to?: string, series?: string, sort?: string}} SearchFields */
 /** @typedef {{q: string, missing: boolean, desc: boolean, exact: boolean, paint: string, interior: string, option: string, line: string, built_from: string, built_to: string, series: string, sort: string}} SearchForm */
-/** @typedef {{vin: string, model_year: string, line: string, region: string, paint: string, interior: string, option: string, built: string, provenance: string}} FoundCar A car of the search answer (search.FoundCar) */
+/** @typedef {{vin: string, model_year: string, line_code: string, line: string, region: string, paint: string, interior: string, option: string, built: string, provenance: string}} FoundCar A car of the search answer (search.FoundCar) */
 /** @typedef {{vin: string, model_year: string, count: number, market: string, note: string}} MissingEntry A missing VIN range of the search answer */
 /** @typedef {"q" | "paint" | "interior" | "option" | "line" | "built_from" | "built_to" | "series" | "sort"} SearchFieldName */
 /** @typedef {{market: string, model_year: string}} MarketYear */
@@ -90,7 +90,7 @@
  *   narrowBy: (facet: string, share: Share, fields: SearchFields) => SearchFields | null,
  *   exportHref: (endpoint: string, filter: Filter, fields: SearchFields) => string,
  *   parseState: (search: string | undefined) => Filter, stateQuery: (state: Filter) => string,
- *   csvCell: (value: unknown) => string, toCsv: (header: string[], rows: unknown[][]) => string,
+ *   csvCell: (value: unknown) => string, toCsv: (header: readonly string[], rows: unknown[][]) => string,
  *   facetTable: (stats: Stats, facet: keyof StatsFacets, filter: Filter) => Table,
  *   rawTable: (stats: Stats, facet: keyof StatsFacets, filter: Filter) => Table,
  * }} StatsCoreApi The API on globalThis.VinStatsCore
@@ -946,7 +946,7 @@
 	}
 
 	/**
-	 * @param {string[]} header
+	 * @param {readonly string[]} header
 	 * @param {unknown[][]} rows
 	 * @returns {string}
 	 */

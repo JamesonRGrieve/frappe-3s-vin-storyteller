@@ -30,3 +30,8 @@ public_site_sitemap_routes: list[str] = ["vin_storyteller.api.sitemap_routes"]
 
 # Templates stamp the app's commit on its asset URLs (?v=), so a CDN never serves stale code after a deploy.
 jinja: dict[str, list[str]] = {"methods": ["vin_storyteller.assets.vin_storyteller_asset_version"]}
+
+# A reporter's email stays out of the history everybody with the report can read.
+doc_events: dict[str, dict[str, str]] = {
+	"Version": {"before_insert": "vin_storyteller.private_history.leave_out_of_history"}
+}

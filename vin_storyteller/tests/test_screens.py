@@ -79,6 +79,7 @@ class TestHomePage(ScreenTestCase):
 		self.assertIn(EDITOR_ROLE, {row["role"] for row in rows("Workspace", HOME, "roles")})
 		shortcuts = rows("Workspace", HOME, "shortcuts")
 		self.report()
+		self.report().db_set("status", "Read")
 		frappe.set_user(self.user(EDITOR, EDITOR_ROLE))
 		for row in shortcuts:
 			with self.subTest(link=row["label"]):

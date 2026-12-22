@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Lost VIN Report: closed_on is stamped when a report is Added or Rejected, kept through later saves, and cleared
-when it is opened again."""
+when it is opened again. Its history says that the email changed, never the address."""
+
+import json
 
 import frappe
+from vin_storyteller import private_history
+from vin_storyteller.patches.v1_0 import take_emails_out_of_histories
 from vin_storyteller.tests.base import ProductionRecordTestCase
 
 VIN = "JB3AN74K9SY008484"
@@ -29,3 +33,35 @@ class TestLostVINReport(ProductionRecordTestCase):
 		report.set("status", "Read")
 		report.save(ignore_permissions=True)
 		self.assertIsNone(report.get("closed_on"))
+
+	def test_the_history_says_the_email_changed_and_not_to_what(self) -> None:
+		report = frappe.get_doc({"doctype": "Lost VIN Report", "vin": VIN, "email": "owner@example.com"})
+		report.insert(ignore_permissions=True)
+		report.set("email", "moved@example.com")
+		report.set("status", "Read")
+		# Frappe writes no history in a test unless told to.
+		report.save(ignore_permissions=True, ignore_version=False)
+		filters = {"ref_doctype": "Lost VIN Report", "docname": report.name}
+		(name,) = frappe.get_all("Version", filters=filters, pluck="name")
+		unsaid = [private_history.UNSAID, private_history.UNSAID]
+		kept = json.loads(str(frappe.db.get_value("Version", name, "data")))
+		self.assertIn(["email", *unsaid], kept["changed"])
+		self.assertIn(["status", "New", "Read"], kept["changed"])
+		# One stored before the app left the address out.
+		older = {**kept, "changed": [["email", "owner@example.com", "moved@example.com"], ["vin", "A", "B"]]}
+		frappe.db.set_value("Version", name, "data", json.dumps(older))
+		for _run in range(2):
+			take_emails_out_of_histories.execute()
+			left = json.loads(str(frappe.db.get_value("Version", name, "data")))
+			self.assertEqual(left["changed"], [["email", *unsaid], ["vin", "A", "B"]])
+
+	def test_other_histories_are_left_alone(self) -> None:
+		for doctype, data in (
+			("Lost VIN Report", '{"data_import":"X"}'),
+			("ToDo", '{"changed":[["email",1,2]]}'),
+		):
+			version = frappe.get_doc(
+				{"doctype": "Version", "ref_doctype": doctype, "docname": "X", "data": data}
+			)
+			private_history.leave_out_of_history(version)
+			self.assertEqual(version.get("data"), data)

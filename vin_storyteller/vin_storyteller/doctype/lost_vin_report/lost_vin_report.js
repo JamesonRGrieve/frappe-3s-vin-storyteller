@@ -13,6 +13,11 @@
 		void frm.call("mark", { status, record }).then(() => frm.reload_doc());
 	}
 
+	/** @param {FrappeForm} frm */
+	function reject(frm) {
+		frappe.confirm(__("Reject this VIN tag? Do this when the tag is unreadable or isn't one of our cars."), () => mark(frm, "Rejected"));
+	}
+
 	/**
 	 * What the main button says and does: the next VIN tag once this one is closed, or this one's next step.
 	 * @param {FrappeForm} frm
@@ -52,25 +57,28 @@
 	 * @param {string} colour
 	 * @param {string} label nothing to press when empty
 	 * @param {() => void} run
+	 * @param {readonly [label: string, run: () => void]} [other] the decision's other answer, quieter
 	 */
-	function show_next(frm, say, colour, label, run) {
+	function show_next(frm, say, colour, label, run, other) {
 		const text = frappe.utils.escape_html(say);
-		const button = label ? `<div class="mt-2 hidden-xl"><button class="btn btn-primary next-step">${label}</button></div>` : "";
+		const second = other ? ` <button class="btn btn-default other-step">${other[0]}</button>` : "";
+		const button = label ? `<div class="mt-2 hidden-xl"><button class="btn btn-primary next-step">${label}</button>${second}</div>` : "";
 		frm.dashboard.set_headline(`<div>${text}${button}</div>`, colour, true);
 		if (!label) return;
 		frm.$wrapper.find(".next-step").on("click", run);
 		frm.add_custom_button(label, run).addClass("btn-primary");
+		if (!other) return;
+		frm.$wrapper.find(".other-step").on("click", other[1]);
+		frm.add_custom_button(...other);
 	}
 
 	frappe.ui.form.on("Lost VIN Report", {
 		refresh(frm) {
 			const next = /** @type {NextStep | undefined} */ (frm.doc.__onload?.next_step);
 			if (frm.is_new() || !next) return;
-			show_next(frm, next.say, next.colour, ...main_step(frm, next));
-			if (!next.then || !frm.has_perm("write")) return;
-			frm.add_custom_button(__("Reject"), () => {
-				frappe.confirm(__("Reject this VIN tag? Do this when the tag is unreadable or isn't one of our cars."), () => mark(frm, "Rejected"));
-			});
+			const [label, run] = main_step(frm, next);
+			const open = Boolean(next.then) && frm.has_perm("write");
+			show_next(frm, next.say, next.colour, label, run, open ? [__("Reject"), () => reject(frm)] : undefined);
 		},
 	});
 })();

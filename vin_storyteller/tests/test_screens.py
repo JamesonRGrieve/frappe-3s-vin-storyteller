@@ -141,7 +141,7 @@ class TestNextStep(ScreenTestCase):
 		report.mark("Read")
 		held = {"role": "System Manager", "parenttype": "User", "parent": ["!=", "Administrator"]}
 		for name in frappe.get_all("Has Role", filters=held, pluck="parent"):
-			frappe.db.set_value("User", name, "enabled", 0)
+			frappe.db.set_value("User", str(name), "enabled", 0)
 		self.assertIn("Ask your system administrator to add", home.next_step(report)["say"])
 		keeper = self.user(KEEPER, "System Manager")
 		frappe.db.set_value("User", keeper, {"enabled": 1, "full_name": "Robin Keeper"})

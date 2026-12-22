@@ -38,7 +38,7 @@ def administrators() -> str:
 	names = frappe.get_all("User", filters=people, pluck="full_name", order_by="full_name asc")
 	if not names:
 		return _("your system administrator")
-	return _("your system administrator ({0})").format(", ".join(names))
+	return _("your system administrator ({0})").format(", ".join(str(name) for name in names))
 
 
 def next_report(report: Document) -> str | None:

@@ -5,8 +5,8 @@ when it is opened again. Its history says that the email changed, never the addr
 import json
 
 import frappe
+import vin_storyteller.patches.v1_0.take_emails_out_of_histories as take_emails_out_of_histories
 from vin_storyteller import private_history
-from vin_storyteller.patches.v1_0 import take_emails_out_of_histories
 from vin_storyteller.tests.base import ProductionRecordTestCase
 
 VIN = "JB3AN74K9SY008484"

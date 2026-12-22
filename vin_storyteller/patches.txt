@@ -2,3 +2,4 @@
 
 [post_model_sync]
 vin_storyteller.patches.v1_0.take_emails_out_of_histories
+vin_storyteller.patches.v1_0.close_finished_to_dos

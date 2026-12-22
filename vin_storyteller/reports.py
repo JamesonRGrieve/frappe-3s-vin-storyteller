@@ -8,7 +8,7 @@ the site and secret keys and its site_forms.check_submission verifies the token.
 site's key or a token, a report is refused (403), as the router refuses a Web Form."""
 
 import importlib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Protocol, cast
 
 import frappe
@@ -20,6 +20,7 @@ EDITOR_ROLE = "VIN Storyteller Editor"
 ROUTER_APP = "public_site_router"
 TOKEN_FIELD = "cf-turnstile-response"
 HUMAN_CHECK = "Please complete the human check and send the form again."
+CLOSE_ASSIGNMENTS = "frappe.desk.form.assign_to.close_all_assignments"
 FALLBACK_ASSIGNEE = "Administrator"  # when no enabled user has the editor role, so no report goes unseen
 
 
@@ -49,6 +50,12 @@ def editors() -> list[str]:
 	names = sorted({str(user) for user in frappe.get_all("Has Role", filters=held, pluck="parent")})
 	enabled = [user for user in names if frappe.db.get_value("User", user, "enabled")]
 	return enabled or [FALLBACK_ASSIGNEE]
+
+
+def close_to_dos(name: str) -> None:
+	"""A finished report asks nothing of anybody any more: everybody's open to-do for it closes, whoever finished it."""
+	close = cast("Callable[..., object]", frappe.get_attr(CLOSE_ASSIGNMENTS))
+	close(DOCTYPE, name, ignore_permissions=True)
 
 
 def save_report(fields: ReportFields, photo: bytes, extension: str, missing_range: str) -> str:

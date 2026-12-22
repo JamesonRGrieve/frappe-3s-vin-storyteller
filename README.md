@@ -230,8 +230,12 @@ Its **Send a VIN tag** form posts to `vin_storyteller.api.report_lost_vin` (gues
 - a ToDo for every enabled user with the *VIN Storyteller Editor* role (Administrator when there is none);
 - its editors' home page, *VIN Tags Sent In*, with the tags to read and the cars waiting to go on the record; each
   report says what to do next and has that as its main button;
-- statuses New → Read → Added / Rejected; closing stamps `closed_on`. Only the editor role (and System Manager) can
-  read the email field. No retention period is set: the address stays on the report until an editor removes it.
+- statuses New → Read → Added / Rejected; closing stamps `closed_on` and closes everybody's ToDo for the report. Only
+  the editor role can read the email field. No retention period is set: the address stays on the report until an
+  editor removes it;
+- *Email the Sender*, for an editor, when a photo can't be read: an email the editor checks and sends. A print of a
+  report holds only what the sender gave, without the photo. A sent email stays in the report's timeline with the
+  sender's address, where a System Manager can see it too.
 
 The photo is checked by its first bytes (JPEG or PNG only; the file input's `accept` makes iOS convert HEIC), at
 most 10 MB and 50 megapixels, turned upright and re-encoded from its pixels, so no EXIF (GPS), XMP or ICC data is
@@ -382,7 +386,8 @@ codes for the same colour or equipment, so a spec run can read smaller than it r
 1. **Install the app** on the site (`bench get-app https://github.com/JamesonRGrieve/frappe-3s-vin-storyteller`,
    then `bench --site <site> install-app vin_storyteller`), or through your deployment pipeline's app list.
 2. **Load the production record** into its own database on a MariaDB server the site can reach, and create a
-   database user for the site with `SELECT` and `INSERT` (the app inserts only into `StoriesTold`).
+   database user for the site with `SELECT` on that database and `INSERT` on its `StoriesTold` table only, which is
+   all the app writes to.
 3. **Migrate the schema**: `bench --site <site> vin-storyteller-migrate`. The command needs a user allowed to
    `ALTER` and `CREATE`, given only through the environment (`VIN_STORYTELLER_DB_ADMIN_USER`,
    `VIN_STORYTELLER_DB_ADMIN_PASSWORD`), never in site config or on the command line.
@@ -393,7 +398,7 @@ codes for the same colour or equipment, so a spec run can read smaller than it r
    | `vin_storyteller_db_host` | `localhost` |
    | `vin_storyteller_db_port` | `3306` |
    | `vin_storyteller_db_name` | `3s_production` |
-   | `vin_storyteller_db_user` | (required, the `SELECT`-only user) |
+   | `vin_storyteller_db_user` | (required, the site's user from step 2) |
    | `vin_storyteller_db_password` | (required) |
 
 5. **The page.** Create a published Web Page that includes the template. On a host served by

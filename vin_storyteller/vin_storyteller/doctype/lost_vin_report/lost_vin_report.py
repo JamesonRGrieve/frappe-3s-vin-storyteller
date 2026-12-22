@@ -5,13 +5,14 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils.data import now_datetime
-from vin_storyteller.home import next_report, next_step
+from vin_storyteller.home import OPEN, next_report, next_step
 from vin_storyteller.lost_reports import closed_on
+from vin_storyteller.reports import close_to_dos
 
 
 class LostVINReport(Document):
 	"""A VIN tag a visitor sent from the lost-VIN page (reports.save_report). Closing it (Added or Rejected) stamps
-	Closed On."""
+	Closed On and closes the editors' to-dos for it."""
 
 	def onload(self) -> None:
 		self.set_onload("next_step", next_step(self))
@@ -25,6 +26,10 @@ class LostVINReport(Document):
 		else:
 			stamped = current if isinstance(current, datetime) else None
 		self.set("closed_on", closed_on(str(self.get("status") or ""), stamped, now_datetime()))
+
+	def on_update(self) -> None:
+		if self.get("status") not in OPEN:
+			close_to_dos(str(self.name))
 
 	@frappe.whitelist(methods=["POST"])
 	def mark(self, status: str, record: str | None = None) -> None:

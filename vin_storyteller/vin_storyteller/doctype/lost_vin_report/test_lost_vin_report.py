@@ -5,6 +5,7 @@ when it is opened again. Its history says that the email changed, never the addr
 import json
 
 import frappe
+import vin_storyteller.patches.v1_0.close_finished_to_dos as close_finished_to_dos
 import vin_storyteller.patches.v1_0.take_emails_out_of_histories as take_emails_out_of_histories
 from vin_storyteller import private_history
 from vin_storyteller.tests.base import ProductionRecordTestCase
@@ -54,6 +55,22 @@ class TestLostVINReport(ProductionRecordTestCase):
 			take_emails_out_of_histories.execute()
 			left = json.loads(str(frappe.db.get_value("Version", name, "data")))
 			self.assertEqual(left["changed"], [["email", *unsaid], ["vin", "A", "B"]])
+
+	def to_do(self, report: str) -> str:
+		values = {"doctype": "ToDo", "allocated_to": "Administrator", "description": "Read it."}
+		made = frappe.get_doc({**values, "reference_type": "Lost VIN Report", "reference_name": report})
+		return str(made.insert(ignore_permissions=True).name)
+
+	def test_reports_finished_earlier_lose_their_to_dos(self) -> None:
+		made: list[str] = []
+		for status in ("Read", "Rejected"):
+			report = frappe.get_doc({"doctype": "Lost VIN Report", "vin": VIN, "email": "owner@example.com"})
+			report.insert(ignore_permissions=True).db_set("status", status)
+			made.append(self.to_do(str(report.name)))
+		for _run in range(2):
+			close_finished_to_dos.execute()
+			left = [frappe.db.get_value("ToDo", name, "status") for name in made]
+			self.assertEqual(left, ["Open", "Closed"])
 
 	def test_other_histories_are_left_alone(self) -> None:
 		for doctype, data in (

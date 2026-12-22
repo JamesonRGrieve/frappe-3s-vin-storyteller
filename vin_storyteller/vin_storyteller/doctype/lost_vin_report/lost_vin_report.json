@@ -28,6 +28,7 @@
   },
   {
    "fieldname": "photo",
+   "print_hide": 1,
    "fieldtype": "Attach Image",
    "label": "Photo of the Tag",
    "read_only": 1,
@@ -39,6 +40,7 @@
   },
   {
    "fieldname": "status",
+   "print_hide": 1,
    "fieldtype": "Select",
    "label": "Status",
    "options": "New\nRead\nAdded\nRejected",
@@ -61,6 +63,7 @@
   },
   {
    "fieldname": "missing_range",
+   "print_hide": 1,
    "fieldtype": "Data",
    "label": "Gap It Fills",
    "read_only": 1,
@@ -69,12 +72,14 @@
   },
   {
    "fieldname": "record",
+   "print_hide": 1,
    "fieldtype": "Data",
    "label": "Added Under VIN",
    "description": "The VIN the car now has on the production record. Example: JA3AM84J3NY000001."
   },
   {
    "fieldname": "closed_on",
+   "print_hide": 1,
    "fieldtype": "Datetime",
    "label": "Closed On",
    "read_only": 1,
@@ -114,7 +119,7 @@
  "image_field": "photo",
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-22 12:00:00.000000",
+ "modified": "2026-12-22 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "VIN Storyteller",
  "name": "Lost VIN Report",
@@ -132,6 +137,7 @@
   },
   {
    "delete": 1,
+   "email": 1,
    "export": 1,
    "print": 1,
    "read": 1,

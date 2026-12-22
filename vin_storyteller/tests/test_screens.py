@@ -126,6 +126,33 @@ class TestNextStep(ScreenTestCase):
 		report.mark("Rejected")
 		self.assertEqual((home.next_step(report)["colour"], home.next_step(report)["then"]), (home.RED, ""))
 
+	def test_finishing_a_report_closes_everybodys_to_do(self) -> None:
+		editor, colleague = self.user(EDITOR, EDITOR_ROLE), self.user(OTHER, "Website Manager")
+		for status, to_do_is in (("Read", "Open"), ("Added", "Closed"), ("Rejected", "Closed")):
+			with self.subTest(status=status):
+				frappe.set_user("Administrator")
+				report = self.report()
+				about = {"reference_type": DOCTYPE, "reference_name": report.name}
+				for person in (editor, colleague):
+					to_do = {"doctype": "ToDo", "allocated_to": person, "description": "Read it.", **about}
+					frappe.get_doc(to_do).insert(ignore_permissions=True)
+				frappe.set_user(editor)
+				report.mark(status, VIN)
+				self.assertEqual(frappe.get_all("ToDo", filters=about, pluck="status"), [to_do_is] * 2)
+
+	def test_an_editor_may_email_the_sender_and_a_print_holds_only_what_they_sent(self) -> None:
+		report = self.report()
+		report.db_set({"missing_range": "1995 gap", "reporter_name": "Robin Owner"})
+		frappe.set_user(self.user(EDITOR, EDITOR_ROLE))
+		self.assertTrue(frappe.has_permission(DOCTYPE, "email", str(report.name)))
+		printed = str(frappe.get_print(DOCTYPE, str(report.name)))
+		self.assertIn("Robin Owner", printed)
+		self.assertNotIn("1995 gap", printed)
+		frappe.set_user("Administrator")
+		other = self.user(OTHER, "Website Manager")
+		frappe.set_user(other)
+		self.assertFalse(frappe.has_permission(DOCTYPE, "email", str(report.name)))
+
 	def test_a_closed_report_leads_to_the_next_one_waiting(self) -> None:
 		for name in frappe.get_all(DOCTYPE, filters={"status": ["in", home.OPEN]}, pluck="name"):
 			frappe.db.set_value(DOCTYPE, name, "status", "Rejected")

@@ -139,7 +139,7 @@ class TestNextStep(ScreenTestCase):
 	def test_an_editor_is_told_who_to_ask_by_name(self) -> None:
 		report = self.report()
 		report.mark("Read")
-		held = {"role": "System Manager", "parenttype": "User"}
+		held = {"role": "System Manager", "parenttype": "User", "parent": ["!=", "Administrator"]}
 		for name in frappe.get_all("Has Role", filters=held, pluck="parent"):
 			frappe.db.set_value("User", name, "enabled", 0)
 		self.assertIn("Ask your system administrator to add", home.next_step(report)["say"])

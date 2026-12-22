@@ -3,14 +3,14 @@
  "docstatus": 0,
  "doctype": "Workspace",
  "idx": 0,
- "modified": "2026-12-22 12:00:00.000000",
+ "modified": "2026-12-22 18:00:00.000000",
  "modified_by": "Administrator",
  "name": "VIN Tags Sent In",
  "owner": "Administrator",
  "module": "VIN Storyteller",
  "app": "vin_storyteller",
  "charts": [],
- "content": "[{\"id\": \"today\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"card-new_vin_tags_to_read\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"New VIN Tags to Read\", \"col\": 3}}, {\"id\": \"card-cars_to_put_on_the_record\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Cars to Put on the Record\", \"col\": 3}}, {\"id\": \"card-cars_added_from_vin_tags\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Cars Added From VIN Tags\", \"col\": 3}}, {\"id\": \"spacer-0\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"header-0\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>VIN tags</b></span>\", \"col\": 12}}, {\"id\": \"sc-tags_to_work_on\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Tags to Work On\", \"col\": 3}}, {\"id\": \"sc-every_tag_sent_in\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Every Tag Sent In\", \"col\": 3}}]",
+ "content": "[{\"id\": \"today\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"card-new_vin_tags_to_read\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"New VIN Tags to Read\", \"col\": 3}}, {\"id\": \"card-cars_to_put_on_the_record\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Cars to Put on the Record\", \"col\": 3}}, {\"id\": \"card-cars_added_from_vin_tags\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Cars Added From VIN Tags\", \"col\": 3}}, {\"id\": \"spacer-0\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"header-start_here\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Start here</b></span>\", \"col\": 12}}, {\"id\": \"sc-read_a_new_vin_tag\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Read a New VIN Tag\", \"col\": 3}}, {\"id\": \"sc-close_a_tag_once_its_car_is_added\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Close a Tag Once Its Car Is Added\", \"col\": 3}}, {\"id\": \"spacer-1\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"header-look_it_up\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Look it up</b></span>\", \"col\": 12}}, {\"id\": \"sc-tags_to_work_on\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Tags to Work On\", \"col\": 3}}, {\"id\": \"sc-every_tag_sent_in\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Every Tag Sent In\", \"col\": 3}}]",
  "custom_blocks": [],
  "for_user": "",
  "hide_custom": 0,
@@ -46,6 +46,22 @@
  ],
  "sequence_id": 70.0,
  "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Read a New VIN Tag",
+   "link_to": "Lost VIN Report",
+   "stats_filter": "[[\"Lost VIN Report\", \"status\", \"=\", \"New\"]]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Close a Tag Once Its Car Is Added",
+   "link_to": "Lost VIN Report",
+   "stats_filter": "[[\"Lost VIN Report\", \"status\", \"=\", \"Read\"]]",
+   "type": "DocType"
+  },
   {
    "color": "Grey",
    "doc_view": "List",

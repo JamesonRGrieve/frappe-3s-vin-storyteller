@@ -15,6 +15,16 @@ app_version: str = _version
 required_apps: list[str]
 required_apps = ["frappe"]
 
+add_to_apps_screen: list[dict[str, str]] = [
+	{
+		"name": "vin_storyteller",
+		"logo": "/assets/vin_storyteller/images/vin_storyteller.svg",
+		"title": "VIN Tags",
+		"route": "/desk/vin-tags-sent-in",
+		"has_permission": "vin_storyteller.home.may_open_app",
+	}
+]
+
 # frappe-public-site-router: list every code page (behind the dynamic code-page Web Pages) in the site's sitemap.
 public_site_sitemap_routes: list[str] = ["vin_storyteller.api.sitemap_routes"]
 

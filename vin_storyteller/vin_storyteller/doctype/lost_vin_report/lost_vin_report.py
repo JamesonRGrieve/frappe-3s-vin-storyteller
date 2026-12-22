@@ -1,14 +1,20 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from datetime import datetime
 
+import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.utils.data import now_datetime
+from vin_storyteller.home import next_step
 from vin_storyteller.lost_reports import closed_on
 
 
 class LostVINReport(Document):
 	"""A VIN tag a visitor sent from the lost-VIN page (reports.save_report). Closing it (Added or Rejected) stamps
 	Closed On."""
+
+	def onload(self) -> None:
+		self.set_onload("next_step", next_step(self))
 
 	def validate(self) -> None:
 		# A datetime from the database, or the 'YYYY-MM-DD HH:MM:SS[.ffffff]' text a form sends.
@@ -18,3 +24,17 @@ class LostVINReport(Document):
 		else:
 			stamped = current if isinstance(current, datetime) else None
 		self.set("closed_on", closed_on(str(self.get("status") or ""), stamped, now_datetime()))
+
+	@frappe.whitelist(methods=["POST"])
+	def mark(self, status: str, record: str | None = None) -> None:
+		"""The form's buttons: move the report on. Added needs the VIN the car went on the record under."""
+		self.check_permission("write")
+		if status not in ("Read", "Added", "Rejected"):
+			frappe.throw(_("A report can be marked Read, Added or Rejected."))
+		if status == "Added":
+			vin = (record or "").strip().upper()
+			if not vin:
+				frappe.throw(_("Type the VIN the car was added under."))
+			self.set("record", vin)
+		self.set("status", status)
+		self.save()

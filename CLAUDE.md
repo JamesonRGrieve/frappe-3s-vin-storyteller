@@ -34,6 +34,9 @@ production record, which lives in its own MariaDB database (not the Frappe site 
   or in code unless the operator set it.
   Pages served as Builder Page copies of the markup need re-copying after a template change (README); no `?v=`
   versions in page markup.
+- Desk screens: `home.py` (who gets the tile, a report's next step), the Lost VIN Report's `mark` method behind its
+  buttons, and the Workspace, Number Cards, Sidebar and Dock as JSON in the module. `tests/test_screens.py` opens every
+  link as the editor.
 - Car search (stats page "Find cars"): `vin_storyteller/search.py` (pure: SearchQuery, FoundCar),
   `ProductionRecords.search_cars` (regions via stats.region_of), `answer.search_answer`, endpoint `api.search`. Full VINs
   by operator decision; links prefill the storyteller (`storyteller-core.vinFromAddress`), never run a counted lookup.

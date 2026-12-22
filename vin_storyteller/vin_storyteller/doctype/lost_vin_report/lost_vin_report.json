@@ -6,28 +6,36 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "vin",
+  "section_photo",
+  "photo",
+  "column_break_photo",
   "status",
+  "vin",
   "missing_range",
   "record",
   "closed_on",
-  "column_break_reporter",
+  "section_sender",
   "reporter_name",
   "email",
-  "details",
-  "section_photo",
-  "photo"
+  "column_break_reporter",
+  "details"
  ],
  "fields": [
   {
-   "fieldname": "vin",
-   "fieldtype": "Data",
-   "label": "VIN or Chassis Number",
-   "length": 17,
-   "reqd": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1,
-   "read_only": 1
+   "fieldname": "section_photo",
+   "fieldtype": "Section Break",
+   "label": "The VIN Tag"
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Attach Image",
+   "label": "Photo of the Tag",
+   "read_only": 1,
+   "description": "Only editors can see it. Never publish it."
+  },
+  {
+   "fieldname": "column_break_photo",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "status",
@@ -38,21 +46,32 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "description": "Added: the car is on the production record now. Rejected: it can't be (an unreadable or wrong tag)."
+   "description": "Added: the car is on the production record. Rejected: it can't be, such as an unreadable tag."
+  },
+  {
+   "fieldname": "vin",
+   "fieldtype": "Data",
+   "label": "VIN They Typed",
+   "length": 17,
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "description": "Check it against the photo."
   },
   {
    "fieldname": "missing_range",
    "fieldtype": "Data",
-   "label": "Missing Range",
+   "label": "Gap It Fills",
    "read_only": 1,
    "in_list_view": 1,
-   "description": "The known missing range the VIN falls in when it was sent; empty when it falls in none."
+   "description": "The run of missing cars this VIN falls in. Empty when it falls in none."
   },
   {
    "fieldname": "record",
    "fieldtype": "Data",
-   "label": "Added As",
-   "description": "The VIN the car was added to the production record under (bench add-record, provenance naming this report)."
+   "label": "Added Under VIN",
+   "description": "The VIN the car now has on the production record. Example: JA3AM84J3NY000001."
   },
   {
    "fieldname": "closed_on",
@@ -62,8 +81,9 @@
    "no_copy": 1
   },
   {
-   "fieldname": "column_break_reporter",
-   "fieldtype": "Column Break"
+   "fieldname": "section_sender",
+   "fieldtype": "Section Break",
+   "label": "Who Sent It"
   },
   {
    "fieldname": "reporter_name",
@@ -78,31 +98,23 @@
    "options": "Email",
    "permlevel": 1,
    "read_only": 1,
-   "description": "Never published."
+   "description": "Use it only to ask about the car. Never publish it."
+  },
+  {
+   "fieldname": "column_break_reporter",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "details",
    "fieldtype": "Small Text",
-   "label": "What They Know",
+   "label": "What They Told Us",
    "read_only": 1
-  },
-  {
-   "fieldname": "section_photo",
-   "fieldtype": "Section Break",
-   "label": "VIN Tag"
-  },
-  {
-   "fieldname": "photo",
-   "fieldtype": "Attach Image",
-   "label": "VIN Tag Photo",
-   "read_only": 1,
-   "description": "A private file, re-encoded without its metadata (no EXIF or GPS)."
   }
  ],
  "image_field": "photo",
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-15 22:30:00.000000",
+ "modified": "2026-12-22 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "VIN Storyteller",
  "name": "Lost VIN Report",

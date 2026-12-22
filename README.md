@@ -228,6 +228,8 @@ Its **Send a VIN tag** form posts to `vin_storyteller.api.report_lost_vin` (gues
 - the VIN, the reporter's name, email and notes, the known missing range the VIN falls in (if any), and the photo as a
   private File attached to the report;
 - a ToDo for every enabled user with the *VIN Storyteller Editor* role (Administrator when there is none);
+- its editors' home page, *VIN Tags Sent In*, with the tags to read and the cars waiting to go on the record; each
+  report says what to do next and has that as its main button;
 - statuses New → Read → Added / Rejected; closing stamps `closed_on`. Only the editor role (and System Manager) can
   read the email field. No retention period is set: the address stays on the report until an editor removes it.
 

@@ -3,8 +3,8 @@
      lostvins.js lists every known missing VIN range (the car search's missing=1 answer) grouped by market and model
      year, each with a mailto asking for a photo of the VIN tag, checks a visitor's VIN against the record, and sends a
      VIN tag photo as a Lost VIN Report (api.report_lost_vin; the site's Turnstile widget guards the form). -->
-<link rel="stylesheet" href="/assets/vin_storyteller/css/storyteller.css?v={{ vin_storyteller_asset_version() }}">
-<link rel="stylesheet" href="/assets/vin_storyteller/css/stats.css?v={{ vin_storyteller_asset_version() }}">
+<link rel="stylesheet" href="/assets/vin_storyteller/css/storyteller.css?v={{ vin_storyteller_asset_version() | e }}">
+<link rel="stylesheet" href="/assets/vin_storyteller/css/stats.css?v={{ vin_storyteller_asset_version() | e }}">
 <div class="vst vst-production vst-lost" data-search-endpoint="/api/method/vin_storyteller.api.search">
 	<header class="vst-head">
 		<p class="vst-kicker">3000GT &middot; Stealth &middot; GTO</p>
@@ -100,5 +100,5 @@
 	<p class="vst-source">The VIN Storyteller is open source under the AGPL-3.0:
 		<a href="https://github.com/JamesonRGrieve/frappe-3s-vin-storyteller" rel="noopener">source on GitHub</a>.</p>
 </div>
-<script src="/assets/vin_storyteller/js/stats-core.js?v={{ vin_storyteller_asset_version() }}" defer></script>
-<script src="/assets/vin_storyteller/js/lostvins.js?v={{ vin_storyteller_asset_version() }}" defer></script>
+<script src="/assets/vin_storyteller/js/stats-core.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>
+<script src="/assets/vin_storyteller/js/lostvins.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>

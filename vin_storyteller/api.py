@@ -3,8 +3,7 @@
 per-code pages' code?kind=…&code=…[&model=…] and codes?kind=… (card 330), and the stats page's stats.
 
 Guests may call it, LOOKUPS_PER_WINDOW times an hour per client (client.client_address: Cloudflare's
-CF-Connecting-IP, since Frappe's request_ip is forgeable and, behind the reverse proxy, shared by every
-visitor). The visitor gives their name, and every counted lookup is logged to StoriesTold (VIN, name, hour, time)
+CF-Connecting-IP, since Frappe's request_ip can be a proxy's address that many visitors share). The visitor gives their name, and every counted lookup is logged to StoriesTold (VIN, name, hour, time)
 as the original storyteller did, so uses can be audited. Only a well-formed VIN with a name counts: a typo never
 reaches the database or uses up a lookup. The answer itself is built by answer.answer (Frappe-free and
 unit-tested); this module only wires in Frappe, the cache and PyMySQL.

@@ -53,7 +53,7 @@ def test_every_template_asset_carries_the_version() -> None:
 	for name in ("codes.html", "storyteller.html", "stats.html", "lostvins.html"):
 		text = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / name).read_text()
 		urls = re.findall(r'"(/assets/vin_storyteller/[^"]+)"', text)
-		assert urls and all(u.endswith("?v={{ vin_storyteller_asset_version() }}") for u in urls), name
+		assert urls and all(u.endswith("?v={{ vin_storyteller_asset_version() | e }}") for u in urls), name
 
 
 def test_every_page_links_every_page_and_marks_its_own() -> None:

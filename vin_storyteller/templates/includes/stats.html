@@ -2,13 +2,13 @@
 <!-- The production statistics page (/storyteller/stats): stats.js asks vin_storyteller.api.stats for every factory-record
      car counted by model year, model, region, paint, interior, model line, transmission, build month, colour pair and
      exact-spec rarity, and draws it with Apache ECharts (vendored, Apache-2.0). Filters live in the address. -->
-<link rel="stylesheet" href="/assets/vin_storyteller/css/storyteller.css?v={{ vin_storyteller_asset_version() }}">
-<link rel="stylesheet" href="/assets/vin_storyteller/css/stats.css?v={{ vin_storyteller_asset_version() }}">
+<link rel="stylesheet" href="/assets/vin_storyteller/css/storyteller.css?v={{ vin_storyteller_asset_version() | e }}">
+<link rel="stylesheet" href="/assets/vin_storyteller/css/stats.css?v={{ vin_storyteller_asset_version() | e }}">
 <div class="vst vst-production" data-stats-endpoint="/api/method/vin_storyteller.api.stats"
 	data-export-endpoint="/api/method/vin_storyteller.api.search_export"
 	data-search-endpoint="/api/method/vin_storyteller.api.search"
-	data-swatches="/assets/vin_storyteller/data/swatches.json?v={{ vin_storyteller_asset_version() }}"
-	data-world="/assets/vin_storyteller/data/countries-110m.json?v={{ vin_storyteller_asset_version() }}">
+	data-swatches="/assets/vin_storyteller/data/swatches.json?v={{ vin_storyteller_asset_version() | e }}"
+	data-world="/assets/vin_storyteller/data/countries-110m.json?v={{ vin_storyteller_asset_version() | e }}">
 	<header class="vst-head">
 		<p class="vst-kicker">3000GT &middot; Stealth &middot; GTO</p>
 		<h2 class="vst-title">Production statistics</h2>
@@ -179,7 +179,7 @@
 	<p class="vst-source">The VIN Storyteller is open source under the AGPL-3.0:
 		<a href="https://github.com/JamesonRGrieve/frappe-3s-vin-storyteller" rel="noopener">source on GitHub</a>.</p>
 </div>
-<script src="/assets/vin_storyteller/js/vendor/echarts.min.js?v={{ vin_storyteller_asset_version() }}" defer></script>
-<script src="/assets/vin_storyteller/js/vendor/topojson-client.min.js?v={{ vin_storyteller_asset_version() }}" defer></script>
-<script src="/assets/vin_storyteller/js/stats-core.js?v={{ vin_storyteller_asset_version() }}" defer></script>
-<script src="/assets/vin_storyteller/js/stats.js?v={{ vin_storyteller_asset_version() }}" defer></script>
+<script src="/assets/vin_storyteller/js/vendor/echarts.min.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>
+<script src="/assets/vin_storyteller/js/vendor/topojson-client.min.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>
+<script src="/assets/vin_storyteller/js/stats-core.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>
+<script src="/assets/vin_storyteller/js/stats.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>

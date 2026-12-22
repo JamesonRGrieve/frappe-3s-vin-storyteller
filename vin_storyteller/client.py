@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Who is asking: the client address the lookup limit is counted against. No Frappe import.
 
-Frappe's own `request_ip` is the left-most X-Forwarded-For entry, which a visitor can set to anything (a
-proxy appends to it rather than replacing it), and behind a reverse proxy that rewrites X-Forwarded-For it is
-the proxy's address for every visitor. Cloudflare's `CF-Connecting-IP` is set by Cloudflare itself to the
-address that connected to it, replacing any value the visitor sent, so it is preferred when present.
+Frappe's own `request_ip` is the nearest address in X-Forwarded-For that isn't a proxy on this host or a private
+network. Behind Cloudflare that can be Cloudflare's own server, which many visitors share. `CF-Connecting-IP` is set
+by Cloudflare itself to the address that connected to it, replacing any value the visitor sent, so it is preferred
+when present.
 """
 
 from __future__ import annotations

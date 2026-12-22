@@ -22,7 +22,7 @@
 	function main_step(frm, next) {
 		const waiting = frm.doc.__onload?.next_report;
 		if (waiting) return [__("Open the Next VIN Tag"), () => frappe.set_route("Form", frm.doc.doctype, String(waiting))];
-		if (!frm.has_perm("write") || !next.then) return ["", () => {}];
+		if (!frm.has_perm("write") || !next.then) return ["", () => undefined];
 		if (next.then === "Read") return [__("I've Read the Tag"), () => mark(frm, "Read")];
 		return [__("Mark as Added"), () => ask_vin(frm)];
 	}

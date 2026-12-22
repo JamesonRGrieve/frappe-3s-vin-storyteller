@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils.data import now_datetime
-from vin_storyteller.home import next_step
+from vin_storyteller.home import next_report, next_step
 from vin_storyteller.lost_reports import closed_on
 
 
@@ -15,6 +15,7 @@ class LostVINReport(Document):
 
 	def onload(self) -> None:
 		self.set_onload("next_step", next_step(self))
+		self.set_onload("next_report", next_report(self))
 
 	def validate(self) -> None:
 		# A datetime from the database, or the 'YYYY-MM-DD HH:MM:SS[.ffffff]' text a form sends.

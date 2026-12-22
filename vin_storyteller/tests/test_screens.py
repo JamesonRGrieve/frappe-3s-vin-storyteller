@@ -21,6 +21,7 @@ CARDS = ["New VIN Tags to Read", "Cars to Put on the Record", "Cars Added From V
 VIN = "JB3AN74K9SY008484"
 EDITOR = "tag-editor@example.com"
 OTHER = "not-an-editor@example.com"
+KEEPER = "site-keeper@example.com"
 
 
 def desk(path: str) -> Callable[..., object]:
@@ -123,6 +124,28 @@ class TestNextStep(ScreenTestCase):
 		report = self.report()
 		report.mark("Rejected")
 		self.assertEqual((home.next_step(report)["colour"], home.next_step(report)["then"]), (home.RED, ""))
+
+	def test_a_closed_report_leads_to_the_next_one_waiting(self) -> None:
+		for name in frappe.get_all(DOCTYPE, filters={"status": ["in", home.OPEN]}, pluck="name"):
+			frappe.db.set_value(DOCTYPE, name, "status", "Rejected")
+		first, second = self.report(), self.report()
+		self.assertIsNone(home.next_report(first))
+		first.mark("Rejected")
+		first.run_method("onload")
+		self.assertEqual(first.get_onload("next_report"), second.name)
+		second.mark("Rejected")
+		self.assertIsNone(home.next_report(second))
+
+	def test_an_editor_is_told_who_to_ask_by_name(self) -> None:
+		report = self.report()
+		report.mark("Read")
+		held = {"role": "System Manager", "parenttype": "User"}
+		for name in frappe.get_all("Has Role", filters=held, pluck="parent"):
+			frappe.db.set_value("User", name, "enabled", 0)
+		self.assertIn("Ask your system administrator to add", home.next_step(report)["say"])
+		keeper = self.user(KEEPER, "System Manager")
+		frappe.db.set_value("User", keeper, {"enabled": 1, "full_name": "Robin Keeper"})
+		self.assertIn("system administrator (Robin Keeper) to add", home.next_step(report)["say"])
 
 	def test_added_needs_the_vin_and_only_known_steps_are_taken(self) -> None:
 		report = self.report()

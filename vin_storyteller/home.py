@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 	from frappe.model.document import Document
 
 ROLES = frozenset({EDITOR_ROLE, "System Manager"})
+OPEN = ("New", "Read")
 ORANGE, BLUE, GREEN, RED = "orange", "blue", "green", "red"
 
 
@@ -29,6 +30,26 @@ def may_open_app() -> bool:
 	return bool(ROLES & set(frappe.get_roles()))
 
 
+def administrators() -> str:
+	"""Who to ask for a change on the server, by name when there is anyone to name. Only the desk shows this."""
+	held = {"role": "System Manager", "parenttype": "User", "parent": ["!=", "Administrator"]}
+	holders = frappe.get_all("Has Role", filters=held, pluck="parent")
+	people = {"name": ["in", holders], "enabled": 1}
+	names = frappe.get_all("User", filters=people, pluck="full_name", order_by="full_name asc")
+	if not names:
+		return _("your system administrator")
+	return _("your system administrator ({0})").format(", ".join(names))
+
+
+def next_report(report: Document) -> str | None:
+	"""Once this report is closed: the oldest other one still open that the signed-in user may read."""
+	if report.get("status") in OPEN:
+		return None
+	waiting = {"status": ["in", OPEN]}
+	names = frappe.get_list(report.doctype, filters=waiting, pluck="name", order_by="creation asc", limit=1)
+	return str(names[0]) if names else None
+
+
 def next_step(report: Document) -> Step:
 	status = report.get("status")
 	if status == "Added":
@@ -37,7 +58,7 @@ def next_step(report: Document) -> Step:
 	if status == "Rejected":
 		return {"say": _("Rejected. Nothing more to do."), "colour": RED, "then": ""}
 	if status == "Read":
-		say = _("Ask whoever runs the server to add this car to the production record. Then mark it added.")
-		return {"say": say, "colour": BLUE, "then": "Added"}
+		say = _("Ask {0} to add this car to the production record. Then mark it added.")
+		return {"say": say.format(administrators()), "colour": BLUE, "then": "Added"}
 	say = _("Read the codes in the photo and check the VIN. If you can't read it, email the sender.")
 	return {"say": say, "colour": ORANGE, "then": "Read"}

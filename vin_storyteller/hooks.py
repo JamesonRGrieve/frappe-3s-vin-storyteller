@@ -36,6 +36,11 @@ doc_events: dict[str, dict[str, str]] = {
 	"Version": {"before_insert": "vin_storyteller.private_history.leave_out_of_history"}
 }
 
+# Whose each record is on a site with several companies.
+zc_company_verdicts: dict[str, str] = {
+	"Lost VIN Report": "site: a visitor sends in the VIN tag of a car; it concerns no company",
+}
+
 # What Privacy Compliance, where it is installed, finds here about a person: whoever sent in a VIN tag. The VIN is the
 # car's and stays.
 pvc_personal_data: list[dict[str, object]] = [

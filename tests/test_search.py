@@ -190,7 +190,7 @@ def test_missing_groups_sum_ranges_serials_and_notes_in_order() -> None:
 
 
 def test_an_australian_vin_in_a_gap_and_a_car_on_record_is_never_missing(records: ProductionRecords) -> None:
-	assert run(records, q="JMFJF5S24NJ000002")["missing"][0]["market"] == "au"
+	assert run(records, q="JMFJF5S24NJ000004")["missing"][0]["market"] == "au"
 	assert run(records, q="JA3AM84J3NY000001")["missing_total"] == 0
 
 

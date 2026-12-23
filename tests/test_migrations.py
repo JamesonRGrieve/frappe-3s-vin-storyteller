@@ -32,6 +32,7 @@ SHIPPED = [
 	"0011_new_records",
 	"0012_catalogue_records",
 	"0013_japan_missing_ranges",
+	"0014_listed_australian_cars",
 ]
 
 
@@ -64,6 +65,18 @@ def test_fresh_dump_migrates_and_records(caps_connection: sqlite3.Connection) ->
 	assert migrate(caps_connection, "sqlite") == SHIPPED
 	assert applied(caps_connection) == set(SHIPPED)
 	assert migrate(caps_connection, "sqlite") == []  # idempotent
+
+
+def test_australian_ranges_hold_only_the_unlisted_serials(caps_connection: sqlite3.Connection) -> None:
+	migrate(caps_connection, "sqlite")
+	rows = caps_connection.execute(
+		"SELECT FirstSerial, LastSerial FROM MissingRange WHERE Market = 'au' ORDER BY FirstSerial"
+	).fetchall()
+	serials = [n for first, last in rows for n in range(int(first), int(last) + 1)]
+	# 0014: the 39 the 3swiki owners' registry lists are out; the 25 no listing gives stay.
+	assert len(serials) == 25
+	assert 2 not in serials and 110 not in serials
+	assert serials[:3] == [4, 6, 8] and serials[-1] == 108
 
 
 def test_existing_rows_are_named_for_the_1999_caps_build(caps_connection: sqlite3.Connection) -> None:

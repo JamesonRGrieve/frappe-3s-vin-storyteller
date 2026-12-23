@@ -16,8 +16,8 @@
 # The podman root and runroot are per job on local /var/tmp and hold only the job's container layer: the image
 # comes read-only from the runner's shared store (CI_IMAGE_STORE, default /var/tmp/ci-images), pulled into it by
 # digest once, under a lock, by whichever job needs it first, so concurrent jobs don't each extract gigabytes. The
-# image is the one the commit's own ci.yml names, the same digest Forgejo runs (the r3 prod-parity image was
-# withdrawn by the operator, 2026-12-14).
+# image is the one the commit's own ci.yml names on its runner-ci-image line: the official ERPNext image that Forgejo's
+# prebuilt one is made from (the r3 prod-parity image was withdrawn by the operator, 2026-12-14).
 # The runners' shared read-only Playwright (never npm install into it or playwright install).
 PLAYWRIGHT_NODE_PATH="${PLAYWRIGHT_NODE_PATH:-/var/cache/runner/tools/playwright-1.63/node_modules}"
 # --cgroups=disabled keeps the container inside this job's scope, and the start check stops the job if the container's
@@ -52,8 +52,61 @@ pause_process_outside_scope() {
 	esac
 }
 
+# The image a workflow file (on stdin) names on its one "# runner-ci-image:" line. The workflow's own runs-on label picks
+# Forgejo's prebuilt image, which a build runner doesn't have, so that line is a comment of its own. Anything but exactly
+# one full digest is refused.
+workflow_image() {
+	local image
+	image="$(sed -n 's/^ *# runner-ci-image: *//p')"
+	[[ "$image" =~ ^[^[:space:]]+@sha256:[0-9a-f]{64}$ ]] || return 1
+	echo "$image"
+}
+
+# Removes the job's container and its folder in /var/tmp when the script ends. By then main has written the whole result
+# into summary.txt, so nothing here can hide or change it; every step that calls podman has a time limit, and each one
+# that went wrong adds a "cleanup:" line there.
+# Podman gets the same store options the job used: without the additional image store it can't open a container whose
+# image lives there. The job can't rely on podman alone: when the runner's podman pause process is replaced during the
+# job, which happens every few minutes on a busy runner, podman can no longer manage the job's container ("Refreshing
+# container …: acquiring lock …: file exists"). So if the container's init, recorded at the start check, is still alive in
+# this scope after the removal, it is killed, which ends every process in the container's PID namespace, MariaDB and
+# Redis included. No `podman system reset`: the image lives in the shared store, and the job folder goes with rm.
+clean_up() {
+	local job="$1" store="$2" name="$3" scope="$4" init_pid="$5" summary="$6"
+	local folder="/var/tmp/$job" rc=0
+	local -a stores
+	stores=(--root "$folder/root" --runroot "$folder/run" --storage-opt "overlay.additionalimagestore=$store/root")
+	note() { echo "cleanup: $1" | tee -a "$summary" >&2; }
+	# On a busy runner the removal can take minutes and still end well (seven at load 73: 2746ca3's run, 2026-12-22), so
+	# the limit is far above that. Past it, only this podman process gets a TERM (--foreground), a KILL a minute later if
+	# it is still there, and the rest goes on.
+	timeout --foreground -k 60 900 podman "${stores[@]}" rm -f -t 5 "$name" >/dev/null 2>&1 || rc=$?
+	case "$rc" in 124 | 137) note "podman rm did not finish in 15 minutes and was ended" ;; esac
+	if [ "$init_pid" -gt 0 ] && grep -qF "$scope" "/proc/$init_pid/cgroup" 2>/dev/null; then
+		note "podman left $name running; killing its init $init_pid"
+		kill -9 "$init_pid"
+	fi
+	# The job folder is unmounted and removed inside the user namespace. A bare `podman unshare` hung with no children
+	# after rc 0 on three runs (auction runs 7 and 8, importer 995e5d7d, 2026-12-10), holding the scope open until it was
+	# killed by hand; on a timeout the folder is left and named. After the unshare has emptied the folder, the same
+	# podman call leaves its empty store folders there again (d65e335's run, 2026-12-22), so they are removed once more
+	# outside podman, and the folder is looked for afterwards.
+	if timeout -k 5 120 podman "${stores[@]}" unshare sh -c "umount -l '$folder/root/overlay' 2>/dev/null; rm -rf '$folder'"; then
+		rm -rf "$folder"
+		[ ! -e "$folder" ] || note "$folder is still there"
+	else
+		note "podman unshare did not finish; $folder left for the runner sweep"
+	fi
+}
+
 main() {
 	set -uo pipefail
+	# `runner-ci.sh image < ci.yml` only prints that image, or fails: frappe-devtools' gate asks it of the reference
+	# ci.yml, so the two files can't drift apart unseen.
+	if [ "${1:-}" = image ]; then
+		workflow_image
+		return
+	fi
 	local checkout sha result job podman_root run_root name image status
 	checkout="${APP_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 	sha="${1:?usage: PORT_BASE=<first granted port> $0 <granted sha> <result dir>}"
@@ -70,30 +123,10 @@ main() {
 	p() { podman --root "$podman_root" --runroot "$run_root" --storage-opt "overlay.additionalimagestore=$store/root" "$@"; }
 	store_podman() { podman --root "$store/root" --runroot "$store/run" "$@"; }
 	# The trap runs after main returns, when its locals are gone (under set -u it would stop at the first one and
-	# leave the container running), so set_cleanup writes the values into it. It removes the container with the same
-	# store options the job used (without the additional image store podman can't open a container whose image lives
-	# there). It can't rely on podman alone: when the runner's podman pause process is replaced during the job, which
-	# happens every few minutes on a busy runner, podman can no longer manage the job's container ("Refreshing
-	# container …: acquiring lock …: file exists"). So if the container's init, recorded at the start check, is still
-	# alive in this scope after the removal, the trap kills it, which ends every process in the container's PID
-	# namespace, MariaDB and Redis included. The job root is unmounted and removed inside the user namespace. No
-	# `podman system reset`: the image lives in the shared store, and the job root goes with rm.
+	# leave the container running), so set_cleanup writes the values into its call of clean_up.
 	set_cleanup() {
-		local init_pid="$1" opts quoted
-		printf -v opts -- '--root %q --runroot %q --storage-opt %q' "$podman_root" "$run_root" \
-			"overlay.additionalimagestore=$store/root"
-		printf -v quoted 'podman %s rm -f -t 5 %q >/dev/null 2>&1; ' "$opts" "$name"
-		printf -v quoted '%sif [ %q -gt 0 ] && grep -qF %q /proc/%q/cgroup 2>/dev/null; then ' \
-			"$quoted" "$init_pid" "$scope" "$init_pid"
-		printf -v quoted '%secho "cleanup: podman left %q running; killing its init %q" >&2; kill -9 %q; fi; ' \
-			"$quoted" "$name" "$init_pid" "$init_pid"
-		# The unshare runs with the job's own store flags and under a time limit: a bare `podman unshare` hung with no
-		# children after rc 0 on three runs (auction runs 7 and 8, importer 995e5d7d, 2026-12-10), holding the scope
-		# open until it was killed by hand. On a timeout the job dir is left and named, never waited on.
-		printf -v quoted '%stimeout -k 5 120 podman %s unshare sh -c %q || ' "$quoted" "$opts" \
-			"umount -l '$podman_root/overlay' 2>/dev/null; rm -rf '/var/tmp/$job'"
-		printf -v quoted '%secho "cleanup: podman unshare did not finish; /var/tmp/%q left for the runner sweep" >&2' \
-			"$quoted" "$job"
+		local init_pid="$1" quoted
+		printf -v quoted 'clean_up %q %q %q %q %q %q' "$job" "$store" "$name" "$scope" "$init_pid" "$result/summary.txt"
 		trap "$quoted" EXIT
 	}
 	local scope
@@ -112,10 +145,10 @@ main() {
 		return 1
 	fi
 	echo "checkout: $checkout at $sha" | tee "$result/summary.txt"
-	# The image the commit's ci.yml names, so a runner tests what Forgejo tests.
+	# The image the commit's ci.yml names, so a runner tests on the release Forgejo tests on.
 	local image
-	image="$(git -C "$checkout" show "$sha:.forgejo/workflows/ci.yml" | sed -n 's/^ *image: *//p')"
-	[[ "$image" == *@sha256:* ]] || { echo "image: FAIL, ci.yml names no image by digest" | tee -a "$result/summary.txt"; return 1; }
+	image="$(git -C "$checkout" show "$sha:.forgejo/workflows/ci.yml" | workflow_image)" ||
+		{ echo "image: FAIL, ci.yml names no image by digest" | tee -a "$result/summary.txt"; return 1; }
 
 	# The desk check, for an app that has one: ci.sh serves the desk on the block's third port and this job's browser
 	# opens the app's forms there (tools/desk-check/check.cjs). A skip is said out loud and proves nothing.

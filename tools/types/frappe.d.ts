@@ -3,7 +3,7 @@
 // TypeScript types, and its desk loads form scripts as plain JavaScript, so the gate checks each `.js` file with
 // `tsc --checkJs --strict` against these declarations (Frappe App Testing Standard, type gate). A script that
 // needs more of the API adds it here, typed precisely (no `any`), in the reference copy first. Signatures follow
-// frappe v16.62.2's frappe/public/js (file named beside each group).
+// frappe v16.62.2's frappe/public/js (file named beside each group); v16.68.0 removed or renamed none of them.
 
 type FrappeValue = string | number | boolean | null | undefined;
 
@@ -85,6 +85,7 @@ interface FrappeForm<D extends FrappeDoc = FrappeDoc> {
 	readonly fields_dict: Readonly<Record<string, FrappeField>>;
 	readonly dashboard: FrappeFormDashboard;
 	readonly $wrapper: JQuery;
+	readonly page: FrappePage;
 	readonly perm: readonly { readonly read?: 0 | 1; readonly write?: 0 | 1 }[];
 	readonly script_manager: { trigger(event: string, doctype?: string, name?: string): Promise<void> };
 	readonly docname: string;
@@ -116,6 +117,13 @@ interface FrappeForm<D extends FrappeDoc = FrappeDoc> {
 	add_child(fieldname: string, values?: Readonly<Record<string, FrappeValue>>): FrappeDoc;
 	/** form/form.js:1554: a "See on Website" link in the sidebar. */
 	add_web_link(path: string, label?: string): void;
+	/** form/form.js:876. Doesn't settle on every failed validation, so don't wait for it to learn of a failure. */
+	save(
+		save_action?: "Save" | "Submit" | "Update" | "Cancel" | "Amend",
+		callback?: (result: FrappeCallResult<unknown>) => void,
+		btn?: JQuery | HTMLElement | null,
+		on_error?: () => void,
+	): Promise<void>;
 	disable_save(set_dirty?: boolean): void;
 	enable_save(): void;
 	print_doc(): void;
@@ -200,6 +208,8 @@ interface FrappePage {
 	add_field(df: FrappePromptField, parent?: JQuery): FrappeControl;
 	add_inner_button(label: string, action: () => void, group?: string): JQuery;
 	add_action_item(label: string, action: () => void, standard?: boolean): JQuery;
+	/** ui/page.js:460: a line of the "..." menu. A label already in it is not added again. */
+	add_menu_item(label: string, click: () => void, standard?: boolean): JQuery;
 	set_primary_action(label: string, action: () => void): JQuery;
 }
 
@@ -223,6 +233,14 @@ interface FrappeListViewSettings<D extends FrappeDoc = FrappeDoc> {
 	readonly onload?: (listview: FrappeListView) => void;
 }
 
+/** One row of a link search (desk/search.py:31, LinkSearchResults). */
+interface FrappeLinkOption {
+	readonly value: string;
+	readonly description: string;
+	readonly label?: string;
+	readonly image?: string;
+}
+
 interface FrappePromptField {
 	/** Section Break, Column Break and HTML fields may go without one. */
 	readonly fieldname?: string;
@@ -233,6 +251,10 @@ interface FrappePromptField {
 	readonly reqd?: 0 | 1;
 	readonly default?: FrappeValue;
 	readonly depends_on?: string;
+	/** form/layout.js:739. */
+	readonly mandatory_depends_on?: string;
+	/** What a MultiSelectPills field offers for the text typed so far (form/controls/multiselect_pills.js:147). */
+	readonly get_data?: (txt: string) => readonly FrappeLinkOption[] | Promise<readonly FrappeLinkOption[]>;
 	readonly in_list_view?: 0 | 1;
 	readonly columns?: number;
 	readonly read_only?: 0 | 1;
@@ -431,6 +453,8 @@ declare const frappe: {
 	user: {
 		has_role(role: string): boolean;
 	};
+	/** desk.js:368. */
+	readonly session: { readonly user: string; readonly user_email: string; readonly user_fullname: string };
 	utils: {
 		escape_html(value: string): string;
 		copy_to_clipboard(text: string): void;
@@ -450,6 +474,25 @@ declare const frappe: {
 				readonly order_by?: string;
 			},
 		): Promise<T[]>;
+		/**
+		 * db.js:68 (v16.68): one field, or a record of several. The answer and the callback carry the saved document.
+		 * client.py:228 stores "" for a lone 0, false or null: send { [fieldname]: 0 } instead.
+		 */
+		set_value(
+			doctype: string,
+			docname: string,
+			fieldname: string | Readonly<Record<string, FrappeValue>>,
+			value?: FrappeValue,
+			callback?: (doc: FrappeDoc) => void,
+		): Promise<FrappeCallResult<FrappeDoc>>;
+		/** db.js:136: the rows a Link field would offer. */
+		get_link_options(
+			doctype: string,
+			txt?: string,
+			filters?: Readonly<Record<string, FrappeFilterValue>>,
+			page_length?: number,
+			include_image?: boolean,
+		): Promise<FrappeLinkOption[]>;
 	};
 	model: {
 		with_doctype(doctype: string, callback?: () => void): Promise<void>;
@@ -490,7 +533,7 @@ declare const frappe: {
 		callback: (values: Record<string, FrappeValue>) => void,
 		title?: string,
 		primary_label?: string,
-	): void;
+	): FrappeDialog; // ui/messages.js:126
 	confirm(message: string, on_yes: () => void, on_no?: () => void): void;
 };
 

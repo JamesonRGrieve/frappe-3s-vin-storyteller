@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Gates every push and pull request on a throwaway bench (App Map rule 20): lint, a fresh ERPNext site at prod's
-# frappe/erpnext/payments commits, migrate twice, every unit and integration test with 100% branch coverage of the
+# Gates every push and pull request on a throwaway bench (App Map rule 20): lint, a fresh ERPNext site at the
+# newest frappe/erpnext/payments releases, migrate twice, every unit and integration test with 100% branch coverage of the
 # app, then a clean uninstall. tools/ci.sh builds the bench inside this one container (the runners have no service
 # containers). Never deploys; prod installs come from NetBox intent through the pipeline.
 name: CI
@@ -12,12 +12,15 @@ on:
 
 jobs:
   test:
-    # The frappe-ci label (gigabyte only; Runners, card z3/387) starts the job inside the prebuilt Frappe CI image,
-    # localhost/zephyrex/frappe-ci@sha256:9e38caec… (as root): frappe/erpnext@sha256:9126e46a… (v16.62.0) plus git,
-    # node 20 and yarn, mariadb, redis, the bench at prod's frappe/erpnext/payments commits and the gate's tools under
-    # /opt/ci, loaded from gigabyte's images NFS share. tools/ci.sh checks each piece and builds what's missing, so a
-    # plain ERPNext container (runs-on: small, container image frappe/erpnext@sha256:9126e46a…, --user 0) still works.
-    runs-on: frappe-ci
+    # The frappe-ci-v16-68 label starts the job inside the prebuilt Frappe CI image for Frappe 16.68 (as root): the
+    # ERPNext image named below plus git, node and yarn, mariadb, redis, the bench at the frappe/erpnext/payments
+    # commits tools/ci.sh pins and the gate's tools under /opt/ci. tools/ci.sh checks each piece and builds what's
+    # missing, so a plain container of that ERPNext image (runs-on: small, --user 0) still works.
+    #
+    # The next line is read by tools/runner-ci.sh: the image a build runner's own container starts from, by its full
+    # digest (the index's, not one platform's). It is v16.64.0, the release tools/ci.sh pins, and moves with it.
+    # runner-ci-image: docker.io/frappe/erpnext@sha256:84fe6a72aad9f0c43dd3244c6e8c49365cee34c8f193b5d42ab2121a757b0a00
+    runs-on: frappe-ci-v16-68
     timeout-minutes: 150
     steps:
       - name: Look for this commit's own earlier pass

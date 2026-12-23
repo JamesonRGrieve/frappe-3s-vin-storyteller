@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Partial stub, drafted from frappe/__init__.py (frappe v16.62.2, MIT) by its AST, then edited by hand.
+# Every stub here and in erpnext-stubs was compared with frappe v16.68.0 and erpnext v16.64.0 on 2026-12-22; a header that
+# names an older release says where its line numbers come from.
 # Hand-typed here: the request-local globals (db, session, flags, form_dict, request, local, cache), whitelist,
 # has_permission, get_hooks, get_all and get_list (their dict rows are _dict[str, Any], so a row's fields read as
 # attributes). Everything frappe/__init__.py re-exports comes from its own
@@ -111,17 +113,21 @@ def print_sql(enable: bool = ...) -> None: ...
 def log(msg: str) -> None: ...
 def set_user(username: str) -> None: ...
 def get_user() -> object: ...
+# frappe/__init__.py:1476 (16.68.0): the flag, or else the site config's number
+def are_emails_muted() -> int: ...
 def get_roles(username: str | None = ...) -> list[str]: ...
 def get_request_header(key: str, default: str | None = ...) -> str | None: ...
 whitelisted: set[Callable[..., object]]
 guest_methods: set[Callable[..., object]]
 xss_safe_methods: set[Callable[..., object]]
-allowed_http_methods_for_whitelisted_func: dict[Callable[..., object], list[str]]
-# __init__.py:438. The decorated function keeps its own signature.
+# A tuple since v16.68, a list before it; whoever allows GET allows QUERY too.
+allowed_http_methods_for_whitelisted_func: dict[Callable[..., object], Sequence[str]]
+# __init__.py:438. The decorated function keeps its own signature. rate_limit takes only None (v16.68), which marks a
+# guest method as deliberately not rate limited; anything else is refused with a TypeError.
 _Endpoint = TypeVar("_Endpoint", bound=Callable[..., object])
 
 def whitelist(
-	allow_guest: bool = ..., xss_safe: bool = ..., methods: list[str] | None = ...
+	allow_guest: bool = ..., xss_safe: bool = ..., methods: list[str] | None = ..., rate_limit: None = ...
 ) -> Callable[[_Endpoint], _Endpoint]: ...
 def is_whitelisted(method: Callable[..., object]) -> None: ...
 def read_only() -> Callable[[Callable[_P, _R]], Callable[_P, _R]]: ...
@@ -180,16 +186,17 @@ def redirect(url: str) -> None: ...
 def redirect_to_message(title: str, html: str, http_status_code: int | None = ..., context: dict[str, object] | None = ..., indicator_color: str | None = ...) -> str | None: ...
 def build_match_conditions(doctype: str, as_condition: bool = ...) -> str | list[str]: ...
 # __init__.py:1362 and 1385. pluck="name" gives names, another pluck that field's values, as_list tuples, otherwise
-# frappe._dict rows.
+# frappe._dict rows. The second positional argument is `fields` (DatabaseQuery.execute), which Frappe swaps with the
+# filters when it's given filters there: so filters by position beside `fields=` raise TypeError, as here.
 @overload
 def get_all(
 	doctype: str,
-	filters: Filters = ...,
+	fields: _Fields | Filters = ...,
 	*,
 	pluck: Literal["name"],
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: _Fields = ...,
+	filters: Filters = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -220,12 +227,12 @@ def get_all(
 @overload
 def get_all(
 	doctype: str,
-	filters: Filters = ...,
+	fields: _Fields | Filters = ...,
 	*,
 	pluck: str,
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: _Fields = ...,
+	filters: Filters = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -256,12 +263,12 @@ def get_all(
 @overload
 def get_all(
 	doctype: str,
-	filters: Filters = ...,
+	fields: _Fields | Filters = ...,
 	*,
 	pluck: None = ...,
 	as_list: Literal[True],
 	run: Literal[True] = ...,
-	fields: _Fields = ...,
+	filters: Filters = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -292,12 +299,12 @@ def get_all(
 @overload
 def get_all(
 	doctype: str,
-	filters: Filters = ...,
+	fields: _Fields | Filters = ...,
 	*,
 	pluck: None = ...,
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: _Fields = ...,
+	filters: Filters = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -328,12 +335,12 @@ def get_all(
 @overload
 def get_all(
 	doctype: str,
-	filters: Filters = ...,
+	fields: _Fields | Filters = ...,
 	*,
 	pluck: str | None = ...,
 	as_list: bool = ...,
 	run: bool = ...,
-	fields: _Fields = ...,
+	filters: Filters = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -364,12 +371,12 @@ def get_all(
 @overload
 def get_list(
 	doctype: str,
-	filters: Filters = ...,
+	fields: _Fields | Filters = ...,
 	*,
 	pluck: Literal["name"],
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: _Fields = ...,
+	filters: Filters = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -400,12 +407,12 @@ def get_list(
 @overload
 def get_list(
 	doctype: str,
-	filters: Filters = ...,
+	fields: _Fields | Filters = ...,
 	*,
 	pluck: str,
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: _Fields = ...,
+	filters: Filters = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -436,12 +443,12 @@ def get_list(
 @overload
 def get_list(
 	doctype: str,
-	filters: Filters = ...,
+	fields: _Fields | Filters = ...,
 	*,
 	pluck: None = ...,
 	as_list: Literal[True],
 	run: Literal[True] = ...,
-	fields: _Fields = ...,
+	filters: Filters = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -472,12 +479,12 @@ def get_list(
 @overload
 def get_list(
 	doctype: str,
-	filters: Filters = ...,
+	fields: _Fields | Filters = ...,
 	*,
 	pluck: None = ...,
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: _Fields = ...,
+	filters: Filters = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -508,12 +515,12 @@ def get_list(
 @overload
 def get_list(
 	doctype: str,
-	filters: Filters = ...,
+	fields: _Fields | Filters = ...,
 	*,
 	pluck: str | None = ...,
 	as_list: bool = ...,
 	run: bool = ...,
-	fields: _Fields = ...,
+	filters: Filters = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,

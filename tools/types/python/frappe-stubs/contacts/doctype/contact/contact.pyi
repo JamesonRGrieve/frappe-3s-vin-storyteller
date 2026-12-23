@@ -6,6 +6,8 @@ from frappe.core.doctype.dynamic_link.dynamic_link import DynamicLink
 from frappe.model.document import Document
 from frappe.types import DF
 def get_default_contact(doctype: str, name: str) -> str | None: ...
+# contact.py:509 (v16.68). The Contact that has this address among its emails, read without a permission check.
+def get_contact_name(email_id: str) -> str | None: ...
 class Contact(Document):
 	address: DF.Link | None
 	company_name: DF.Data | None

@@ -52,7 +52,6 @@ class User(Document):
 	last_name: DF.Data | None
 	last_password_reset_date: DF.Date | None
 	last_reset_password_key_generated_on: DF.Datetime | None
-	list_sidebar: DF.Check
 	location: DF.Data | None
 	login_after: DF.Int
 	login_before: DF.Int

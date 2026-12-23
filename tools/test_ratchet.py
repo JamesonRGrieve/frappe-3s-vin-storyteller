@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import ratchet  # tools/ is on the path: the gate runs `python -m unittest discover -s tools -p "test_*.py"`
 
@@ -608,6 +610,21 @@ class Findings(unittest.TestCase):
 		expected = ["app/a.py:9: vulture unused variable 'y' (100% confidence)"]
 		self.assertEqual(ratchet.vulture_listing(run(vulture, 3)), expected)
 
+	def test_a_security_finding_names_only_its_file_unless_details_are_asked_for(self) -> None:
+		biome = (
+			"::error title=lint/security/noGlobalEval,file=app/a.js,line=7,col=3::Do not\n"
+			"::error title=lint/security/noGlobalEval,file=b.js::unreadable\n"
+			"::error title=lint/style/useConst,file=app/a.js,line=9,col=3::Use const\n"
+		)
+		style = "app/a.js:9: lint/style/useConst Use const"
+		with patch.dict(os.environ, {"SECURITY_DETAILS": ""}):
+			listed = ratchet.biome_listing(run(biome, 1))
+		self.assertEqual(listed, ["app/a.js: 1 found", "a file: 1 found", style])
+		with patch.dict(os.environ, {"SECURITY_DETAILS": "1"}):
+			listed = ratchet.biome_listing(run(biome, 1))
+		whole = "app/a.js:7: lint/security/noGlobalEval Do not"
+		self.assertEqual(listed, [whole, biome.splitlines()[1], style])
+
 	def test_listings_in_fork_mode_keep_only_fork_lines_and_drop_unreadable_ones(self) -> None:
 		fork = ratchet.Fork("/r", {"app/a.js": frozenset({7})})
 		biome = (
@@ -742,6 +759,43 @@ class Methods(unittest.TestCase):
 		self.assertEqual(ratchet.completeness_listing(tool, theirs), [])
 		empty = run(json.dumps({"typeCompleteness": {"symbols": {}}}), 0)
 		self.assertEqual(ratchet.completeness_listing(empty), [])
+
+
+class UnreadableHooks(unittest.TestCase):
+	"""A function a hook names must not annotate with a name that exists only for the type checker."""
+
+	HOOKS = 'doc_events: dict[str, object] = {"Lead": {"after_insert": "app.leads.added"}}\n'
+	MODULE = (
+		"from typing import TYPE_CHECKING\n\nimport frappe\n\n"
+		"if TYPE_CHECKING:\n\tfrom app.types import Lead\n\n\tclass Row:\n\t\tpass\n\n"
+		"def added(doc: Lead, method: str | None = None) -> None:\n\tpass\n\n"
+		"def helper(doc: Lead) -> Row:\n\treturn doc.row\n"
+	)
+
+	def unreadable(self, text: str, path: str = "app/leads.py") -> list[str]:
+		return ratchet.unreadable_hooks(path, text, ratchet.hook_names(self.HOOKS))
+
+	def test_only_a_function_a_hook_names_counts(self) -> None:
+		self.assertEqual(self.unreadable(self.MODULE), ["app/leads.py:11: added uses Lead"])
+		self.assertEqual(self.unreadable(self.MODULE, "app/other.py"), [])
+
+	def test_a_readable_signature_passes(self) -> None:
+		self.assertEqual(self.unreadable("from __future__ import annotations\n" + self.MODULE), [])
+		self.assertEqual(self.unreadable(self.MODULE.replace("doc: Lead, method", 'doc: "Lead", method')), [])
+		self.assertEqual(self.unreadable(self.MODULE.replace("if TYPE_CHECKING", "if True")), [])
+
+	def test_the_scan_names_the_function_and_fails(self) -> None:
+		with tempfile.TemporaryDirectory() as folder:
+			app = Path(folder) / "app"
+			app.mkdir()
+			(app / "hooks.py").write_text(self.HOOKS)
+			(app / "leads.py").write_text(self.MODULE)
+			subprocess.run(["git", "-C", folder, "init", "-q"], check=True)
+			subprocess.run(["git", "-C", folder, "add", "app/hooks.py", "app/leads.py"], check=True)
+			with redirect_stdout(io.StringIO()) as output:
+				code = ratchet.main(["scan", folder, str(Path(folder) / "scan.json")])
+			self.assertEqual(code, ratchet.EXIT_TOOL)
+			self.assertIn("app/leads.py:11: added uses Lead", output.getvalue())
 
 
 class DefinedTests(unittest.TestCase):

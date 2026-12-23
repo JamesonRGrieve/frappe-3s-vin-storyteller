@@ -8,7 +8,7 @@
 #      check (pyproject.toml's settings), the ratchet's own tests, and its source scans (suppressions, unlinked
 #      TODOs, TODO(dry), doctypes without tests, !important, raw stylesheet colours);
 #   2. services: MariaDB and Redis inside the container (the runners have no service containers);
-#   3. apps: frappe and erpnext at prod's commits, payments at prod's commit, the app's required apps (DEPS) at their
+#   3. apps: frappe, erpnext and payments at their newest releases' commits, the app's required apps (DEPS) at their
 #      pinned commits, this checkout;
 #   4. ratchets (fast tier): basedpyright --strict errors (app and tests apart), --verifytypes completeness, vulture
 #      dead code, and the desk .js under tsc --strict --checkJs, type-coverage --strict and Biome against
@@ -97,7 +97,7 @@ KNOWN_UPSTREAM_FAILURES=()
 # app itself before devtools holds its files. Lint fetches it over https and runs `sync_app check` on the checkout:
 # any file that differs from the reference outside this knob block fails the gate (REFERENCE_DRIFT, rc 2). The fix is
 # `python3 -m devtools.sync_app sync <checkout>` at that commit, never a hand edit.
-DEVTOOLS_REF=53981befd3f26eaf0752a85b8f3b3185a63691e8
+DEVTOOLS_REF=4065a15cdca4fb9012ac6ae56c2756533083c38a
 # --------------------------------------------------------------------------------------------------------------------
 BENCH_DIR=/home/frappe/frappe-bench
 DB_ROOT_PASSWORD=ci-root
@@ -143,7 +143,7 @@ DB_WAIT_SECONDS=180  # a loaded runner's disk can keep a fresh mariadbd starting
 DB_PORT="${DB_PORT:-3306}"
 REDIS_PORT="${REDIS_PORT:-6379}"
 # The optional desk check (runner-ci.sh sets DESK_PORT for an app with tools/desk-check/; never on Forgejo): how long
-# bench serve may take to listen, and how long the runner's browser may take.
+# the server may take to listen, and how long the runner's browser may take.
 DESK_PORT="${DESK_PORT:-}"
 DESK_START_SECONDS=120
 DESK_WAIT_SECONDS=900
@@ -155,13 +155,13 @@ DESK_WAIT_SECONDS=900
 SITE_PORT="$((REDIS_PORT + 1))"
 SITE_START_SECONDS=120
 
-# prod-frappe's pins, read from NetBox SI 188's instance extensions (frappe ext 269, erpnext ext 270, payments
-# ext 272) on 2026-12-08. Move these with prod: a bench green on other commits is not deploy proof.
-FRAPPE_REF=5cd95b920cbf849abe4064a8f83b882d2f9f4ff2   # v16.62.2
-FRAPPE_VERSION=16.62.2
-ERPNEXT_REF=76df2a3f07707d8741862b28f2dfa18078763580  # v16.62.0
-ERPNEXT_VERSION=16.62.0
-PAYMENTS_REF=cca07d9f9392e2ea0e521c5975151db9e4b6c321
+# The newest releases, not prod's (operator, 2026-12-22: "Make sure we're testing everything on latest versions"). An
+# ERP has to run these before an app tested on them is installed there: a green bench is no proof for an older one.
+FRAPPE_REF=1e59ebb8121933131de8bea83d58e8e6c80ac43b   # v16.68.0
+FRAPPE_VERSION=16.68.0
+ERPNEXT_REF=d22758970c61af330a666f1e2720eb8ed78750c4  # v16.64.0
+ERPNEXT_VERSION=16.64.0
+PAYMENTS_REF=b51f7a9887e1182d114598f0b8ab3ff06150ca0e  # 16.0.2
 
 STEP=start
 step() { STEP="$1"; echo "== $1 $(date -u +%T)"; }
@@ -190,8 +190,8 @@ frappe_limit() {
 	limit "$seconds" "$label" su frappe -s /bin/bash -c "cd $BENCH_DIR && $*"
 }
 
-# The prebuilt Frappe CI image (ci.yml; Runners, card z3/387) carries the tool envs under /opt/ci and the bench at
-# prod's pins. Each is used only when it is there at exactly the version pinned here; otherwise the gate builds it as
+# The prebuilt Frappe CI image (ci.yml) carries the tool envs under /opt/ci and the bench at
+# the pins above. Each is used only when it is there at exactly the version pinned here; otherwise the gate builds it as
 # on the plain ERPNext image. image_pip <venv> <name==version>: the venv has that exact package.
 image_pip() { [ -x "$1/bin/pip" ] && "$1/bin/pip" freeze --all 2>/dev/null | grep -qixF "$2"; }
 
@@ -203,15 +203,15 @@ fetch_app() {
 		git -C apps/$name checkout --quiet FETCH_HEAD"
 }
 
-# The gate image is the official ERPNext image digest in ci.yml (the r3 prod-parity image was withdrawn by the
-# operator, 2026-12-14). Its copy of an app, if it isn't the release prod runs, is replaced wholesale (never copied
+# The gate image is made from the official ERPNext image digest in ci.yml (the r3 prod-parity image was withdrawn by the
+# operator, 2026-12-14). Its copy of an app, if it isn't the pinned release, is replaced wholesale (never copied
 # over: files only the newer release has would stay behind and be imported), by a depth-1 git fetch of the pinned
 # commit: never an archive, zip or bundle download (Forgejo serves none).
 pin_app() {
 	local name="$1" ref="$2" version="$3" have
 	have="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$BENCH_DIR/apps/$name/$name/__init__.py")"
 	if [ "$have" = "$version" ]; then
-		echo "$name $have (the image's, prod's release)"
+		echo "$name $have (the image's, the pinned release)"
 		return
 	fi
 	echo "$name $have in the image; replacing with $version ($ref)"
@@ -260,8 +260,21 @@ else
 fi
 lint_files=('*.py')
 [ "${#LINT_PATHS[@]}" -eq 0 ] || lint_files=("${LINT_PATHS[@]}")
-(cd "$ROOT" && tracked "${lint_files[@]}" | xargs -0 "$LINT/bin/ruff" format --check --no-cache &&
-	tracked "${lint_files[@]}" | xargs -0 "$LINT/bin/ruff" check --no-cache)
+run_ruff() { (cd "$ROOT" && tracked "${lint_files[@]}" | xargs -0 "$LINT/bin/ruff" "$@"); }
+run_ruff format --check --no-cache
+# A forge's log can be read by anyone, so a security finding (ruff's S rules here, Biome's lint/security, escaping.py and
+# option_labels.cjs) is printed as its file and a count. SECURITY_DETAILS=1, for a private run only, prints it whole.
+export SECURITY_DETAILS="${SECURITY_DETAILS:-}"
+security_rule='^[^:]+:[0-9]+:[0-9]+: .*\bS[0-9]{3}\b'
+if [ -z "$SECURITY_DETAILS" ] && ! run_ruff check --no-cache --output-format concise >/tmp/ruff.txt 2>&1 &&
+	grep -qE "$security_rule" /tmp/ruff.txt; then
+	grep -vE "$security_rule" /tmp/ruff.txt || true
+	grep -E "$security_rule" /tmp/ruff.txt | cut -d: -f1 | sort | uniq -c |
+		while read -r count file; do echo "$file: $count found"; done
+	echo "Only counts are shown for the files above. For the lines, run ruff check privately."
+	exit 1
+fi
+run_ruff check --no-cache
 if [ -n "$DEVTOOLS_REF" ]; then
 	[[ "$DEVTOOLS_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "DEVTOOLS_REF_NOT_PINNED $DEVTOOLS_REF"; exit 2; }
 	rm -rf /tmp/devtools && git init --quiet /tmp/devtools
@@ -289,6 +302,10 @@ fi
 limit 120 "ratchet scan" $RATCHET scan "$ROOT" "$QUALITY/scan.json" "${scan_fork[@]}" ||
 	{ echo "RATCHET_SCAN failed"; exit 2; }
 echo "scan: $(cat "$QUALITY/scan.json")"
+limit 120 "escaping" "$BENCH_DIR/env/bin/python" "$ROOT/tools/escaping.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "ESCAPING_FAILED: tools/escaping.py says what to write"; exit 2; }
+limit 120 "web types" "$BENCH_DIR/env/bin/python" "$ROOT/tools/web_types.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "WEB_TYPES_FAILED: tools/web_types.py says what to write"; exit 2; }
 if [ -n "$FIXTURE_GEN" ]; then
 	rm -rf /tmp/fixtures-gen && mkdir -p /tmp/fixtures-gen
 	limit 120 "fixture generator" python3 "$ROOT/$FIXTURE_GEN" /tmp/fixtures-gen
@@ -552,6 +569,10 @@ if [ -n "$js_present" ]; then
 		limit 600 "js tools" /tmp/pnpm/bin/pnpm install --dir /tmp/js --ignore-scripts --silent
 		no_lock=1
 	fi
+	limit 60 "field options test" env NODE_PATH="$JS/node_modules" node "$ROOT/tools/js/option_labels.cjs" --self-test ||
+		{ echo "FIELD_OPTIONS_SELF_TEST failed"; exit 2; }
+	limit 120 "field options" env NODE_PATH="$JS/node_modules" node "$ROOT/tools/js/option_labels.cjs" "$ROOT" "${scan_fork[@]}" ||
+		{ echo "FIELD_OPTIONS_FAILED: tools/js/option_labels.cjs says what to write"; exit 2; }
 	if [ -n "$UPSTREAM_BASE" ]; then
 		fork_tsconfig /tmp/js/tsconfig.fork.json "${fork_js[@]}"
 		measure tsc 300 $JS/node_modules/.bin/tsc -p /tmp/js/tsconfig.fork.json --pretty false
@@ -585,6 +606,8 @@ import json, re, sys
 from pathlib import Path
 
 root, quality = sys.argv[1].rstrip("/") + "/", Path(sys.argv[2])
+sys.path.insert(0, root + "tools")
+import ratchet
 findings, unparsed = [], []
 
 def read(name):
@@ -613,9 +636,9 @@ for name, pattern in (
 		elif text.strip() and not text.startswith(" "):
 			unparsed.append((name, text))
 for _, _, text in sorted(findings, key=lambda finding: finding[:2]):
-	print(text)
+	print(ratchet.without_details(text))
 for name, text in unparsed:
-	print(f"{name}: {text.replace(root, '')}")
+	print(f"{name}: {ratchet.without_details(text.replace(root, ''))}")
 # verifytypes: its public symbol counts when it read the package. When it did not (no symbols, output that is not
 # its JSON report, or an exit other than 0 or 1), its whole output and stderr, since the cause is in them and the
 # gate log otherwise shows only "verifytypes: exit 1, 41 lines" (compliance run 1066, meta run 1064).
@@ -729,15 +752,27 @@ fail_under = 100
 RC
 chown "$(id -u frappe):$(id -g frappe)" "$BENCH_DIR/sites/.coveragerc"
 as_frappe "bench --site $SITE set-config host_name http://$SITE:$SITE_PORT"
-echo "   $(date -u +%T) $STEP:bench serve"
-su frappe -s /bin/bash -c "cd $BENCH_DIR && exec bench serve --port $SITE_PORT --noreload" >/tmp/site-serve.log 2>&1 &
+# The app `bench serve` runs, for this container only: on loopback, one site, without the development tools.
+cat > /tmp/serve.py <<'SERVE'
+import sys
+
+import frappe.app
+from werkzeug.serving import run_simple
+
+frappe.app._site, frappe.app._sites_path = sys.argv[1], "."
+run_simple("127.0.0.1", int(sys.argv[2]), frappe.app.application_with_statics(), threaded=True)
+SERVE
+# serve_site <port>: replaces the shell it runs in, so the caller's $! is su and its child is the server.
+serve_site() { exec su frappe -s /bin/bash -c "cd $BENCH_DIR/sites && exec ../env/bin/python -P /tmp/serve.py $SITE $1"; }
+echo "   $(date -u +%T) $STEP:serve"
+serve_site "$SITE_PORT" >/tmp/site-serve.log 2>&1 &
 site_serve=$!
 for _ in $(seq "$SITE_START_SECONDS"); do
 	(exec 3<>"/dev/tcp/127.0.0.1/$SITE_PORT") 2>/dev/null && break
 	sleep 1
 done
 (exec 3<>"/dev/tcp/127.0.0.1/$SITE_PORT") 2>/dev/null ||
-	{ echo "SITE_SERVE_DOWN: bench serve never listened on $SITE_PORT"; cat /tmp/site-serve.log; exit 2; }
+	{ echo "SITE_SERVE_DOWN: the server never listened on $SITE_PORT"; cat /tmp/site-serve.log; exit 2; }
 echo "site $SITE served at http://$SITE:$SITE_PORT"
 set +e
 frappe_limit 3600 "run-tests" "bench --site $SITE run-tests --app $APP --coverage --junit-xml-output $JUNIT" 2>&1 | tee "$LOG"
@@ -769,7 +804,7 @@ grep -Eq "^Ran [1-9][0-9]* " "$LOG" || { echo "NO_TESTS_RAN"; rc=3; }
 test_dirs=("$APP")
 if [ -n "$PURE_TESTS" ]; then
 	test_dirs+=("$PURE_TESTS")
-	# Run from sites/, where frappe wrote .coverage and the rc file lives, so the combine below finds both.
+	# Run from sites/, where frappe wrote its coverage file and the rc file lives, so the combine below finds both.
 	set +e
 	frappe_limit 300 "pure tests" "cd sites && ../env/bin/python -m coverage run --rcfile=.coveragerc --data-file=.coverage.pure \
 		--source=$BENCH_DIR/apps/$APP -m pytest -p no:cacheprovider -q --junitxml=$PURE_JUNIT $BENCH_DIR/apps/$APP/$PURE_TESTS" \
@@ -786,7 +821,7 @@ if [ -n "$PURE_TESTS" ]; then
 		grep -Eo '[0-9]+ (passed|failed|errors?)\b' | awk '{ n += $1 } END { print n + 0 }' || true)"
 	[ "${pure_ran:-0}" -gt 0 ] || { echo "NO_PURE_TESTS_RAN"; [ "$rc" = 0 ] && rc=3; }
 fi
-# su's child is the server (bench execs into frappe's serve), so it is stopped by parent, as the desk's is below.
+# su's child is the server, so it is stopped by parent, as the desk's is below.
 pkill -P "$site_serve" || true
 wait "$site_serve" || true
 # Each defined test is keyed by its file's module and its name, so two files with a test of the same name count as two
@@ -821,6 +856,16 @@ cp "$JUNIT" "$QUALITY/junit-site.xml" 2>/dev/null || true
 [ -z "$PURE_TESTS" ] || cp "$PURE_JUNIT" "$QUALITY/junit-pure.xml" 2>/dev/null || true
 $RATCHET check slow "$QUALITY" "$BASELINE" "$QUALITY/verdicts.jsonl" "$ROOT" || { echo "RATCHET_REGRESSION: the slow tier regressed"; [ "$rc" = 0 ] && rc=8; }
 step coverage
+# Since Frappe 16.68 the site run saves sites/.coverage.<host>.<pid>.<random> (frappe/coverage.py, data_suffix), before
+# it sites/.coverage. The suffixed files become .coverage here, so everything below reads one name on either release;
+# without --append, combine drops any older .coverage first. A run that left neither proves nothing about coverage.
+site_coverage="$(cd "$BENCH_DIR/sites" && find . -maxdepth 1 -name '.coverage.*' ! -name .coverage.pure -printf '%f ')"
+if [ -n "$site_coverage" ]; then
+	as_frappe "cd sites && ../env/bin/python -m coverage combine --rcfile=.coveragerc --data-file=.coverage $site_coverage" ||
+		{ echo "COVERAGE_COMBINE_FAILED $site_coverage"; [ "$rc" != 0 ] || rc=6; }
+fi
+[ -s "$BENCH_DIR/sites/.coverage" ] ||
+	{ echo "NO_COVERAGE_DATA: the site run left no coverage file in sites/"; [ "$rc" != 0 ] || rc=6; }
 coverage_cmd="../env/bin/python -m coverage report --rcfile=.coveragerc"
 if [ -n "$PURE_TESTS" ]; then
 	coverage_cmd="../env/bin/python -m coverage combine --append --rcfile=.coveragerc --data-file=.coverage .coverage.pure && $coverage_cmd"
@@ -845,15 +890,15 @@ fi
 # The desk for a browser check, only when runner-ci.sh asks with DESK_PORT and the suite passed: the app's seed
 # (tools/desk-check/seed.py), the site served on that port, DESK_READY, then a bounded wait for the runner's browser
 # to finish (/tmp/desk-done). The browser runs on the runner inside the job's scope; its result is runner-ci.sh's
-# to report. bench serve is stopped before the uninstall, so nothing holds the site. (From Last Video Store's
+# to report. The server is stopped before the uninstall, so nothing holds the site. (From Last Video Store's
 # market_pricing f366c8e.)
 if [ -n "$DESK_PORT" ] && [ "$rc" = 0 ]; then
 	step desk
 	if [ -f "$ROOT/tools/desk-check/seed.py" ] && install -m 644 "$ROOT/tools/desk-check/seed.py" /tmp/desk-seed.py &&
 		frappe_limit 300 "desk seed" "cd sites && ../env/bin/python /tmp/desk-seed.py $SITE" &&
 		frappe_limit 60 "bench use" "bench use $SITE"; then
-		echo "   $(date -u +%T) $STEP:bench serve"
-		su frappe -s /bin/bash -c "cd $BENCH_DIR && exec bench serve --port $DESK_PORT --noreload" >/tmp/desk-serve.log 2>&1 &
+		echo "   $(date -u +%T) $STEP:serve"
+		serve_site "$DESK_PORT" >/tmp/desk-serve.log 2>&1 &
 		serve=$!
 		for _ in $(seq "$DESK_START_SECONDS"); do
 			(exec 3<>"/dev/tcp/127.0.0.1/$DESK_PORT") 2>/dev/null && break
@@ -867,10 +912,10 @@ if [ -n "$DESK_PORT" ] && [ "$rc" = 0 ]; then
 			done
 			[ -e /tmp/desk-done ] || echo "DESK_FAILED: the browser check never reported back"
 		else
-			echo "DESK_FAILED: bench serve never listened on $DESK_PORT"
+			echo "DESK_FAILED: the server never listened on $DESK_PORT"
 		fi
-		# The server is su's child: bench replaces itself with `python -m frappe.utils.bench_helper frappe serve`, so
-		# its command line no longer says "bench serve" and a match by name finds nothing (mp-ci-3 waited forever).
+		# The server is su's child, so it is stopped by its parent: a match by name once found nothing (mp-ci-3
+		# waited forever).
 		pkill -P "$serve" || true
 		wait "$serve" || true
 	else

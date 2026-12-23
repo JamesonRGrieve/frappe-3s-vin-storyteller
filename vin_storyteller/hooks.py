@@ -35,3 +35,13 @@ jinja: dict[str, list[str]] = {"methods": ["vin_storyteller.assets.vin_storytell
 doc_events: dict[str, dict[str, str]] = {
 	"Version": {"before_insert": "vin_storyteller.private_history.leave_out_of_history"}
 }
+
+# What Privacy Compliance, where it is installed, finds here about a person: whoever sent in a VIN tag. The VIN is the
+# car's and stays.
+pvc_personal_data: list[dict[str, object]] = [
+	{
+		"doctype": "Lost VIN Report",
+		"person": ["email"],
+		"fields": ["reporter_name", "email", "details", "photo"],
+	}
+]

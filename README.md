@@ -235,7 +235,9 @@ Its **Send a VIN tag** form posts to `vin_storyteller.api.report_lost_vin` (gues
   editor removes it;
 - *Email the Sender*, for an editor, when a photo can't be read: an email the editor checks and sends. A print of a
   report holds only what the sender gave, without the photo. A sent email stays in the report's timeline with the
-  sender's address, where a System Manager can see it too.
+  sender's address, where a System Manager can see it too;
+- where Privacy Compliance is installed, a report is in the copy its sender can ask for, and an erasure takes out their
+  name, email, notes and photo. The VIN stays: it is the car's.
 
 The photo is checked by its first bytes (JPEG or PNG only; the file input's `accept` makes iOS convert HEIC), at
 most 10 MB and 50 megapixels, turned upright and re-encoded from its pixels, so no EXIF (GPS), XMP or ICC data is

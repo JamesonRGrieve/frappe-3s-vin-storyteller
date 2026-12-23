@@ -5,8 +5,8 @@ whose each record is."""
 from typing import cast
 
 import frappe
-from vin_storyteller import hooks
 from frappe.tests import IntegrationTestCase
+from vin_storyteller import hooks
 
 WHO = {"Customer", "Supplier", "Email"}
 

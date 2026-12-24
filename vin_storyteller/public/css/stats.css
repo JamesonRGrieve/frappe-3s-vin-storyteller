@@ -13,8 +13,10 @@
 }
 /* VIN Storyteller production statistics (/storyteller/stats). Builds on storyteller.css (the .vst navy surface).
    Chart colours: the dark categorical palette, validated on the navy surface (all checks pass: worst adjacent CVD
-   ΔE 8.4, normal-vision 19.3, every slot >= 3:1); stats.js reads them from these properties. */
-.vst-production {
+   ΔE 8.4, normal-vision 19.3, every slot >= 3:1); stats.js reads them from these properties.
+   .vst.vst-production, not .vst-production: a Builder page carries its own copy of storyteller.css after this file,
+   whose .vst max-width (960px) would otherwise win and hold the charts to two narrow columns. */
+.vst.vst-production {
 	max-width: 1240px;
 	--vst-series-1: #3987e5; /* blue */
 	--vst-series-2: #d95926; /* orange */

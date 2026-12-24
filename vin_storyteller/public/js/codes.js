@@ -237,7 +237,7 @@
 	async function renderChart(root, kind, codes) {
 		const section = /** @type {HTMLElement} */ (root.querySelector(".vst-code-index"));
 		const tools = /** @type {HTMLElement} */ (section.querySelector(".vst-chart-tools"));
-		const chart = /** @type {HTMLElement} */ (section.querySelector(".vst-chart"));
+		const chart = /** @type {HTMLElement} */ (section.querySelector(".vst-colour-chart"));
 		const table = /** @type {HTMLElement} */ (section.querySelector(".vst-code-table"));
 		const swatch = globals.VinSwatch;
 		if (kind === "option" || !swatch) {

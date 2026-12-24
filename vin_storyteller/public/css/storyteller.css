@@ -375,8 +375,10 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-chart-view:focus-visible { outline: 3px solid var(--vst-fiji-hi); outline-offset: -3px; }
 .vst-chart-sort { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--vst-soft); }
 .vst-chart-sort select { min-height: 34px; padding: 4px 10px; border: 1px solid var(--vst-line); border-radius: 8px; background: transparent; color: var(--vst-text); font-family: inherit; font-size: 14px; }
-.vst-chart { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 18px; }
-@media (max-width: 560px) { .vst-chart { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; } .vst-chart-name { font-size: 14px; } }
+/* The code pages' colour chart. Not .vst-chart: that is a stats chart's box, and sharing the name made every stats
+   chart a two-column grid with its plot squeezed into the second column. */
+.vst-colour-chart { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 18px; }
+@media (max-width: 560px) { .vst-colour-chart { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; } .vst-chart-name { font-size: 14px; } }
 .vst-chart-card { margin: 0; min-width: 0; }
 .vst-chart-chip { aspect-ratio: 16 / 10; border-radius: 14px; background: var(--vst-c-rgba-255-255-255-0-04); }
 .vst-chart-chip.vsw { border-radius: 14px; }

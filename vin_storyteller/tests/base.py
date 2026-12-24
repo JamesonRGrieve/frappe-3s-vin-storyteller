@@ -60,7 +60,7 @@ def admin_connection() -> Connection:
 
 
 CLIENT = "203.0.113.7"  # the visitor, as Cloudflare's CF-Connecting-IP names them
-PROXY = "198.51.100.1"  # Frappe's request_ip: the reverse proxy, the same for every visitor
+PROXY = "172.64.0.1"  # Frappe's request_ip: a server of Cloudflare's, the same for many visitors
 _UNSET = object()
 
 

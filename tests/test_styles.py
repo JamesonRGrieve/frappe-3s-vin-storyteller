@@ -13,7 +13,8 @@ def selectors(name: str) -> list[str]:
 	text = re.sub(r"/\*.*?\*/", "", (CSS / name).read_text(), flags=re.S)
 	found: list[str] = []
 	for head in re.findall(r"([^{}]+)\{", text):
-		found += [part.strip() for part in head.split(",") if part.strip() and not part.strip().startswith("@")]
+		parts = [part.strip() for part in head.split(",")]
+		found += [part for part in parts if part and not part.startswith("@")]
 	return found
 
 

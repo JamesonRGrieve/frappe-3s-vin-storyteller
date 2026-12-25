@@ -69,6 +69,15 @@ def test_a_phone_sees_the_form_without_scrolling_past_the_header() -> None:
 	assert '<span class="vst-lede-more">' in page
 
 
+def test_the_lost_page_actions_are_filled_buttons() -> None:
+	"""Check and Send were outlined like Reset, so neither read as the page's action."""
+	page = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "lostvins.html").read_text()
+	buttons = re.findall(r'<button type="submit" class="([^"]+)">(\w+)</button>', page)
+	assert buttons == [("vst-lost-primary", "Check"), ("vst-lost-primary", "Send")]
+	primary = dict(rules("stats.css"))[".vst-lost-primary"]
+	assert "background: var(--vst-red)" in primary and "min-height: 44px" in primary
+
+
 def test_the_storyteller_styles_never_style_a_stats_chart_box() -> None:
 	"""The stats page loads storyteller.css too: a .vst-chart rule there made every chart box a two-column grid."""
 	chart_box = re.compile(r"\.vst-chart(?![-\w])")

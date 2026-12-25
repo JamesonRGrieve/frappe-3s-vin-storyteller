@@ -194,6 +194,15 @@
 .vst-lost-vin { overflow-wrap: anywhere; font-size: 14px; }
 .vst-lost-count { white-space: nowrap; color: var(--vst-soft); }
 .vst-lost-send { white-space: nowrap; font-weight: 700; color: var(--vst-fiji-hi); }
+/* Check and Send are the page's two actions: filled like the storyteller's own button, not outlined like Reset. */
+.vst-lost-primary {
+	min-height: 44px; padding: 8px 22px; border: 0; border-radius: 8px;
+	background: var(--vst-red); color: var(--vst-c-fff);
+	font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.2; cursor: pointer;
+}
+.vst-lost-primary:hover { background: var(--vst-c-e3001a); }
+.vst-lost-primary:focus-visible { outline: 3px solid var(--vst-fiji-hi); outline-offset: 2px; }
+.vst-lost .vst-stats-section { margin-bottom: 28px; }
 /* The VIN tag form: two columns of fields, the photo and the details full width; the honeypot is off screen. */
 .vst-lost-report { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; max-width: 760px; }
 .vst-lost-report .vst-stats-field input, .vst-lost-report .vst-stats-field textarea { width: 100%; min-width: 0; }

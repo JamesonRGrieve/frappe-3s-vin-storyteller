@@ -12,7 +12,7 @@
 	/** @type {typeof __} */
 	globals.__ = (text, replace) => {
 		if (!replace) return text;
-		return text.replace(/\{(\d+)\}/g, (placeholder, index) => {
+		return text.replace(/\{(\d+)\}/g, (/** @type {string} */ placeholder, /** @type {string} */ index) => {
 			const value = replace[Number(index)];
 			return value === undefined || value === null ? placeholder : String(value);
 		});

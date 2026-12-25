@@ -265,7 +265,7 @@
 			const td = rowCell(i);
 			if (i === 4) {
 				td.colSpan = 4;
-				fillCell(td, "Send your VIN tag", core.tagMailto(entry));
+				fillCell(td, "Send your VIN tag", core.tagFormUrl(entry));
 			} else td.textContent = /** @type {string} */ (cell);
 			tr.append(td);
 		});

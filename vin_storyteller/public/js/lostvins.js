@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // VIN Storyteller lost-VIN page (/storyteller/lost): the DOM part. Lists every known missing VIN range (the car
-// search's missing=1 answer) grouped by market and model year, each range a mailto asking for a photo of the VIN tag,
-// and checks a visitor's VIN or chassis number against the record. Pure helpers are in stats-core.js; page text is
+// search's missing=1 answer) grouped by market and model year, each range linking to the VIN tag form below with its
+// VIN filled in, and checks a visitor's VIN or chassis number against the record. Pure helpers are in stats-core.js; page text is
 // set with text nodes only.
 
 /** @typedef {import("./stats-core.js").StatsCoreApi} StatsCoreApi */
@@ -46,6 +46,49 @@
 		const node = element("a", className, text);
 		node.href = href;
 		return node;
+	}
+
+	// A link to the VIN tag form (core.tagFormUrl). On this page a click fills the form in place (openReport) rather
+	// than reloading the page; opened in a new tab, the address carries the VIN.
+	/**
+	 * @param {string} text
+	 * @param {{vin: string, count: number}} entry
+	 * @param {string} [className]
+	 * @returns {HTMLAnchorElement}
+	 */
+	function tagLink(text, entry, className) {
+		return link(text, core.tagFormUrl(entry), className ? `${className} vst-tag-link` : "vst-tag-link");
+	}
+
+	// Bring the VIN tag form into view, the VIN filled in when there is one, and focus the next field to fill.
+	/**
+	 * @param {HTMLElement} root
+	 * @param {string} vin
+	 * @returns {void}
+	 */
+	function openReport(root, vin) {
+		const form = root.querySelector(".vst-lost-report");
+		const heading = document.getElementById(core.REPORT_ANCHOR);
+		if (!(form instanceof HTMLFormElement) || !heading) return;
+		const field = form.elements.namedItem("vin");
+		if (!(field instanceof HTMLInputElement)) return;
+		if (vin) field.value = vin;
+		heading.scrollIntoView({ block: "start" });
+		const next = vin ? form.elements.namedItem("email") : field;
+		if (next instanceof HTMLElement) next.focus({ preventScroll: true });
+	}
+
+	/** @param {HTMLElement} root */
+	function tagLinks(root) {
+		root.addEventListener("click", (event) => {
+			const target = event.target instanceof Element ? event.target.closest("a.vst-tag-link") : null;
+			if (!(target instanceof HTMLAnchorElement)) return;
+			if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+			event.preventDefault();
+			openReport(root, core.reportVin(new URL(target.href).search));
+		});
+		const vin = core.reportVin(globalThis.location.search);
+		if (vin) openReport(root, vin);
 	}
 
 	/**
@@ -107,7 +150,7 @@
 		return `${core.formatNumber(n)} ${n === 1 ? one : many}`;
 	}
 
-	// One range: its VIN pattern, how many cars, and the mailto. A list item, not a table row, so it wraps on a phone.
+	// One range: its VIN pattern, how many cars, and the link to the VIN tag form. A list item, not a table row, so it wraps on a phone.
 	/**
 	 * @param {MissingEntry} entry
 	 * @returns {HTMLElement}
@@ -117,7 +160,7 @@
 		item.append(
 			element("code", "vst-lost-vin", entry.vin),
 			element("span", "vst-lost-count", plural(entry.count, "car", "cars")),
-			link("Send your VIN tag", core.tagMailto(entry), "vst-lost-send"),
+			tagLink("Send your VIN tag", entry, "vst-lost-send"),
 		);
 		return item;
 	}
@@ -262,11 +305,11 @@
 			);
 			return;
 		}
-		// A full VIN asks about that car; a serial alone asks about its range (the owner types the VIN in).
-		const tagLink = link("Send us its VIN tag", core.tagMailto(range && !fullVin ? range : { vin: text, count: 1 }));
+		// A full VIN goes into the form as typed; a serial alone asks about its range, and the owner types the VIN in.
+		const send = tagLink("Send us its VIN tag", range && !fullVin ? range : { vin: text, count: 1 });
 		if (range) {
-			answer.append(`${text} falls in a missing range: the factory records hold nothing about it. `, tagLink, " and it goes back on the record.");
-		} else answer.append(`${text} isn't in the records we hold. `, tagLink, " and we'll look into it.");
+			answer.append(`${text} falls in a missing range: the factory records hold nothing about it. `, send, " and it goes back on the record.");
+		} else answer.append(`${text} isn't in the records we hold. `, send, " and we'll look into it.");
 	}
 
 	/** @param {HTMLElement} root */
@@ -433,6 +476,7 @@
 			checkVin(root);
 			listMissing(root);
 			reportForm(/** @type {HTMLElement} */ (root));
+			tagLinks(root);
 		});
 	}
 

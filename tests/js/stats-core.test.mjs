@@ -350,17 +350,25 @@ test("a found car's cells follow the columns, VIN uncensored", () => {
 	assert.deepEqual(cells, ["JA3AM84J3NY000001", "1992", "Mitsubishi 3000GT VR-4", "California", "T87", "12A", "XA1", "1991-09, 2nd period", "CAPS 1999"]);
 });
 
-test("missing ranges read as red rows with a mailto asking for the VIN tag", () => {
+test("missing ranges read as red rows with a link to the VIN tag form", () => {
 	const one = { market: "us", model_year: "1995", vin: "JB3AN74K9SY008484", first: "008484", last: "008484", count: 1, note: "1995 gap" };
 	const many = { market: "au", model_year: "", vin: "JMFJF5S24*J000011-000017", first: "000011", last: "000017", count: 7, note: "Australian" };
 	assert.deepEqual(plain(core.missingCells(one)).slice(0, 4), ["JB3AN74K9SY008484", "1995", "Missing from the factory records", "North America"]);
 	assert.equal(core.missingCells(many)[2], "7 serials missing");
 	assert.equal(core.missingCells(many).length, core.SEARCH_COLUMNS.length);
-	const mail = core.tagMailto(one);
-	assert.ok(mail.startsWith("mailto:lostvin@3shub.ca?subject=VIN%20tag%20for%20JB3AN74K9SY008484&body="));
-	assert.ok(decodeURIComponent(mail).includes("My car's VIN is JB3AN74K9SY008484."));
-	assert.ok(decodeURIComponent(core.tagMailto(many)).includes("(please type it here)"));
+	assert.equal(core.tagFormUrl(one), "/storyteller/lost?vin=JB3AN74K9SY008484#vst-lost-report-h");
+	assert.equal(core.tagFormUrl(many), "/storyteller/lost#vst-lost-report-h");
+	assert.equal(core.REPORT_ANCHOR, "vst-lost-report-h");
 	assert.equal(core.searchParams(core.emptyFilter(), { missing: true }, 1), "missing=1");
+});
+
+test("a tag-form link's VIN is read back cleaned, and anything that isn't one is dropped", () => {
+	assert.equal(core.reportVin("?vin=JB3AN74K9SY008484"), "JB3AN74K9SY008484");
+	assert.equal(core.reportVin("?vin=z16a-0018643"), "Z16A0018643");
+	assert.equal(core.reportVin("?vin=%20jb3%20an74k9sy008484%20"), "JB3AN74K9SY008484");
+	for (const bad of [undefined, "", "?q=JB3AN74K9SY008484", "?vin=abc", "?vin=JB3AN74K9SY008484XXX", "?vin=<b>12345</b>"]) {
+		assert.equal(core.reportVin(bad), "", String(bad));
+	}
 });
 
 test("a lost-VIN group's ranges are the entries of its own market and model year", () => {

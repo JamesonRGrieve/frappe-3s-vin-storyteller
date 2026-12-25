@@ -79,7 +79,8 @@
  *   sortRows: <R extends (string | number)[]>(rows: R[], column: number, descending: boolean) => R[],
  *   SEARCH_COLUMNS: readonly string[], searchParams: (filter: Filter, fields: SearchFields, page: number) => string,
  *   builtLabel: (built: string | null | undefined) => string, carCells: (car: FoundCar) => (string | number)[],
- *   missingCells: (entry: MissingEntry) => (string | number)[], tagMailto: (entry: {vin: string, count: number}) => string,
+ *   missingCells: (entry: MissingEntry) => (string | number)[], tagFormUrl: (entry: {vin: string, count: number}) => string,
+ *   reportVin: (search: string | undefined) => string, REPORT_ANCHOR: string,
  *   groupQuery: (group: MarketYear) => string,
  *   rangesOf: <T extends MarketYear>(entries: T[], group: MarketYear) => T[],
  *   MARKET_NAMES: Record<string, string>, TAG_ADDRESS: string, SEARCH_FIELDS: readonly SearchFieldName[],
@@ -866,19 +867,28 @@
 		return [entry.vin, entry.model_year, what, MARKET_NAMES[entry.market] || entry.market, "", "", "", "", entry.note];
 	}
 
-	// A mailto link asking the owner for a photo of the VIN tag, the VIN (or range) in the subject.
+	const LOST_PAGE = "/storyteller/lost";
+	const REPORT_ANCHOR = "vst-lost-report-h"; // the lost-VIN page's "Send a VIN tag" heading
+
+	// A link to the lost-VIN page's VIN tag form, not a mailto: a device without a mail program opens nothing. One car's
+	// VIN is filled in; a range's owner types their own.
 	/**
 	 * @param {{vin: string, count: number}} entry
 	 * @returns {string}
 	 */
-	function tagMailto(entry) {
-		const subject = `VIN tag for ${entry.vin}`;
-		const body = [
-			`My car's VIN is ${entry.count > 1 ? "(please type it here)" : entry.vin}.`,
-			"A photo of its VIN tag (dash plate or door sticker) is attached.",
-			"Anything else I know about it (colour, options, history):",
-		].join("\n");
-		return `mailto:${TAG_ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+	function tagFormUrl(entry) {
+		const query = entry.count > 1 ? "" : `?vin=${encodeURIComponent(entry.vin)}`;
+		return `${LOST_PAGE}${query}#${REPORT_ANCHOR}`;
+	}
+
+	// The VIN a tag-form link carries in its address (tagFormUrl), cleaned as the form takes it; "" when there is none.
+	/**
+	 * @param {string | undefined} search
+	 * @returns {string}
+	 */
+	function reportVin(search) {
+		const vin = (new URLSearchParams(search || "").get("vin") || "").replace(/[\s-]/g, "").toUpperCase();
+		return /^[A-Z0-9]{6,19}$/.test(vin) ? vin : "";
 	}
 
 	// The lost-VIN page's groups and totals come from the API (missing_groups), which sums every range.
@@ -1072,7 +1082,9 @@
 		builtLabel,
 		carCells,
 		missingCells,
-		tagMailto,
+		tagFormUrl,
+		reportVin,
+		REPORT_ANCHOR,
 		groupQuery,
 		rangesOf,
 		MARKET_NAMES,

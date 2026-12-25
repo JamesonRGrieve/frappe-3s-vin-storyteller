@@ -87,7 +87,7 @@
 	outline: 3px solid var(--vst-fiji-hi);
 	outline-offset: 3px;
 }
-.vst-kicker { margin: 0; font-size: 12px; font-weight: 700; line-height: 1.2; letter-spacing: 0.18em; text-transform: uppercase; color: var(--vst-fiji-hi); }
+.vst-kicker { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: 0.18em; text-transform: uppercase; color: var(--vst-fiji-hi); }
 .vst-title { margin: 8px 0 10px; font-size: clamp(30px, 5vw, 46px); line-height: 1.05; font-style: italic; font-weight: 800; letter-spacing: -0.01em; text-transform: uppercase; }
 .vst-lede { margin: 0 0 28px; color: var(--vst-soft); max-width: 60ch; }
 
@@ -181,7 +181,7 @@
 .vst-name { margin: 6px 0 4px; font-size: clamp(26px, 4vw, 38px); line-height: 1.1; font-style: italic; font-weight: 800; text-transform: uppercase; }
 .vst-built { margin: 0 0 10px; color: var(--vst-soft); font-size: 18px; }
 .vst-vin { margin: 0 0 24px; }
-.vst-vin-label { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--vst-fiji-hi); }
+.vst-vin-label { font-size: 13px; font-weight: 800; letter-spacing: 0.16em; color: var(--vst-fiji-hi); }
 .vst-vin-value { display: inline-block; margin-left: 6px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--vst-line); background: var(--vst-c-rgba-255-255-255-0-05); font: 600 15px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.08em; }
 
 .vst-stats { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
@@ -217,7 +217,7 @@
 .vst-history h4 { margin: 8px 0 12px; font-size: 18px; }
 .vst-history-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
 .vst-history-item { display: grid; gap: 2px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--vst-line); border-left: 3px solid var(--vst-fiji); background: var(--vst-c-rgba-255-255-255-0-03); }
-.vst-history-meta { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--vst-fiji-hi); }
+.vst-history-meta { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--vst-fiji-hi); }
 .vst-history-title { font-weight: 700; color: var(--vst-text); }
 a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-history-source { font-size: 13px; color: var(--vst-soft); }
@@ -228,9 +228,9 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-result[data-rarity] { border-radius: 18px; }
 .vst-badges { list-style: none; margin: 16px 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .vst-badge { display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--vst-tier, var(--vst-line)); background: color-mix(in srgb, var(--vst-tier, var(--vst-c-fff)) 16%, transparent); }
-.vst-badge-tier { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vst-tier-text, var(--vst-c-fff)); }
+.vst-badge-tier { font-size: 13px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vst-tier-text, var(--vst-c-fff)); }
 .vst-badge-count { font-size: 22px; font-weight: 800; font-style: italic; line-height: 1.1; color: var(--vst-c-fff); }
-.vst-badge-scope { font-size: 12.5px; color: var(--vst-soft); max-width: 26ch; }
+.vst-badge-scope { font-size: 13px; color: var(--vst-soft); max-width: 26ch; }
 /* Tiers (story.RARITY_TIERS, operator 2026-11-13): 1 holographic, 2 platinum with a hint of iridescence, 3 platinum,
    5 gold, 10 silver, 25 copper, 50 Fiji Blue, 100 Morocco Red, more than 100 grey. */
 .vst { --vst-platinum: var(--vst-c-e5e4e2); --vst-gold: var(--vst-c-d4af37); --vst-silver: var(--vst-c-c0c0c4); --vst-copper: var(--vst-c-b87333); --vst-grey: var(--vst-c-80848e);
@@ -324,7 +324,7 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-code-heading .vst-swatch[data-swatch-kind] { width: 48px; height: 48px; }
 .vst-code-cell { display: inline-flex; align-items: center; gap: 8px; }
 .vst-code-table th[scope="row"] { width: auto; color: var(--vst-text); }
-.vst-code-table thead th { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--vst-fiji-hi); border-top: 0; }
+.vst-code-table thead th { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--vst-fiji-hi); border-top: 0; }
 .vst-code-table td { font-variant-numeric: tabular-nums; }
 .vst-code-models { margin-bottom: 24px; }
 .vst-code-fits-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -355,7 +355,7 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-swatch { margin: 0; }
 .vst-swatch .vsw { aspect-ratio: 16 / 10; border-radius: 16px; }
 .vst-swatch figcaption { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
-.vst-swatch-kind { font-size: 12px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--vst-fiji-hi); }
+.vst-swatch-kind { font-size: 13px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--vst-fiji-hi); }
 .vst-swatch-title { font-weight: 700; font-size: 17px; }
 .vst-swatch-detail { color: var(--vst-soft); font-size: 14px; }
 
@@ -398,6 +398,12 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-share-status:empty { display: none; }
 .vst-reference-value { font-family: ui-monospace, monospace; letter-spacing: 0.06em; color: var(--vst-text); }
 .vst-sheet { display: none; }
+/* Touch screens: every tap target at least 44 px (Screen Standard rule 21). A mouse keeps the denser sizes above. */
+@media (pointer: coarse) {
+	.vst-code-nav a, .vst-code-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+	.vst-print, .vst-chart-sort select { min-height: 44px; }
+	.vst-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 @media print {
 	@page { size: auto; margin: 14mm; }
 	/* Everything but the sheet and the elements that hold it is left out, so the page is one sheet long. */

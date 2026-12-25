@@ -49,7 +49,7 @@
 }
 .vst-stats-models { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
 .vst-stats-models legend, .vst-stats-field {
-	font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--vst-soft);
+	font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--vst-soft);
 }
 .vst-stats-models legend { padding: 0 0 6px; }
 .vst-stats-chip { position: relative; }
@@ -274,3 +274,15 @@
 }
 .vst-production .vst-stats-breakdown-count { font-variant-numeric: tabular-nums; color: var(--vst-soft); white-space: nowrap; text-align: right; }
 .vst-production a.vst-stats-search-export { display: inline-flex; align-items: center; font-weight: 700; font-size: 14px; line-height: 1.2; font-family: inherit; text-decoration: none; }
+
+/* Touch screens: every tap target at least 44 px (Screen Standard rule 21). A mouse keeps the denser sizes above. */
+@media (pointer: coarse) {
+	.vst-stats-chip span, .vst-stats-field select, .vst-stats-field input,
+	.vst-stats-reset, .vst-stats-csv, .vst-production .vst-stats-narrowed-chip { min-height: 44px; }
+	.vst-production a.vst-stats-search-export, .vst-lost-send, .vst-stats-results tr.vst-missing a,
+	.vst-stats-pager a, .vst-stats-pager button, .vst-stats-table thead button,
+	.vst-production button.vst-stats-breakdown-label { display: inline-flex; align-items: center; min-height: 44px; }
+	/* The (?) stays a small circle; an invisible ring around it takes the tap. */
+	.vst-help-button { position: relative; }
+	.vst-help-button::after { content: ""; position: absolute; inset: -11px; }
+}

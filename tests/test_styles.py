@@ -18,6 +18,45 @@ def selectors(name: str) -> list[str]:
 	return found
 
 
+def rules(name: str) -> list[tuple[str, str]]:
+	"""(selector, declarations) for every innermost rule in a stylesheet, comments removed."""
+	text = re.sub(r"/\*.*?\*/", "", (CSS / name).read_text(), flags=re.S)
+	return [(head.strip(), body) for head, body in re.findall(r"([^{}]+)\{([^{}]*)\}", text)]
+
+
+def coarse_block(name: str) -> str:
+	"""The text of a stylesheet's (pointer: coarse) block: the touch-screen sizes."""
+	text = (CSS / name).read_text()
+	start = text.index("@media (pointer: coarse)")
+	return text[start : text.index("\n}\n", start)]
+
+
+# Icons, not text: the (?) glyph in its circle and the sort arrows beside a column name.
+GLYPHS = {".vst-help-button", "::after"}
+
+
+def test_no_text_is_smaller_than_13px() -> None:
+	"""Screen Standard rule 20: small capitals at 11-12 px were hard to read on a phone."""
+	small: list[str] = []
+	for name in ("storyteller.css", "stats.css"):
+		for selector, body in rules(name):
+			for size in re.findall(r"font-size:\s*([\d.]+)px", body):
+				if float(size) < 13 and not any(glyph in selector for glyph in GLYPHS):
+					small.append(f"{name} {selector}: {size}px")
+	assert small == []
+
+
+def test_touch_screens_get_44px_tap_targets() -> None:
+	"""Screen Standard rule 21: on a touch screen every link and control is at least 44 px tall."""
+	story = coarse_block("storyteller.css")
+	stats = coarse_block("stats.css")
+	for target in (".vst-code-nav a", ".vst-code-link", ".vst-print", ".vst-actions a"):
+		assert target in story
+	for target in (".vst-stats-chip span", ".vst-lost-send", ".vst-stats-reset", ".vst-help-button::after"):
+		assert target in stats
+	assert "min-height: 44px" in story and "min-height: 44px" in stats
+
+
 def test_the_storyteller_styles_never_style_a_stats_chart_box() -> None:
 	"""The stats page loads storyteller.css too: a .vst-chart rule there made every chart box a two-column grid."""
 	chart_box = re.compile(r"\.vst-chart(?![-\w])")

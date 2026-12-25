@@ -120,7 +120,11 @@ def test_a_wide_screen_puts_the_car_beside_its_specification() -> None:
 	spec = page.index('<div class="vst-result-spec">')
 	assert page.index('<div class="vst-result-cols">') < car < spec < page.index('<table class="vst-spec">')
 	# The counts run full width under both columns (the car's column was twice the spec's height, half of it empty).
-	assert page.index('<table class="vst-spec">') < page.index('class="vst-stats"') < page.index('class="vst-shared"')
+	assert (
+		page.index('<table class="vst-spec">')
+		< page.index('class="vst-stats"')
+		< page.index('class="vst-shared"')
+	)
 
 
 def test_a_narrow_screen_still_reads_car_counts_specification() -> None:

@@ -79,4 +79,4 @@ def test_every_page_links_every_page_and_marks_its_own() -> None:
 		], name
 		assert re.findall(r'<a href="([^"]+)" aria-current="page"', nav.group(0)) == [own], name
 	codes = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "codes.html").read_text()
-	assert '<a href="/storyteller/lost">Lost VINs</a>' in codes
+	assert '<a href="/storyteller/lost">{{ _("Lost VINs") }}</a>' in codes

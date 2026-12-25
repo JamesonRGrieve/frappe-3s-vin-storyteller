@@ -16,17 +16,18 @@
 
 	const globals = /** @type {CodesGlobals} */ (globalThis);
 	const core = globals.VinStorytellerCore;
+	// Every visitor-facing string goes through __() (translate.js), so the page can be translated later.
 	const MESSAGES = {
-		busy: "Reading the production record…",
-		failed: "The production record is unavailable right now. Please try again later.",
-		limited: "You've opened a lot of code pages this hour. Please try again later.",
-		invalid: "That address isn't a code page. Here is every code instead.",
+		busy: __("Reading the production record…"),
+		failed: __("The production record is unavailable right now. Please try again later."),
+		limited: __("You've opened a lot of code pages this hour. Please try again later."),
+		invalid: __("That address isn't a code page. Here is every code instead."),
 	};
 	const HTTP_TOO_MANY_REQUESTS = 429;
 	/** @type {Record<string, {kind: string, caption: string, column: string}>} */
 	const PAIRED = {
-		paint: { kind: "interior", caption: "Interiors built in this paint", column: "Interior" },
-		interior: { kind: "paint", caption: "Paints built with this interior", column: "Paint" },
+		paint: { kind: "interior", caption: __("Interiors built in this paint"), column: __("Interior") },
+		interior: { kind: "paint", caption: __("Paints built with this interior"), column: __("Paint") },
 	};
 
 	/**
@@ -204,7 +205,7 @@
 		const factory = page.total > 0;
 		for (const selector of [".vst-stats", ".vst-code-models", ".vst-code-years", ".vst-code-lines", ".vst-provenance"])
 			/** @type {HTMLElement} */ (section.querySelector(selector)).hidden = !factory;
-		if (!factory) /** @type {HTMLElement} */ (section.querySelector(".vst-code-span")).textContent = "No car in the factory records carries this code.";
+		if (!factory) /** @type {HTMLElement} */ (section.querySelector(".vst-code-span")).textContent = __("No car in the factory records carries this code.");
 		renderCatalogue(/** @type {HTMLElement} */ (section.querySelector(".vst-code-catalogue")), page.catalogue);
 
 		section.hidden = false;

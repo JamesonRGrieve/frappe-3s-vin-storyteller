@@ -19,18 +19,18 @@
 
 	const globals = /** @type {StoryGlobals} */ (globalThis);
 	const core = globals.VinStorytellerCore;
+	// Every visitor-facing string goes through __() (translate.js), so the page can be translated later.
 	const MESSAGES = {
-		invalid:
-			"Check the number: a VIN has 17 characters and never the letters I, O or Q; a Japanese-market GTO's chassis " +
-			"number starts with Z15A- or Z16A-; an export car's frame number has 14 characters.",
-		name: "Please enter your name. Every story told is logged with the name given.",
-		busy: "Reading the production record…",
-		failed: "The storyteller is unavailable right now. Please try again later.",
+		// One literal per __(): Frappe's message extractor reads no concatenation.
+		invalid: __("Check the number: a VIN has 17 characters and never the letters I, O or Q; a Japanese-market GTO's chassis number starts with Z15A- or Z16A-; an export car's frame number has 14 characters."),
+		name: __("Please enter your name. Every story told is logged with the name given."),
+		busy: __("Reading the production record…"),
+		failed: __("The storyteller is unavailable right now. Please try again later."),
 		/** @param {number} limit */
-		limited: (limit) => `You've used your ${limit} lookups for this hour. Please try again in an hour.`,
+		limited: (limit) => __("You've used your {0} lookups for this hour. Please try again in an hour.", [limit]),
 	};
-	const BUTTON_LABEL = "Tell its story";
-	const BUSY_LABEL = "Reading the record…";
+	const BUTTON_LABEL = __("Tell its story");
+	const BUSY_LABEL = __("Reading the record…");
 	const DEFAULT_LIMIT = 3;
 	const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 	const HTTP_TOO_MANY_REQUESTS = 429;
@@ -271,7 +271,9 @@
 		);
 		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-reference")).textContent = await reference(story).catch(() => "");
 		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-address")).textContent = address;
-		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-printed")).textContent = `Printed ${new Date().toISOString().slice(0, 10)}.`;
+		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-printed")).textContent = __("Printed {0}.", [
+			new Date().toISOString().slice(0, 10),
+		]);
 		const qrHolder = /** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-qr"));
 		try {
 			const qrcode = await loadQr(/** @type {string} */ (sheet.dataset.qrSrc));
@@ -309,7 +311,7 @@
 					return;
 				}
 				await navigator.clipboard.writeText(url);
-				shareStatus.textContent = "Link copied: it shows this car's card wherever you paste it.";
+				shareStatus.textContent = __("Link copied: it shows this car's card wherever you paste it.");
 			} catch (error) {
 				if (/** @type {{name?: string} | null | undefined} */ (error)?.name !== "AbortError") shareStatus.textContent = url;
 			}
@@ -323,16 +325,20 @@
 		};
 
 		setText(result, "in_year", core.positionText(story.in_year));
-		setText(result, "in_year_label", `built for the ${story.model_year} model year (every 3000GT, Stealth and GTO, every market)`);
+		setText(
+			result,
+			"in_year_label",
+			__("built for the {0} model year (every 3000GT, Stealth and GTO, every market)", [story.model_year]),
+		);
 		setText(result, "in_model", core.positionText(story.in_model));
-		setText(result, "in_model_label", `${story.vehicle_name}s built`);
+		setText(result, "in_model_label", __("{0}s built", [story.vehicle_name]));
 		setText(result, "in_colour", core.positionText(story.in_colour));
 		setText(
 			result,
 			"in_colour_label",
 			story.exterior.code
-				? `${story.vehicle_name}s in ${story.exterior.description}`
-				: `${story.vehicle_name}s with no colour on record`,
+				? __("{0}s in {1}", [story.vehicle_name, story.exterior.description])
+				: __("{0}s with no colour on record", [story.vehicle_name]),
 		);
 		setText(result, "among_identical", core.positionText(story.among_identical));
 		setText(result, "built_in_period", core.formatNumber(story.built_in_period));
@@ -354,17 +360,15 @@
 
 		/** @type {HTMLElement} */ (result.querySelector(".vst-timeline")).textContent = core.timelineText(story);
 		/** @type {HTMLElement} */ (result.querySelector(".vst-spec tbody")).replaceChildren(
-			specRow("Model year", story.model_year || "Not known"),
-			specRow("Manufacturer", story.manufacturer),
-			specRow("Model", story.model),
-			specRow("Trim", story.trim || "—"),
-			...(story.classification?.code
-				? [specRow("Grade", core.codedText(story.classification))]
-				: []),
-			specRow("Exterior colour", core.codedText(story.exterior), codeLink(root, "paint", story.exterior.code)),
-			specRow("Interior colour", core.codedText(story.interior), codeLink(root, "interior", story.interior.code)),
+			specRow(__("Model year"), story.model_year || __("Not known")),
+			specRow(__("Manufacturer"), story.manufacturer),
+			specRow(__("Model"), story.model),
+			specRow(__("Trim"), story.trim || "—"),
+			...(story.classification?.code ? [specRow(__("Grade"), core.codedText(story.classification))] : []),
+			specRow(__("Exterior colour"), core.codedText(story.exterior), codeLink(root, "paint", story.exterior.code)),
+			specRow(__("Interior colour"), core.codedText(story.interior), codeLink(root, "interior", story.interior.code)),
 			specRow(
-				"Equipment",
+				__("Equipment"),
 				core.equipmentCodeText(story),
 				codeLink(root, "option", story.equipment.code, story.model_code),
 			),

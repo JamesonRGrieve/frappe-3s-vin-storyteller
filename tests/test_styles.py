@@ -72,7 +72,7 @@ def test_a_phone_sees_the_form_without_scrolling_past_the_header() -> None:
 def test_the_lost_page_actions_are_filled_buttons() -> None:
 	"""Check and Send were outlined like Reset, so neither read as the page's action."""
 	page = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "lostvins.html").read_text()
-	buttons = re.findall(r'<button type="submit" class="([^"]+)">(\w+)</button>', page)
+	buttons = re.findall(r'<button type="submit" class="([^"]+)">\{\{ _\("(\w+)"\) \}\}</button>', page)
 	assert buttons == [("vst-lost-primary", "Check"), ("vst-lost-primary", "Send")]
 	primary = dict(rules("stats.css"))[".vst-lost-primary"]
 	assert "background: var(--vst-red)" in primary and "min-height: 44px" in primary

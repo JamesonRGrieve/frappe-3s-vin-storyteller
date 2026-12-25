@@ -45,12 +45,13 @@
 
 	const globals = /** @type {StatsGlobals} */ (globalThis);
 	const core = globals.VinStatsCore;
+	// Every visitor-facing string goes through __() (translate.js), so the page can be translated later.
 	const MESSAGES = {
-		busy: "Counting the production record…",
-		failed: "The production record is unavailable right now. Please try again later.",
-		limited: "You've opened a lot of storyteller pages this hour. Please try again later.",
-		empty: "No cars match these filters.",
-		noCharts: "The charts couldn't load in this browser; the numbers are below.",
+		busy: __("Counting the production record…"),
+		failed: __("The production record is unavailable right now. Please try again later."),
+		limited: __("You've opened a lot of storyteller pages this hour. Please try again later."),
+		empty: __("No cars match these filters."),
+		noCharts: __("The charts couldn't load in this browser; the numbers are below."),
 	};
 	const HTTP_TOO_MANY_REQUESTS = 429;
 	const TOP_REGIONS = 7; // + Other: never more than 8 colours
@@ -66,23 +67,28 @@
 	const MAP_NAME = "vst-world";
 	const MARKET_ORDER = ["North America", "Japan", "Export", "Australia"];
 	const NOT_RECORDED_NOTES = {
-		paint: "The record holds no paint code for these cars (CAPS writes EXT).",
-		interior: "The record holds no interior code for these cars (CAPS writes INT).",
+		paint: __("The record holds no paint code for these cars (CAPS writes EXT)."),
+		interior: __("The record holds no interior code for these cars (CAPS writes INT)."),
 	};
-	const NO_NAME_NOTE = "No name is on file for this code yet.";
-	const NO_NAME = "name not on file";
+	const NO_NAME_NOTE = __("No name is on file for this code yet.");
+	const NO_NAME = __("name not on file");
 	const PAINT_EDGE = "rgba(255, 255, 255, 0.35)"; // a hairline so black paints show on the navy surface
 	const MAP_BANDS = [
-		{ min: 100000, label: "100,000 or more" },
+		{ min: 100000, label: __("100,000 or more") },
 		{ min: 10000, max: 99999, label: "10,000–99,999" },
 		{ min: 1000, max: 9999, label: "1,000–9,999" },
 		{ min: 100, max: 999, label: "100–999" },
 		{ min: 1, max: 99, label: "1–99" },
 	];
-	const RARITY_NOTE =
-		"Cars sharing a car's exact specification: model year, model line, paint, interior and option code, within its own market. A one-of-one is the only car built so.";
-	const OPTIONS_NOTE =
-		"Each cell is the share of a region's cars whose option code includes the item, out of the region's cars whose option contents are in Mitsubishi's catalogues (Japanese GTOs and export 3000GTs; the catalogues hold no option contents for North American cars).";
+	const RARITY_NOTE = __(
+		"Cars sharing a car's exact specification: model year, model line, paint, interior and option code, within its own market. A one-of-one is the only car built so.",
+	);
+	const OPTIONS_NOTE = __(
+		"Each cell is the share of a region's cars whose option code includes the item, out of the region's cars whose option contents are in Mitsubishi's catalogues (Japanese GTOs and export 3000GTs; the catalogues hold no option contents for North American cars).",
+	);
+	// Table headers that are compared as well as shown.
+	const CARS = __("Cars");
+	const SHARE = __("Share");
 
 	const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -132,7 +138,7 @@
 		const wrap = element("span", "vst-help");
 		const button = element("button", "vst-help-button", "?");
 		button.type = "button";
-		button.setAttribute("aria-label", "What does this mean?");
+		button.setAttribute("aria-label", __("What does this mean?"));
 		button.setAttribute("aria-expanded", "false");
 		button.title = note;
 		const bubble = element("span", "vst-help-note");
@@ -265,7 +271,7 @@
 			const td = rowCell(i);
 			if (i === 4) {
 				td.colSpan = 4;
-				fillCell(td, "Send your VIN tag", core.tagFormUrl(entry));
+				fillCell(td, __("Send your VIN tag"), core.tagFormUrl(entry));
 			} else td.textContent = /** @type {string} */ (cell);
 			tr.append(td);
 		});
@@ -278,7 +284,8 @@
 	 * @param {string} many
 	 * @returns {string}
 	 */
-	const counted = (count, one, many) => `${core.formatNumber(count)} ${count === 1 ? one : many}`;
+	// `one` ("1 car") or `many` ("{0} cars", the number put in); both already through __().
+	const counted = (count, one, many) => (count === 1 ? one : many.replace("{0}", core.formatNumber(count)));
 
 	// "12 cars; 3 missing ranges in red.", or "No cars on record match."
 	/**
@@ -289,11 +296,13 @@
 	 * @returns {string}
 	 */
 	function resultsText(total, truncated, missingShown, missingTotal) {
-		if (!total && !missingTotal) return "No cars on record match.";
-		const cut = truncated ? " (search cut short: narrow it to see every match)" : "";
-		const cars = total && `${counted(total, "car", "cars")}${cut}`;
-		const rest = missingShown < missingTotal ? ` (first ${missingShown} shown; narrow the filters for the rest)` : "";
-		const missing = missingTotal && `${counted(missingTotal, "missing range", "missing ranges")} in red${rest}`;
+		if (!total && !missingTotal) return __("No cars on record match.");
+		const cut = truncated ? ` ${__("(search cut short: narrow it to see every match)")}` : "";
+		const cars = total && `${counted(total, __("1 car"), __("{0} cars"))}${cut}`;
+		const rest =
+			missingShown < missingTotal ? ` ${__("(first {0} shown; narrow the filters for the rest)", [missingShown])}` : "";
+		const ranges = missingTotal && counted(missingTotal, __("1 missing range"), __("{0} missing ranges"));
+		const missing = missingTotal && `${__("{0} in red", [ranges])}${rest}`;
 		return `${[cars, missing].filter(Boolean).join("; ")}.`;
 	}
 
@@ -306,7 +315,7 @@
 	function builtText(first, last) {
 		const from = core.builtLabel(first.padEnd(5, "0"));
 		const to = core.builtLabel(last.padEnd(5, "0"));
-		return first === last ? `Built ${from}` : `Built ${from || "…"} to ${to || "…"}`;
+		return first === last ? __("Built {0}", [from]) : __("Built {0} to {1}", [from || "…", to || "…"]);
 	}
 
 	// --- ECharts scaffolding ----------------------------------------------------------------------------------------
@@ -336,9 +345,9 @@
 				iconStyle: { borderColor: colours.soft },
 				emphasis: { iconStyle: { borderColor: colours.text } },
 				feature: {
-					dataView: { readOnly: true, title: "Data", lang: ["Data", "Close", "Refresh"] },
-					restore: { title: "Reset" },
-					saveAsImage: { title: "Save image", backgroundColor: colours.surface, pixelRatio: 2 },
+					dataView: { readOnly: true, title: __("Data"), lang: [__("Data"), __("Close"), __("Refresh")] },
+					restore: { title: __("Reset") },
+					saveAsImage: { title: __("Save image"), backgroundColor: colours.surface, pixelRatio: 2 },
 				},
 			},
 			...extra,
@@ -540,7 +549,7 @@
 			const select = form.elements.region;
 			const market = form.elements.market.value;
 			const current = select.value;
-			select.replaceChildren(new Option("Every region", ""));
+			select.replaceChildren(new Option(__("Every region"), ""));
 			const names = this.stats.regions
 				.filter((r) => !market || r.market === market)
 				.map((r) => r.name)
@@ -583,7 +592,7 @@
 			form.elements.to.value = this.filter.to;
 			const extra = [...this.filter.market.slice(1), ...this.filter.region.slice(1)];
 			/** @type {HTMLElement} */ (form.querySelector(".vst-stats-filter-note")).textContent = extra.length
-				? `Also filtered to: ${extra.join(", ")} (from the address).`
+				? __("Also filtered to: {0} (from the address).", [extra.join(", ")])
 				: "";
 		}
 
@@ -668,15 +677,15 @@
 				item.append(caption);
 				list.append(item);
 			};
-			tile(core.formatNumber(summary.total), "cars on record");
+			tile(core.formatNumber(summary.total), __("cars on record"));
 			if (summary.firstYear)
 				tile(
 					summary.firstYear === summary.lastYear ? summary.firstYear : `${summary.firstYear}–${summary.lastYear}`,
-					"model years",
+					__("model years"),
 				);
-			tile(core.formatNumber(summary.regions), "regions", "Markets and destinations the factory records name.");
-			tile(core.formatNumber(summary.paints), "paint codes", "A paint's earlier \"A\"-form codes count as the same paint.");
-			tile(core.formatNumber(summary.interiors), "interior codes");
+			tile(core.formatNumber(summary.regions), __("regions"), __("Markets and destinations the factory records name."));
+			tile(core.formatNumber(summary.paints), __("paint codes"), __("A paint's earlier \"A\"-form codes count as the same paint."));
+			tile(core.formatNumber(summary.interiors), __("interior codes"));
 			if (summary.total) this.renderHighlights(tile);
 		}
 
@@ -684,15 +693,19 @@
 		renderHighlights(tile) {
 			const h = core.highlights(this.stats, this.filter);
 			for (const g of h.generations) {
-				tile(core.formatNumber(g.count), g.value.name, "Split at the 1994 model year facelift (fixed headlamps).");
+				tile(core.formatNumber(g.count), g.value.name, __("Split at the 1994 model year facelift (fixed headlamps)."));
 			}
 			if (h.commonestPaint) {
 				const p = h.commonestPaint;
-				tile(p.value.code, `top paint: ${this.paintName(p.value)}, ${core.formatNumber(p.count)} cars`);
+				tile(p.value.code, __("top paint: {0}, {1} cars", [this.paintName(p.value), core.formatNumber(p.count)]));
 			}
 			this.renderScarcest(h.scarcestPaints, tile);
-			if (h.mostRegion) tile(core.formatNumber(h.mostRegion.count), `cars for ${h.mostRegion.name}, the most of any region`, h.mostRegion.note);
-			if (h.fewestRegion) tile(core.formatNumber(h.fewestRegion.count), `cars for ${h.fewestRegion.name}, the fewest`, h.fewestRegion.note);
+			if (h.mostRegion) {
+				tile(core.formatNumber(h.mostRegion.count), __("cars for {0}, the most of any region", [h.mostRegion.name]), h.mostRegion.note);
+			}
+			if (h.fewestRegion) {
+				tile(core.formatNumber(h.fewestRegion.count), __("cars for {0}, the fewest", [h.fewestRegion.name]), h.fewestRegion.note);
+			}
 		}
 
 		/**
@@ -703,11 +716,17 @@
 			const [first] = p;
 			if (first) {
 				const names = p.slice(0, 3).map((e) => `${e.value.code} ${this.paintName(e.value)}`);
-				const more = p.length > 3 ? ` and ${p.length - 3} more` : "";
-				tile(
-					core.formatNumber(first.count),
-					`${first.count === 1 ? "car" : "cars"} in the scarcest ${p.length > 1 ? "paints" : "paint"}: ${names.join("; ")}${more}`,
-				);
+				const list = p.length > 3 ? __("{0} and {1} more", [names.join("; "), p.length - 3]) : names.join("; ");
+				const several = p.length > 1;
+				const one = first.count === 1;
+				const label = several
+					? one
+						? __("car in the scarcest paints: {0}", [list])
+						: __("cars in the scarcest paints: {0}", [list])
+					: one
+						? __("car in the scarcest paint: {0}", [list])
+						: __("cars in the scarcest paint: {0}", [list]);
+				tile(core.formatNumber(first.count), label);
 			}
 		}
 
@@ -741,7 +760,7 @@
 					trigger: "item",
 					formatter: (p) => {
 						const r = /** @type {RegionTotal} */ (regions[regions.length - 1 - p.dataIndex]);
-						return tooltipRows(r.name, [["Cars", core.formatNumber(r.count)], ["Share", core.percent(r.count, total)], ["Market", r.market]], `${r.note} Click to ${selected.has(r.name) ? "clear the filter" : "filter to this region"}.`);
+						return tooltipRows(r.name, [[CARS, core.formatNumber(r.count)], [SHARE, core.percent(r.count, total)], [__("Market"), r.market]], `${r.note} ${selected.has(r.name) ? __("Click to clear the filter.") : __("Click to filter to this region.")}`);
 					},
 				},
 				xAxis: { type: "value", ...axisStyle(c), axisLabel: { show: false }, splitLine: { show: false } },
@@ -770,14 +789,14 @@
 			const note = /** @type {HTMLElement} */ (figure.querySelector(".vst-chart-unmapped"));
 			if (!this.hasMap) {
 				note.hidden = false;
-				note.textContent = "The map couldn't load; the regions chart has the same numbers.";
+				note.textContent = __("The map couldn't load; the regions chart has the same numbers.");
 				return null;
 			}
 			const regions = core.regionTotals(this.stats, this.filter);
 			const { countries, unmapped } = core.countryTotals(regions);
 			note.hidden = !unmapped.length;
 			note.textContent = unmapped.length
-				? `Not on the map: ${unmapped.map((r) => `${r.name} (${core.formatNumber(r.count)})`).join(", ")}.`
+				? __("Not on the map: {0}.", [unmapped.map((r) => `${r.name} (${core.formatNumber(r.count)})`).join(", ")])
 				: "";
 			/** @type {Map<string, RegionTotal[]>} */
 			const byCountry = new Map();
@@ -789,7 +808,7 @@
 					trigger: "item",
 					formatter: (p) => {
 						const parts = byCountry.get(p.name);
-						if (!parts) return tooltipRows(p.name, [["Cars", "none on record"]]);
+						if (!parts) return tooltipRows(p.name, [[CARS, __("none on record")]]);
 						return tooltipRows(p.name, parts.map((r) => [r.name, core.formatNumber(r.count)]));
 					},
 				},
@@ -839,7 +858,7 @@
 				tooltip: {
 					...baseOption(c).tooltip,
 					trigger: "item",
-					formatter: (p) => tooltipRows(p.treePathInfo.slice(1).map((t) => t.name).join(" › "), [["Cars", core.formatNumber(p.value)]]),
+					formatter: (p) => tooltipRows(p.treePathInfo.slice(1).map((t) => t.name).join(" › "), [[CARS, core.formatNumber(p.value)]]),
 				},
 				series: [
 					{
@@ -888,7 +907,7 @@
 		yearsChart() {
 			const { years, series } = core.modelsByYear(this.stats, this.filter);
 			const option = this.lineChart(years, series, (m) => this.modelColour(m));
-			option.toolbox.feature.magicType = { type: ["line", "bar", "stack"], title: { line: "Lines", bar: "Bars", stack: "Stack" } };
+			option.toolbox.feature.magicType = { type: ["line", "bar", "stack"], title: { line: __("Lines"), bar: __("Bars"), stack: __("Stack") } };
 			return option;
 		}
 
@@ -910,7 +929,7 @@
 			});
 			option.grid = { ...option.grid, bottom: 40 };
 			option.series = /** @type {SeriesOption[]} */ (option.series).map((s) => ({ ...s, symbol: "none", stack: "cars", areaStyle: { opacity: 0.35 } }));
-			option.toolbox.feature.dataZoom = { title: { zoom: "Zoom", back: "Undo zoom" } };
+			option.toolbox.feature.dataZoom = { title: { zoom: __("Zoom"), back: __("Undo zoom") } };
 			return option;
 		}
 
@@ -927,7 +946,7 @@
 				tooltip: {
 					...baseOption(c).tooltip,
 					trigger: "item",
-					formatter: (p) => tooltipRows(/** @type {RarityEntry} */ (rows[p.dataIndex]).value.name, [["Cars", core.formatNumber(p.value)], ["Share", core.percent(p.value, total)]], RARITY_NOTE),
+					formatter: (p) => tooltipRows(/** @type {RarityEntry} */ (rows[p.dataIndex]).value.name, [[CARS, core.formatNumber(p.value)], [SHARE, core.percent(p.value, total)]], RARITY_NOTE),
 				},
 				xAxis: { type: "value", ...axisStyle(c), axisLabel: { show: false }, splitLine: { show: false } },
 				yAxis: { type: "category", data: rows.map((t) => t.value.name), ...axisStyle(c), axisLabel: { color: c.text, interval: 0, width: this.labelWidth(140), overflow: "truncate" } },
@@ -954,7 +973,7 @@
 			/** @param {{code?: string, name?: string}} v */
 			const name = (v) => (v.code ? `${v.code} ${v.name === MISSING ? "" : v.name}`.trim() : v.name);
 			/** @param {{code?: string, name?: string}} v */
-			const noteOf = (v) => (!v.code ? NOT_RECORDED_NOTES[facet] : v.name === MISSING ? NO_NAME_NOTE : "") + (codeHref(facet, v.code) ? " Click for this code's page." : "");
+			const noteOf = (v) => (!v.code ? NOT_RECORDED_NOTES[facet] : v.name === MISSING ? NO_NAME_NOTE : "") + (codeHref(facet, v.code) ? ` ${__("Click for this code's page.")}` : "");
 			return baseOption(c, {
 				grid: { left: 8, right: 56, top: 36, bottom: 8, containLabel: true },
 				tooltip: {
@@ -963,9 +982,9 @@
 					formatter: (p) => {
 						const e = /** @type {CodedEntry} */ (entries[p.dataIndex]);
 						const swatch = facet === "paint" ? this.swatches?.paint?.[e.value.code] : null;
-						const rows = [["Cars", core.formatNumber(e.count)], ["Share", core.percent(e.count, total)]];
-						if (swatch?.finish) rows.push(["Finish", swatch.finish]);
-						if (swatch?.dodge_name && swatch.dodge_name !== swatch.mitsubishi_name) rows.push(["Dodge's name", swatch.dodge_name]);
+						const rows = [[CARS, core.formatNumber(e.count)], [SHARE, core.percent(e.count, total)]];
+						if (swatch?.finish) rows.push([__("Finish"), swatch.finish]);
+						if (swatch?.dodge_name && swatch.dodge_name !== swatch.mitsubishi_name) rows.push([__("Dodge's name"), swatch.dodge_name]);
 						return tooltipRows(/** @type {string} */ (name(e.value)), rows, /** @type {string} */ (noteOf(e.value)).trim());
 					},
 				},
@@ -1075,7 +1094,9 @@
 					trigger: "item",
 					formatter: (p) => {
 						const [x, y, n] = /** @type {[number, number, number]} */ (p.data);
-						return tooltipRows(`${label(/** @type {string} */ (m.paints[x]), paintName(/** @type {string} */ (m.paints[x])))} with ${label(/** @type {string} */ (m.interiors[y]), interiorName(/** @type {string} */ (m.interiors[y])))}`, [["Cars", core.formatNumber(n)]]);
+						const paint = label(/** @type {string} */ (m.paints[x]), paintName(/** @type {string} */ (m.paints[x])));
+						const interior = label(/** @type {string} */ (m.interiors[y]), interiorName(/** @type {string} */ (m.interiors[y])));
+						return tooltipRows(__("{0} with {1}", [paint, interior]), [[CARS, core.formatNumber(n)]]);
 					},
 				},
 				xAxis: { type: "category", data: m.paints, ...axisStyle(c), axisLabel: { color: c.text, interval: 0, rotate: 45 }, splitArea: { show: false } },
@@ -1093,7 +1114,7 @@
 			const modelOf = (name) => core.MODEL_ORDER.find((m) => name.includes(m)) || core.OTHER;
 			return baseOption(c, {
 				grid: { left: 8, right: 56, top: 36, bottom: 8, containLabel: true },
-				tooltip: { ...baseOption(c).tooltip, trigger: "item", formatter: (p) => tooltipRows(/** @type {NamedEntry} */ (entries[p.dataIndex]).value.name, [["Cars", core.formatNumber(p.value)]]) },
+				tooltip: { ...baseOption(c).tooltip, trigger: "item", formatter: (p) => tooltipRows(/** @type {NamedEntry} */ (entries[p.dataIndex]).value.name, [[CARS, core.formatNumber(p.value)]]) },
 				xAxis: { type: "value", ...axisStyle(c), axisLabel: { show: false }, splitLine: { show: false } },
 				yAxis: { type: "category", data: entries.map((e) => e.value.name), ...axisStyle(c), axisLabel: { color: c.text, width: this.labelWidth(260), overflow: "truncate", interval: 0 } },
 				series: [
@@ -1123,7 +1144,7 @@
 					formatter: (p) => {
 						const [x, y, share, n] = /** @type {[number, number, number, number]} */ (p.data);
 						const region = /** @type {{index: number, name: string, of: number}} */ (m.regions[y]);
-						return tooltipRows(`${itemLabel(/** @type {CodedEntry} */ (m.items[x]))} · ${region.name}`, [["Share", `${share}%`], ["Cars", `${core.formatNumber(n)} of ${core.formatNumber(region.of)}`]]);
+						return tooltipRows(`${itemLabel(/** @type {CodedEntry} */ (m.items[x]))} · ${region.name}`, [[SHARE, `${share}%`], [CARS, __("{0} of {1}", [core.formatNumber(n), core.formatNumber(region.of)])]]);
 					},
 				},
 				xAxis: { type: "category", data: m.items.map((e) => e.value.code), ...axisStyle(c), axisLabel: { color: c.text, interval: 0, rotate: 60 } },
@@ -1143,7 +1164,7 @@
 			if (!select) return;
 			const items = core.facetTotals(this.stats, "options", core.emptyFilter());
 			/** @param {{code: string, name: string}} v */
-			const label = (v) => `${v.code} ${v.name === MISSING ? "(no text on file)" : v.name}`;
+			const label = (v) => `${v.code} ${v.name === MISSING ? __("(no text on file)") : v.name}`;
 			items
 				.slice()
 				.sort((a, b) => label(a.value).localeCompare(label(b.value)))
@@ -1181,7 +1202,7 @@
 					trigger: "item",
 					formatter: (p) => {
 						const r = /** @type {{name: string, of: number, count: number}} */ (reversed[p.dataIndex]);
-						return tooltipRows(r.name, [["Share", `${p.value}%`], ["Cars", `${core.formatNumber(r.count)} of ${core.formatNumber(r.of)}`]]);
+						return tooltipRows(r.name, [[SHARE, `${p.value}%`], [CARS, __("{0} of {1}", [core.formatNumber(r.count), core.formatNumber(r.of)])]]);
 					},
 				},
 				xAxis: { type: "value", max: 100, ...axisStyle(c), axisLabel: { color: c.soft, formatter: "{value}%" } },
@@ -1281,9 +1302,9 @@
 				});
 				chips.push(button);
 			};
-			if (fields.line) chip(`Model line ${this.lineName(fields.line)}`, ["line"]);
+			if (fields.line) chip(__("Model line {0}", [this.lineName(fields.line)]), ["line"]);
 			if (fields.series) chip(core.SERIES_NAMES[fields.series] || fields.series, ["series"]);
-			if (fields.exact && fields.paint) chip(`Paint code ${fields.paint} only, not its other codes`, [], () => {
+			if (fields.exact && fields.paint) chip(__("Paint code {0} only, not its other codes", [fields.paint]), [], () => {
 				/** @type {SearchState} */ (this.search).exact = false;
 			});
 			if (fields.built_from || fields.built_to) chip(builtText(fields.built_from || "", fields.built_to || ""), ["built_from", "built_to"]);
@@ -1394,7 +1415,7 @@
 			label.title = core.shareLabel(share);
 			if (narrowed) {
 				/** @type {HTMLButtonElement} */ (label).type = "button";
-				label.title = `${core.shareLabel(share)}: narrow the search to these cars`;
+				label.title = __("{0}: narrow the search to these cars", [core.shareLabel(share)]);
 				label.addEventListener("click", () => {
 					this.fillSearchForm(narrowed);
 					this.runSearch(1);
@@ -1471,13 +1492,13 @@
 			header.forEach((title, i) => {
 				const th = element("th");
 				th.scope = "col";
-				const numeric = title === "Cars" || title === "Share";
+				const numeric = title === CARS || title === SHARE;
 				if (numeric) th.className = "vst-num";
 				if (this.table.sort === i) th.setAttribute("aria-sort", this.table.descending ? "descending" : "ascending");
 				const button = element("button", "", title);
 				button.type = "button";
 				button.addEventListener("click", () => {
-					const sortColumn = title === "Share" ? header.indexOf("Cars") : i;
+					const sortColumn = title === SHARE ? header.indexOf(CARS) : i;
 					this.table.descending = this.table.sort === sortColumn ? !this.table.descending : numeric;
 					this.table.sort = sortColumn;
 					this.renderTable();
@@ -1493,7 +1514,7 @@
 					const tr = element("tr");
 					tr.append(
 						...row.map((cell, i) => {
-							const td = rowCell(i, typeof cell === "number" || header[i] === "Share" ? "vst-num" : "");
+							const td = rowCell(i, typeof cell === "number" || header[i] === SHARE ? "vst-num" : "");
 							fillCell(td, cellText(cell), kind && i === 0 ? codeHref(kind, cell) : null);
 							return td;
 						}),

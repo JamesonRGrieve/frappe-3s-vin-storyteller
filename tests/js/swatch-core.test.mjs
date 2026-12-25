@@ -8,6 +8,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../../vin_storyteller/public/js/swatch-core.js", import.meta.url), "utf8");
 const sandbox = {};
 vm.createContext(sandbox);
+vm.runInContext(readFileSync(new URL("../../vin_storyteller/public/js/translate.js", import.meta.url), "utf8"), sandbox);
 vm.runInContext(source, sandbox);
 const core = sandbox.VinSwatchCore;
 const plain = (value) => JSON.parse(JSON.stringify(value));

@@ -193,7 +193,13 @@
 		// banded along the platelet streaks of its own UV map, with no sparkling flake; solids have neither.
 		pearl: Object.freeze({ flakeDensity: 0, flakeSize: 1.8, flakeStrength: 0, pearl: 0.6, gloss: 0.88, peel: 0.3 }),
 	});
-	const NOT_ON_FILE = "Colour not on file";
+	// Visitor-facing text goes through __(), so the pages can be translated later: Frappe's, or translate.js's on the
+	// storyteller pages. Other ERP pages load this file alone (README), so it keeps its own fallback.
+	/** @type {typeof __} */
+	const __ =
+		/** @type {typeof globalThis & {__?: typeof __}} */ (globalThis).__ ||
+		((text, replace) => text.replace(/\{(\d+)\}/g, (slot, i) => String(replace?.[Number(i)] ?? slot)));
+	const NOT_ON_FILE = __("Colour not on file");
 	const NEUTRAL = "#7A7C80"; // the "not on file" panel: a mid grey that claims no colour
 
 	// The flake / highlight colour when no published one exists: a metallic's flake is its own colour lifted
@@ -316,7 +322,7 @@
 			status: "sampled",
 			colour: saysColour ? "" : colour,
 			sampledCars: entry?.sampled_cars || 0,
-			label: named || colour || "Interior",
+			label: named || colour || __("Interior"),
 			base,
 		};
 	}
@@ -510,9 +516,10 @@
 
 	// Caption lines for a swatch: what it is, and what's behind it.
 	/** @type {Record<string, string>} */
-	const FINISH_NAMES = { solid: "Solid", metallic: "Metallic", pearl: "Pearl" };
+	const FINISH_NAMES = { solid: __("Solid"), metallic: __("Metallic"), pearl: __("Pearl") };
 	/** @type {Record<string, string>} */
-	const MATERIAL_NAMES = { leather: "Leather", cloth: "Cloth", unknown: "Trim material not on file" };
+	const MATERIAL_NAMES = { leather: __("Leather"), cloth: __("Cloth"), unknown: __("Trim material not on file") };
+	const LIKELY = __("(likely)");
 	/** @typedef {{title: string, detail: string}} Caption */
 
 	/**
@@ -521,10 +528,10 @@
 	 * @returns {Caption}
 	 */
 	function paintCaption(swatch, onRecord) {
-		const title = swatch.name || "Paint";
-		if (swatch.status === "missing") return { title, detail: onRecord ? NOT_ON_FILE : "No colour on record" };
+		const title = swatch.name || __("Paint");
+		if (swatch.status === "missing") return { title, detail: onRecord ? NOT_ON_FILE : __("No colour on record") };
 		const finish = FINISH_NAMES[/** @type {string} */ (swatch.finish)] || "";
-		const how = swatch.sampled ? "sampled from photos" : "approximate colour";
+		const how = swatch.sampled ? __("sampled from photos") : __("approximate colour");
 		return { title, detail: swatch.approximate ? [finish, how].filter(Boolean).join(" · ") : finish };
 	}
 
@@ -546,12 +553,13 @@
 	 */
 	function interiorDetail(swatch, material) {
 		if (swatch.status === "sampled") {
-			const cars = swatch.sampledCars === 1 ? "1 car's" : `${swatch.sampledCars} cars'`;
 			const what = swatch.colour ? trimText(swatch, swatch.colour, material) : material;
-			return `${what} · sampled from ${cars} photos`;
+			return swatch.sampledCars === 1
+				? __("{0} · sampled from 1 car's photos", [what])
+				: __("{0} · sampled from {1} cars' photos", [what, swatch.sampledCars]);
 		}
-		const colour = swatch.colour && swatch.colour + (swatch.colourConfidence === "letter" ? " (likely)" : "");
-		return `${colour ? trimText(swatch, colour, material) : material} · representative shade`;
+		const colour = swatch.colour && swatch.colour + (swatch.colourConfidence === "letter" ? ` ${LIKELY}` : "");
+		return __("{0} · representative shade", [colour ? trimText(swatch, colour, material) : material]);
 	}
 
 	/**
@@ -561,12 +569,12 @@
 	 */
 	function interiorCaption(swatch, onRecord) {
 		// An inferred material (from the code's suffix letter) is said to be likely, not stated as fact.
-		const material = MATERIAL_NAMES[/** @type {string} */ (swatch.material)] + (swatch.confidence === "inferred" ? " (likely)" : "");
+		const material = MATERIAL_NAMES[/** @type {string} */ (swatch.material)] + (swatch.confidence === "inferred" ? ` ${LIKELY}` : "");
 		// The name is the title, unless it says nothing the detail doesn't.
 		/** @param {string | undefined} repeated */
-		const title = (repeated) => (swatch.name && swatch.name !== repeated ? swatch.name : "Interior");
+		const title = (repeated) => (swatch.name && swatch.name !== repeated ? swatch.name : __("Interior"));
 		if (swatch.status !== "named" && swatch.status !== "sampled") {
-			return { title: title("MISSING"), detail: onRecord ? `${material} · ${NOT_ON_FILE}` : "No interior on record" };
+			return { title: title("MISSING"), detail: onRecord ? `${material} · ${NOT_ON_FILE}` : __("No interior on record") };
 		}
 		const detail = interiorDetail(swatch, material);
 		if (swatch.status === "named" && !swatch.colour) return { title: swatch.name, detail };

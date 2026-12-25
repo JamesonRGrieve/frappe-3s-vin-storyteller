@@ -8,6 +8,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../../vin_storyteller/public/js/storyteller-core.js", import.meta.url), "utf8");
 const sandbox = { URLSearchParams };
 vm.createContext(sandbox);
+vm.runInContext(readFileSync(new URL("../../vin_storyteller/public/js/translate.js", import.meta.url), "utf8"), sandbox);
 vm.runInContext(source, sandbox);
 const core = sandbox.VinStorytellerCore;
 const plain = (value) => JSON.parse(JSON.stringify(value));

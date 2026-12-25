@@ -84,30 +84,31 @@
 	const SAFE_URL = /^https?:\/\/[^\s<>"']+$/i;
 
 	/** @type {Record<string, string>} */
+	// Visitor-facing text goes through __() (translate.js, loaded first), so the pages can be translated later.
 	const HISTORY_KINDS = {
-		auction: "Auction",
-		photo: "Photos",
-		sale: "Sale",
-		registration: "Registration",
-		service: "Service",
-		article: "Article",
-		other: "Record",
+		auction: __("Auction"),
+		photo: __("Photos"),
+		sale: __("Sale"),
+		registration: __("Registration"),
+		service: __("Service"),
+		article: __("Article"),
+		other: __("Record"),
 	};
 	/** @type {Record<string, string>} */
 	const PROVENANCE_NAMES = {
-		"CAPS 1999": "Mitsubishi's factory production record (the 1999 CAPS export)",
-		"CAPS 2004": "Mitsubishi's factory production record (the 2004 CAPS build, which holds cars the 1999 export lost)",
-		"ASA Japan 2008": "Mitsubishi's factory record of every Japanese-market GTO (the 2008 ASA Japan parts catalogue)",
-		"PartsSouq EU": "Mitsubishi's European parts catalogue, read per VIN on PartsSouq in November 2026",
+		"CAPS 1999": __("Mitsubishi's factory production record (the 1999 CAPS export)"),
+		"CAPS 2004": __("Mitsubishi's factory production record (the 2004 CAPS build, which holds cars the 1999 export lost)"),
+		"ASA Japan 2008": __("Mitsubishi's factory record of every Japanese-market GTO (the 2008 ASA Japan parts catalogue)"),
+		"PartsSouq EU": __("Mitsubishi's European parts catalogue, read per VIN on PartsSouq in November 2026"),
 	};
 	// Where a car's own option list was read (VehicleOption.Source), when it stands in for the catalogue's contents.
 	/** @type {Record<string, string>} */
 	const OPTION_SOURCES = {
-		"PartsSouq 2026-11": "this car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)",
+		"PartsSouq 2026-11": __("this car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)"),
 	};
 	// Model.Model as a count: "1 GTO", "2 Stealths".
 	/** @type {Record<string, string>} */
-	const MODEL_PLURALS = { "3000GT": "3000GTs", Stealth: "Stealths", GTO: "GTOs" };
+	const MODEL_PLURALS = { "3000GT": __("3000GTs"), Stealth: __("Stealths"), GTO: __("GTOs") };
 	const LOCALE = "en-CA";
 	const VIN_LENGTH = 17;
 	const LOOK_ALIKES = /[IOQ]/;
@@ -171,7 +172,7 @@
 	 * @param {Position} p
 	 * @returns {string}
 	 */
-	const positionText = (p) => `#${formatNumber(p.position)} of ${formatNumber(p.total)}`;
+	const positionText = (p) => __("#{0} of {1}", [formatNumber(p.position), formatNumber(p.total)]);
 	const UNDECODED = "MISSING"; // the record's placeholder for a code nobody has deciphered yet
 	/**
 	 * @param {Coded} c
@@ -180,8 +181,8 @@
 	const codedText = (c) => {
 		// No code: a car on record from another source than the factory export, or an item of a car's own option
 		// list, which the catalogue page names without item codes.
-		if (!c.code) return c.description && c.description !== UNDECODED ? c.description : "Not known";
-		return c.description === UNDECODED ? `Not yet decoded · ${c.code}` : `${c.description} · ${c.code}`;
+		if (!c.code) return c.description && c.description !== UNDECODED ? c.description : __("Not known");
+		return c.description === UNDECODED ? __("Not yet decoded · {0}", [c.code]) : `${c.description} · ${c.code}`;
 	};
 	// The "Built in …" line, or for a car that isn't in the factory export, where its record came from.
 	// A car from a parts catalogue's vehicle page has its codes (and usually its build month), but still no place
@@ -191,20 +192,19 @@
 	 * @returns {string}
 	 */
 	const builtText = (story) => {
-		if (!story.partial) return `Built in ${story.built}.`;
+		if (!story.partial) return __("Built in {0}.", [story.built]);
 		const source = PROVENANCE_NAMES[story.provenance] || story.provenance;
 		if (story.built || story.exterior?.code) {
-			return `${story.built ? `Built in ${story.built}. ` : ""}Not in Mitsubishi's factory export: this car is on ` +
-				`record from ${source}, so it isn't counted in the production totals.`;
+			const uncounted = __("Not in Mitsubishi's factory export: this car is on record from {0}, so it isn't counted in the production totals.", [source]);
+			return story.built ? `${__("Built in {0}.", [story.built])} ${uncounted}` : uncounted;
 		}
-		return `Not in Mitsubishi's factory export: this car is on record from ${source}, so its build date, ` +
-			"colours and equipment aren't known yet.";
+		return __("Not in Mitsubishi's factory export: this car is on record from {0}, so its build date, colours and equipment aren't known yet.", [source]);
 	};
 	/**
 	 * @param {string} p
 	 * @returns {string}
 	 */
-	const provenanceText = (p) => `Production record source: ${PROVENANCE_NAMES[p] || p}.`;
+	const provenanceText = (p) => __("Production record source: {0}.", [PROVENANCE_NAMES[p] || p]);
 	// A model count's noun alone: "3000GT", "Stealths".
 	/**
 	 * @param {ModelCount} c
@@ -223,7 +223,7 @@
 	 * @returns {string}
 	 */
 	const listText = (items) =>
-		items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+		items.length < 2 ? items.join("") : __("{0} and {1}", [items.slice(0, -1).join(", "), items[items.length - 1]]);
 	// One cross-model line: the total sharing it and, when more than one model does, of which models.
 	/**
 	 * @param {Breakdown} b
@@ -231,18 +231,20 @@
 	 */
 	function breakdownParts(b) {
 		let models = "";
-		if (b.by_model.length > 1) models = `of which ${listText(b.by_model.map(modelCountText))}`;
+		if (b.by_model.length > 1) models = __("of which {0}", [listText(b.by_model.map(modelCountText))]);
 		else if (b.by_model.length === 1 && b.total > 1) {
-			models = `all ${MODEL_PLURALS[/** @type {ModelCount} */ (b.by_model[0]).model] || /** @type {ModelCount} */ (b.by_model[0]).model}`;
+			const only = /** @type {ModelCount} */ (b.by_model[0]).model;
+			models = __("all {0}", [MODEL_PLURALS[only] || only]);
 		}
-		return { total: formatNumber(b.total), label: `${b.total === 1 ? "car" : "cars"} ${b.description}`, models };
+		const label = b.total === 1 ? __("car {0}", [b.description]) : __("cars {0}", [b.description]);
+		return { total: formatNumber(b.total), label, models };
 	}
 	// What the record key is called: a VIN, a JDM chassis number or an export frame number.
 	/**
 	 * @param {string} key
 	 * @returns {string}
 	 */
-	const keyLabel = (key) => (key.length === 17 ? "VIN" : /^Z1[56]A-/.test(key) ? "Chassis number" : "Frame number");
+	const keyLabel = (key) => (key.length === 17 ? __("VIN") : /^Z1[56]A-/.test(key) ? __("Chassis number") : __("Frame number"));
 	// What the equipment code fits, item by item, for the spec table.
 	/**
 	 * @param {Coded[]} items
@@ -255,13 +257,13 @@
 	 * @returns {string}
 	 */
 	const equipmentSourceText = (source) =>
-		source ? `Option contents from ${OPTION_SOURCES[source] || source}.` : "";
+		source ? __("Option contents from {0}.", [OPTION_SOURCES[source] || source]) : "";
 	// Factory-fitted equipment the parts catalogue gives the car's grade and build date (e.g. headlamp washers).
 	/**
 	 * @param {string[] | null | undefined} features
 	 * @returns {string[]}
 	 */
-	const featuresText = (features) => (features || []).map((f) => `${f} · fitted at the factory (parts catalogue)`);
+	const featuresText = (features) => (features || []).map((f) => __("{0} · fitted at the factory (parts catalogue)", [f]));
 
 	// What is wrong with a VIN as typed so far, or "" when nothing is.
 	/**
@@ -269,9 +271,9 @@
 	 * @returns {string}
 	 */
 	function vinProblem(vin) {
-		if (NOT_VIN_CHARACTER.test(vin)) return "Use letters and numbers only.";
-		if (LOOK_ALIKES.test(vin)) return "VINs never contain I, O or Q. Did you mean 1 or 0?";
-		return vin.length > VIN_LENGTH ? `That's more than ${VIN_LENGTH} characters.` : "";
+		if (NOT_VIN_CHARACTER.test(vin)) return __("Use letters and numbers only.");
+		if (LOOK_ALIKES.test(vin)) return __("VINs never contain I, O or Q. Did you mean 1 or 0?");
+		return vin.length > VIN_LENGTH ? __("That's more than {0} characters.", [VIN_LENGTH]) : "";
 	}
 
 	// Live feedback while typing: the count so far and, once something is wrong, why. `ready` means the VIN
@@ -282,10 +284,10 @@
 	 */
 	function vinCheck(raw) {
 		const vin = normalizeVin(raw);
-		if (CHASSIS.test(vin)) return { count: "JDM chassis", state: "ready", ready: true, message: "" };
-		if (isFrameNumber(vin)) return { count: "frame no.", state: "ready", ready: true, message: "" };
+		if (CHASSIS.test(vin)) return { count: __("JDM chassis"), state: "ready", ready: true, message: "" };
+		if (isFrameNumber(vin)) return { count: __("frame no."), state: "ready", ready: true, message: "" };
 		if (vin.length > 1 && CHASSIS_SO_FAR.test(vin)) {
-			return { count: "chassis?", state: "typing", ready: false, message: "" };
+			return { count: __("chassis?"), state: "typing", ready: false, message: "" };
 		}
 		const count = `${vin.length} / ${VIN_LENGTH}`;
 		const message = vinProblem(vin);
@@ -301,7 +303,7 @@
 	function badgeParts(rarity) {
 		return {
 			tier: rarity.tier_name || rarity.tier, // the tier's name comes with the story (story.RARITY_TIERS)
-			count: `1 of ${formatNumber(rarity.total)}`,
+			count: __("1 of {0}", [formatNumber(rarity.total)]),
 			scope: rarity.description,
 		};
 	}
@@ -315,7 +317,7 @@
 			meta: [record.date, HISTORY_KINDS[record.kind] || HISTORY_KINDS.other].filter(Boolean).join(" · "),
 			title: record.title,
 			url: isSafeUrl(record.url) ? record.url : null,
-			source: [record.source && `Source: ${record.source}`, record.provenance && `Added by: ${record.provenance}`]
+			source: [record.source && __("Source: {0}", [record.source]), record.provenance && __("Added by: {0}", [record.provenance])]
 				.filter(Boolean)
 				.join(" · "),
 		};
@@ -326,11 +328,12 @@
 	 * @returns {string}
 	 */
 	function timelineText(story) {
-		return (
-			`Production for the ${story.model_year} model year started in ${story.year_started}, and the first ` +
-			`${story.vehicle_name} came off the line in ${story.model_started}. A production period is about one ` +
-			"third of a month, or approximately 10 days."
-		);
+		return __("Production for the {0} model year started in {1}, and the first {2} came off the line in {3}. A production period is about one third of a month, or approximately 10 days.", [
+			story.model_year,
+			story.year_started,
+			story.vehicle_name,
+			story.model_started,
+		]);
 	}
 
 	// Per-code pages (card 330): /storyteller/paint, /storyteller/interior and /storyteller/option, each an index
@@ -340,9 +343,9 @@
 	const CODES_PATH = "/storyteller";
 	const CODE_KINDS = Object.freeze(["paint", "interior", "option"]);
 	/** @type {Record<string, string>} */
-	const KIND_NAMES = Object.freeze({ paint: "Paint", interior: "Interior", option: "Option" });
+	const KIND_NAMES = Object.freeze({ paint: __("Paint"), interior: __("Interior"), option: __("Option") });
 	/** @type {Record<string, string>} */
-	const KIND_PLURALS = Object.freeze({ paint: "Paint codes", interior: "Interior codes", option: "Option codes" });
+	const KIND_PLURALS = Object.freeze({ paint: __("Paint codes"), interior: __("Interior codes"), option: __("Option codes") });
 	// What CAPS writes when it holds no code for a car; never a code page.
 	/** @type {Record<string, string>} */
 	const PLACEHOLDERS = { paint: "EXT", interior: "INT", option: "EQU" };
@@ -503,11 +506,11 @@
 	 * @returns {string}
 	 */
 	function codeNamesText(page) {
-		const also = page.same_paint?.length ? ` · Also recorded as ${page.same_paint.join(", ")}` : "";
+		const also = page.same_paint?.length ? ` · ${__("Also recorded as {0}", [page.same_paint.join(", ")])}` : "";
 		if (page.names?.length) return page.names.map((n) => `${n.manufacturer}: ${n.name}`).join(" · ") + also;
 		if (page.description && page.description !== UNDECODED) return page.description + also;
-		if (page.catalogue?.items?.some((item) => item.decoded)) return "Decoded from the parts catalogue, below." + also;
-		return "Not yet decoded. If you know what this code means, please email storyteller@3shub.com." + also;
+		if (page.catalogue?.items?.some((item) => item.decoded)) return __("Decoded from the parts catalogue, below.") + also;
+		return __("Not yet decoded. If you know what this code means, please email storyteller@3shub.com.") + also;
 	}
 
 	/**
@@ -516,8 +519,8 @@
 	 */
 	function spanText(page) {
 		if (!page.first_built) return "";
-		if (page.first_built === page.last_built) return `Every one was built in ${page.first_built}.`;
-		return `The first was built in ${page.first_built}, and the last in ${page.last_built}.`;
+		if (page.first_built === page.last_built) return __("Every one was built in {0}.", [page.first_built]);
+		return __("The first was built in {0}, and the last in {1}.", [page.first_built, page.last_built]);
 	}
 
 	// A share of the code's total: "48%", or "0.4%" under ten percent.
@@ -538,7 +541,7 @@
 	 * @returns {string}
 	 */
 	const pairingText = (p) => {
-		if (!p.code) return "Not on record";
+		if (!p.code) return __("Not on record");
 		return p.description === UNDECODED ? p.code : `${p.description} · ${p.code}`;
 	};
 
@@ -551,7 +554,7 @@
 		return {
 			grade: `${fit.model_year} · ${codedText(fit.classification)}`,
 			items: fit.items.map(codedText),
-			cars: `${formatNumber(fit.cars)} ${fit.cars === 1 ? "car" : "cars"} built so`,
+			cars: fit.cars === 1 ? __("1 car built so") : __("{0} cars built so", [formatNumber(fit.cars)]),
 		};
 	}
 
@@ -561,12 +564,16 @@
 	 * @returns {{code: string, description: string, total: string, models: string}}
 	 */
 	function indexEntryParts(entry) {
-		const catalogue = entry.catalogue_cars
-			? `${formatNumber(entry.catalogue_cars)} ${entry.total ? "more " : ""}on record from the parts catalogue`
-			: "";
+		const count = formatNumber(entry.catalogue_cars);
+		let catalogue = "";
+		if (entry.catalogue_cars) {
+			catalogue = entry.total
+				? __("{0} more on record from the parts catalogue", [count])
+				: __("{0} on record from the parts catalogue", [count]);
+		}
 		return {
 			code: entry.model_code ? `${entry.code} · ${entry.model_code}` : entry.code,
-			description: entry.description === UNDECODED ? "Not yet decoded" : entry.description,
+			description: entry.description === UNDECODED ? __("Not yet decoded") : entry.description,
 			total: formatNumber(entry.total),
 			models: [listText(entry.by_model.map(modelCountText)), catalogue].filter(Boolean).join("; "),
 		};
@@ -577,7 +584,7 @@
 	const CATALOGUE_MIN_CARS = 3;
 	/** @type {Record<string, string>} */
 	const CATALOGUE_SOURCES = {
-		"PartsSouq 2026-11": "each car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)",
+		"PartsSouq 2026-11": __("each car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)"),
 	};
 	/**
 	 * @param {CatalogueOption} catalogue
@@ -587,27 +594,42 @@
 		const listed = catalogue.listed;
 		/** @param {CatalogueItem} item */
 		const itemText = (item) =>
-			item.cars === listed ? item.description : `${item.description} · ${formatNumber(item.cars)} of ${formatNumber(listed)} cars`;
+			item.cars === listed
+				? item.description
+				: __("{0} · {1} of {2} cars", [item.description, formatNumber(item.cars), formatNumber(listed)]);
 		const decoded = catalogue.items.filter((item) => item.decoded);
 		/** @type {string} */
 		let rule;
 		if (listed < CATALOGUE_MIN_CARS) {
-			rule = `Too few of these cars have their own option list to decode the code: it takes at least ${CATALOGUE_MIN_CARS}.`;
+			rule = __("Too few of these cars have their own option list to decode the code: it takes at least {0}.", [CATALOGUE_MIN_CARS]);
 		} else if (!decoded.length) {
-			rule = `The ${formatNumber(listed)} cars' own option lists agree on no item, so the code is not decoded yet.`;
+			rule = __("The {0} cars' own option lists agree on no item, so the code is not decoded yet.", [formatNumber(listed)]);
 		} else {
-			rule = `What it fits, from the ${formatNumber(listed)} cars' own option lists: each item at least ${CATALOGUE_MIN_CARS} of them, and at least half, list.`;
+			rule = __("What it fits, from the {0} cars' own option lists: each item at least {1} of them, and at least half, list.", [
+				formatNumber(listed),
+				CATALOGUE_MIN_CARS,
+			]);
 		}
+		// One car's span reads "It was built in …"; spanText's own "Every one" fits two or more.
+		const span =
+			catalogue.cars === 1 && catalogue.first_built && catalogue.first_built === catalogue.last_built
+				? __("It was built in {0}.", [catalogue.first_built])
+				: spanText(catalogue);
 		return {
 			total: formatNumber(catalogue.cars),
-			label: `${catalogue.cars === 1 ? "car" : "cars"} with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records`,
-			span: spanText(catalogue).replace(/^Every one/, catalogue.cars === 1 ? "It" : "Every one"),
+			label:
+				catalogue.cars === 1
+					? __("car with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records")
+					: __("cars with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records"),
+			span,
 			lines: catalogue.by_line.map((line) => [`${line.name} (${line.model_code})`, formatNumber(line.count)]),
 			rule,
 			items: decoded.map(itemText),
 			some: catalogue.items.filter((item) => !item.decoded).map(itemText),
 			source: catalogue.source
-				? `Source: ${CATALOGUE_SOURCES[catalogue.source] || catalogue.source}. These cars are not in Mitsubishi's factory production records.`
+				? __("Source: {0}. These cars are not in Mitsubishi's factory production records.", [
+						CATALOGUE_SOURCES[catalogue.source] || catalogue.source,
+					])
 				: "",
 		};
 	}
@@ -618,7 +640,7 @@
 	 * @returns {string}
 	 */
 	const equipmentHeading = (story) =>
-		story.partial && story.equipment_source ? "Equipment in the parts catalogue" : "Equipment from the factory";
+		story.partial && story.equipment_source ? __("Equipment in the parts catalogue") : __("Equipment from the factory");
 	// The option code in the spec table: an undecoded code whose contents are listed reads as the code alone.
 	/**
 	 * @param {Story} story
@@ -627,7 +649,7 @@
 	const equipmentCodeText = (story) => {
 		const equipment = story.equipment;
 		if (equipment.code && equipment.description === UNDECODED && (story.equipment_items || []).length) {
-			return `${equipment.code} · contents listed below`;
+			return __("{0} · contents listed below", [equipment.code]);
 		}
 		return codedText(equipment);
 	};
@@ -696,26 +718,30 @@
 		/** @type {[string, string][]} */
 		const rows = [
 			[keyLabel(story.vin), story.vin],
-			["Model year", story.model_year || "Not known"],
-			["Model", [story.manufacturer, story.model, story.trim].filter((p) => p && p !== UNDECODED).join(" ")],
+			[__("Model year"), story.model_year || __("Not known")],
+			[__("Model"), [story.manufacturer, story.model, story.trim].filter((p) => p && p !== UNDECODED).join(" ")],
 		];
-		if (story.classification?.code) rows.push(["Grade", codedText(story.classification)]);
-		rows.push(["Exterior colour", codedText(story.exterior)], ["Interior", codedText(story.interior)], ["Option code", equipmentCodeText(story)]);
+		if (story.classification?.code) rows.push([__("Grade"), codedText(story.classification)]);
+		rows.push(
+			[__("Exterior colour"), codedText(story.exterior)],
+			[__("Interior"), codedText(story.interior)],
+			[__("Option code"), equipmentCodeText(story)],
+		);
 		const items = equipmentItemsText(story.equipment_items || []);
-		if (items.length) rows.push(["Option contents", items.join("; ")]);
+		if (items.length) rows.push([__("Option contents"), items.join("; ")]);
 		if (items.length && story.equipment_source) {
-			rows.push(["Option contents from", OPTION_SOURCES[story.equipment_source] || story.equipment_source]);
+			rows.push([__("Option contents from"), OPTION_SOURCES[story.equipment_source] || story.equipment_source]);
 		}
-		if (story.built) rows.push(["Built", story.built]);
+		if (story.built) rows.push([__("Built"), story.built]);
 		if (!story.partial) {
 			rows.push(
-				["In the model year", positionText(story.in_year)],
-				["Of its model", positionText(story.in_model)],
-				["In its colour", positionText(story.in_colour)],
-				["Among identical cars", positionText(story.among_identical)],
+				[__("In the model year"), positionText(story.in_year)],
+				[__("Of its model"), positionText(story.in_model)],
+				[__("In its colour"), positionText(story.in_colour)],
+				[__("Among identical cars"), positionText(story.among_identical)],
 			);
 		}
-		rows.push(["Record", PROVENANCE_NAMES[story.provenance] || story.provenance]);
+		rows.push([__("Record"), PROVENANCE_NAMES[story.provenance] || story.provenance]);
 		return rows;
 	}
 
@@ -761,7 +787,7 @@
 		return [1, Math.round(hue / 15), 1 - light];
 	}
 
-	const CHART_SORTS = Object.freeze({ cars: "Most built", colour: "Colour", code: "Code" });
+	const CHART_SORTS = Object.freeze({ cars: __("Most built"), colour: __("Colour"), code: __("Code") });
 
 	/** @typedef {Omit<ChartEntry, "by_model"> & {by_model: Map<string, number>}} ChartDraft A card while its codes are added up */
 
@@ -886,11 +912,11 @@
 		const named = card.name && card.name !== UNDECODED;
 		return {
 			codes,
-			name: named ? card.name : detail || "Not yet decoded",
-			dodge: card.dodge_name ? `Dodge: ${card.dodge_name}` : "",
+			name: named ? card.name : detail || __("Not yet decoded"),
+			dodge: card.dodge_name ? __("Dodge: {0}", [card.dodge_name]) : "",
 			detail: named ? detail : "",
 			years: card.years,
-			cars: `${formatNumber(card.total)} ${card.total === 1 ? "car" : "cars"}`,
+			cars: card.total === 1 ? __("1 car") : __("{0} cars", [formatNumber(card.total)]),
 			models: listText(card.by_model.map(modelCountText)),
 		};
 	}

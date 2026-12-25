@@ -656,8 +656,19 @@
 	// --- car search -----------------------------------------------------------------------------------------------
 
 	/** @type {Record<string, string>} */
-	const PERIODS = { 0: "", 1: "1st period", 2: "2nd period", 3: "3rd period" };
-	const SEARCH_COLUMNS = Object.freeze(["VIN", "Year", "Model line", "Region", "Paint", "Interior", "Option", "Built", "Source"]);
+	// Visitor-facing text goes through __() (translate.js, loaded first), so the pages can be translated later.
+	const PERIODS = { 0: "", 1: __("1st period"), 2: __("2nd period"), 3: __("3rd period") };
+	const SEARCH_COLUMNS = Object.freeze([
+		__("VIN"),
+		__("Year"),
+		__("Model line"),
+		__("Region"),
+		__("Paint"),
+		__("Interior"),
+		__("Option"),
+		__("Built"),
+		__("Source"),
+	]);
 
 	// The search request: the page's filters plus the search form's text and codes, as API parameters.
 	/**
@@ -704,20 +715,20 @@
 	);
 	// A numbering series (the scope a story's counts run in), as the narrowed-by chip names it.
 	const SERIES_NAMES = Object.freeze({
-		us: "North American cars",
-		jdm: "Japanese-market GTOs",
-		export: "Export cars",
-		au: "Australian-delivered cars",
+		us: __("North American cars"),
+		jdm: __("Japanese-market GTOs"),
+		export: __("Export cars"),
+		au: __("Australian-delivered cars"),
 	});
 	const FIELD_PATTERN = /^[A-Za-z0-9-]{1,17}$/;
 	const SORT_TITLES = Object.freeze({
-		"": "Model year",
-		vin: "VIN",
-		built: "Build date",
-		paint: "Paint",
-		interior: "Interior",
-		option: "Option",
-		grade: "Grade",
+		"": __("Model year"),
+		vin: __("VIN"),
+		built: __("Build date"),
+		paint: __("Paint"),
+		interior: __("Interior"),
+		option: __("Option"),
+		grade: __("Grade"),
 	});
 
 	/**
@@ -775,13 +786,13 @@
 
 	// The search's breakdown panels, in display order, with their titles.
 	const BREAKDOWN_TITLES = Object.freeze({
-		paint: "Paint",
-		interior: "Interior",
-		line: "Model line",
-		grade: "Grade",
-		option: "Option code",
-		model_year: "Model year",
-		region: "Region",
+		paint: __("Paint"),
+		interior: __("Interior"),
+		line: __("Model line"),
+		grade: __("Grade"),
+		option: __("Option code"),
+		model_year: __("Model year"),
+		region: __("Region"),
 	});
 
 	// A breakdown value's label: its code and, where the catalogue names it, the name.
@@ -790,8 +801,8 @@
 	 * @returns {string}
 	 */
 	function shareLabel(share) {
-		if (share.code === "other") return "Other";
-		if (!share.code) return "Not recorded";
+		if (share.code === "other") return __("Other");
+		if (!share.code) return __("Not recorded");
 		return share.name && share.name !== "MISSING" ? `${share.code} ${share.name}` : share.code;
 	}
 
@@ -855,7 +866,7 @@
 
 	const TAG_ADDRESS = "lostvin@3shub.ca"; // lost-VIN reports (operator, 2026-11-12)
 	/** @type {Record<string, string>} */
-	const MARKET_NAMES = { us: "North America", au: "Australia", jp: "Japan" };
+	const MARKET_NAMES = { us: __("North America"), au: __("Australia"), jp: __("Japan") };
 
 	// A missing range's table cells, in SEARCH_COLUMNS order: the VIN or range, its year, what is missing.
 	/**
@@ -863,7 +874,7 @@
 	 * @returns {(string | number)[]}
 	 */
 	function missingCells(entry) {
-		const what = entry.count > 1 ? `${entry.count} serials missing` : "Missing from the factory records";
+		const what = entry.count > 1 ? __("{0} serials missing", [entry.count]) : __("Missing from the factory records");
 		return [entry.vin, entry.model_year, what, MARKET_NAMES[entry.market] || entry.market, "", "", "", "", entry.note];
 	}
 
@@ -991,7 +1002,7 @@
 		const total = entries.reduce((n, e) => n + e.count, 0);
 		const columns = facetColumns(facet);
 		return {
-			header: [...columns.map((c) => c.title), "Cars", "Share"],
+			header: [...columns.map((c) => c.title), __("Cars"), __("Share")],
 			rows: entries.map((e) => [...columns.map((c) => /** @type {AnyValue} */ (e.value)[c.key] ?? ""), e.count, percent(e.count, total)]),
 		};
 	}
@@ -1003,24 +1014,24 @@
 	function facetColumns(facet) {
 		if (facet === "colours")
 			return [
-				{ key: "paint", title: "Paint" },
-				{ key: "interior", title: "Interior" },
+				{ key: "paint", title: __("Paint") },
+				{ key: "interior", title: __("Interior") },
 			];
 		if (facet === "paint" || facet === "interior" || facet === "options")
 			return [
-				{ key: "code", title: "Code" },
-				{ key: "name", title: "Name" },
+				{ key: "code", title: __("Code") },
+				{ key: "name", title: __("Name") },
 			];
 		/** @type {Record<string, string>} */
 		const titles = {
-			line: "Model line",
-			transmission: "Transmission",
-			month: "Build month",
-			rarity: "Exact-spec run",
-			generation: "Generation",
-			option_records: "Option contents",
+			line: __("Model line"),
+			transmission: __("Transmission"),
+			month: __("Build month"),
+			rarity: __("Exact-spec run"),
+			generation: __("Generation"),
+			option_records: __("Option contents"),
 		};
-		return [{ key: "name", title: titles[facet] || "Value" }];
+		return [{ key: "name", title: titles[facet] || __("Value") }];
 	}
 
 	// Every filtered car group as flat rows: year, model, region, market, value, cars.
@@ -1034,7 +1045,7 @@
 		const columns = facetColumns(facet);
 		const values = stats.facets[facet].values;
 		return {
-			header: ["Model year", "Model", "Region", "Market", ...columns.map((c) => c.title), "Cars"],
+			header: [__("Model year"), __("Model"), __("Region"), __("Market"), ...columns.map((c) => c.title), __("Cars")],
 			rows: filtered(stats, facet, filter).map((row) => {
 				const region = /** @type {StatsRegion} */ (stats.regions[row[REGION]]);
 				const value = /** @type {AnyValue} */ (values[row[VALUE]]);

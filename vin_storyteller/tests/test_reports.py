@@ -14,7 +14,7 @@ from werkzeug.wrappers import Request
 import frappe
 from vin_storyteller import api, hooks, reports
 from vin_storyteller.lost_reports import PHOTO_MISSING
-from vin_storyteller.tests.base import CLIENT, ProductionRecordTestCase
+from vin_storyteller.tests.base import FORGED, ProductionRecordTestCase
 
 GAP_VIN = "JB3AN74K9SY008484"  # a 1995 serial in a known missing range (migration 0011)
 ON_RECORD = "JA3AM84J3NY000004"  # production_record.py's main car
@@ -40,7 +40,7 @@ class TestReportForm(ProductionRecordTestCase):
 		self.addCleanup(human.stop)
 
 	def post(self, photo: bytes | None, **fields: str) -> dict[str, str]:
-		"""A multipart POST from CLIENT, as the page's form sends it."""
+		"""A multipart POST from CLIENT (bind_request's request_ip), as the page's form sends it."""
 		data: dict[str, object] = {**fields}
 		if photo is not None:
 			data["photo"] = (io.BytesIO(photo), "tag.jpg")
@@ -48,7 +48,7 @@ class TestReportForm(ProductionRecordTestCase):
 			path="/api/method/vin_storyteller.api.report_lost_vin",
 			method="POST",
 			data=data,
-			headers=[("CF-Connecting-IP", CLIENT)],
+			headers=[("CF-Connecting-IP", FORGED)],
 		).get_environ()
 		frappe.local.request = Request(environ)
 		return api.report_lost_vin(**fields)

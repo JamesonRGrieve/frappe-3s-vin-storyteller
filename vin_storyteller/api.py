@@ -2,8 +2,8 @@
 """The storyteller's public endpoints: GET /api/method/vin_storyteller.api.tell?vin=… (a VIN's story), and the
 per-code pages' code?kind=…&code=…[&model=…] and codes?kind=… (card 330), and the stats page's stats.
 
-Guests may call it, LOOKUPS_PER_WINDOW times an hour per client (client.client_address: Cloudflare's
-CF-Connecting-IP, since Frappe's request_ip can be a proxy's address that many visitors share). The visitor gives their name, and every counted lookup is logged to StoriesTold (VIN, name, hour, time)
+Guests may call it, LOOKUPS_PER_WINDOW times an hour per client (client.client_address: Frappe's
+request_ip, which the web server in front of Frappe sets to the visitor). The visitor gives their name, and every counted lookup is logged to StoriesTold (VIN, name, hour, time)
 as the original storyteller did, so uses can be audited. Only a well-formed VIN with a name counts: a typo never
 reaches the database or uses up a lookup. The answer itself is built by answer.answer (Frappe-free and
 unit-tested); this module only wires in Frappe, the cache and PyMySQL.
@@ -105,7 +105,7 @@ CODE_PAGES_LIMITED = f"You've opened {CODE_PAGES_PER_WINDOW} code pages this hou
 
 def _count_lookup(counter: str = "lookups", limit: int = LOOKUPS_PER_WINDOW, message: str = LIMITED) -> None:
 	"""Count one request against the client; past the limit, answer 429 (RateLimitExceededError)."""
-	client = client_address(frappe.get_request_header("CF-Connecting-IP"), frappe.local.request_ip)
+	client = client_address(frappe.local.request_ip)
 	key = frappe.cache.make_key(f"vin_storyteller:{counter}:{client}")
 	if not frappe.cache.get(key):
 		frappe.cache.setex(key, WINDOW_S, 0)

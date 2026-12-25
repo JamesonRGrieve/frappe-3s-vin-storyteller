@@ -59,8 +59,8 @@ def admin_connection() -> Connection:
 	return pymysql.connect(charset="utf8mb4", **site_database())
 
 
-CLIENT = "203.0.113.7"  # the visitor, as Cloudflare's CF-Connecting-IP names them
-PROXY = "198.51.100.1"  # Frappe's request_ip: the reverse proxy, the same for every visitor
+CLIENT = "203.0.113.7"  # the visitor: Frappe's request_ip, as the web server in front of Frappe sets it
+FORGED = "198.51.100.1"  # a CF-Connecting-IP the visitor wrote themselves, which must never count
 _UNSET = object()
 
 
@@ -116,13 +116,13 @@ class ProductionRecordTestCase(IntegrationTestCase):
 		self.bind_request()
 
 	def bind_request(self) -> None:
-		"""A GET request from CLIENT through Cloudflare, as the endpoints are called on the live site (the limits
-		count per client); the test runner has no request of its own."""
+		"""A GET request from CLIENT, carrying a forged CF-Connecting-IP that must not count (the limits count per
+		client); the test runner has no request of its own."""
 		environ = EnvironBuilder(
 			path="/api/method/vin_storyteller.api",
-			headers=[("CF-Connecting-IP", CLIENT)],
+			headers=[("CF-Connecting-IP", FORGED)],
 		)
-		for name, value in (("request", Request(environ.get_environ())), ("request_ip", PROXY)):
+		for name, value in (("request", Request(environ.get_environ())), ("request_ip", CLIENT)):
 			self.addCleanup(_restore, name, getattr(frappe.local, name, _UNSET))
 			setattr(frappe.local, name, value)
 

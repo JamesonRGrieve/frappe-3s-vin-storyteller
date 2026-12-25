@@ -85,7 +85,8 @@ The code tables (`public/data/swatches.json`) are rebuilt with
 ## API
 
 `GET /api/method/vin_storyteller.api.tell?vin=<VIN>&name=<visitor's name>`. Guests may call it 3 times an hour
-per client (Cloudflare's `CF-Connecting-IP`, else Frappe's request IP); a malformed VIN doesn't count, and a
+per client (Frappe's request IP, which the web server in front of Frappe must set to the visitor; a
+`CF-Connecting-IP` header is never read); a malformed VIN doesn't count, and a
 well-formed VIN without a name is refused (`invalid`) before it counts. Frappe wraps the body in `{"message": …}`:
 
 | `status` | Meaning | Other fields |

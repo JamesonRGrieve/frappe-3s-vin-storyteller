@@ -13,7 +13,7 @@ import frappe
 from vin_storyteller import api, assets, hooks
 from vin_storyteller.answer import UNAVAILABLE
 from vin_storyteller.story import CHASSIS_NOT_ON_RECORD, EXPORT_NOT_ON_RECORD
-from vin_storyteller.tests.base import CLIENT, ProductionRecordTestCase, record_config
+from vin_storyteller.tests.base import CLIENT, FORGED, ProductionRecordTestCase, record_config
 from vin_storyteller.tests.shapes import codes_of, page_of, search_of, story_of
 
 VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test
@@ -139,6 +139,11 @@ class TestCodePages(ProductionRecordTestCase):
 		frappe.cache.setex(key, api.WINDOW_S, api.CODE_PAGES_PER_WINDOW)
 		with self.assertRaises(frappe.RateLimitExceededError):
 			api.codes(kind="paint")
+
+	def test_a_forged_cloudflare_header_never_takes_another_clients_count(self) -> None:
+		key = frappe.cache.make_key(f"vin_storyteller:code_pages:{FORGED}")
+		frappe.cache.setex(key, api.WINDOW_S, api.CODE_PAGES_PER_WINDOW)
+		self.assertEqual(api.codes(kind="paint")["status"], "found")
 
 	def test_an_unreadable_record_is_logged_and_never_cached(self) -> None:
 		with (

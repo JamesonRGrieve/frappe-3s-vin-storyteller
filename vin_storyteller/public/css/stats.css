@@ -143,6 +143,11 @@
 /* The numbers. */
 .vst-stats-table-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 12px; }
 .vst-stats-table-wrap { max-height: 560px; overflow: auto; border: 1px solid var(--vst-line); border-radius: 12px; }
+/* More columns to the right (stats.js markOverflow): a shaded right edge says the table scrolls sideways. */
+.vst-stats-table-wrap[data-more="right"] {
+	box-shadow: inset -28px 0 18px -18px color-mix(in srgb, var(--vst-fiji-hi) 60%, transparent);
+	border-right-color: var(--vst-fiji-hi);
+}
 .vst-stats-table { margin: 0; }
 .vst-stats-table thead th { position: sticky; top: 0; background: var(--vst-navy-2); }
 .vst-stats-table thead button {
@@ -236,12 +241,13 @@
 }
 .vst-production .vst-stats-narrowed-chip:hover { border-color: var(--vst-fiji-hi); }
 .vst-production .vst-stats-narrowed-chip:focus-visible { outline: 3px solid var(--vst-fiji-hi); outline-offset: 2px; }
+/* Columns, not a grid: a short group no longer leaves a row-high gap beside a long one. */
 .vst-production .vst-stats-breakdown {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-	gap: 1rem 1.5rem;
+	columns: 15rem;
+	column-gap: 1.5rem;
 	margin: 0.75rem 0 1rem;
 }
+.vst-production .vst-stats-breakdown-panel { break-inside: avoid; margin: 0 0 1rem; }
 .vst-production .vst-stats-breakdown-h { margin: 0 0 0.35rem; font-size: 0.95rem; }
 .vst-production .vst-stats-breakdown-list { list-style: none; margin: 0; padding: 0; }
 .vst-production .vst-stats-breakdown-item {
@@ -252,10 +258,9 @@
 	padding: 0.15rem 0;
 	font-size: 0.85rem;
 }
+/* A long name ("Dodge Stealth R/T Twin Turbo") wraps to a second line instead of being cut off. */
 .vst-production .vst-stats-breakdown-label {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 	text-align: left;
 	background: none;
 	border: 0;

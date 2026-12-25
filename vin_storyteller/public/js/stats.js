@@ -1583,9 +1583,29 @@
 		page.start();
 	}
 
+	// A table wider than its box says so: data-more="right" (a shaded right edge, stats.css) while columns are still
+	// hidden to the right, cleared once the visitor has scrolled to the end or the table fits.
+	/** @param {HTMLElement} root */
+	function markOverflow(root) {
+		/** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(".vst-stats-table-wrap")).forEach((wrap) => {
+			const update = () => {
+				wrap.dataset.more = wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 1 ? "right" : "";
+			};
+			wrap.addEventListener("scroll", update, { passive: true });
+			if (typeof ResizeObserver === "function") {
+				const observer = new ResizeObserver(update);
+				observer.observe(wrap);
+				const table = wrap.querySelector("table");
+				if (table) observer.observe(table);
+			}
+			update();
+		});
+	}
+
 	function boot() {
 		/** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".vst-production[data-stats-endpoint]")).forEach((root) => {
 			start(root);
+			markOverflow(root);
 		});
 	}
 

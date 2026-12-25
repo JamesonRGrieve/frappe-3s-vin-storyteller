@@ -87,6 +87,17 @@ def test_code_page_counts_are_right_aligned() -> None:
 	assert ".vst-code-index .vst-code-table :is(td, th):nth-child(3)" in joined
 
 
+def test_find_cars_shows_it_scrolls_and_never_cuts_a_name() -> None:
+	"""On a tablet the results table ran past its box unmarked, and breakdown names ended in an ellipsis."""
+	styles = dict(rules("stats.css"))
+	assert "box-shadow" in styles['.vst-stats-table-wrap[data-more="right"]']
+	label = styles[".vst-production .vst-stats-breakdown-label"]
+	assert "ellipsis" not in label and "nowrap" not in label
+	assert "columns:" in styles[".vst-production .vst-stats-breakdown"]
+	script = (APP_ROOT / "vin_storyteller" / "public" / "js" / "stats.js").read_text()
+	assert "wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 1" in script
+
+
 def test_the_storyteller_styles_never_style_a_stats_chart_box() -> None:
 	"""The stats page loads storyteller.css too: a .vst-chart rule there made every chart box a two-column grid."""
 	chart_box = re.compile(r"\.vst-chart(?![-\w])")

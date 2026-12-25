@@ -182,7 +182,10 @@
 		// No code: a car on record from another source than the factory export, or an item of a car's own option
 		// list, which the catalogue page names without item codes.
 		if (!c.code) return c.description && c.description !== UNDECODED ? c.description : __("Not known");
-		return c.description === UNDECODED ? __("Not yet decoded · {0}", [c.code]) : `${c.description} · ${c.code}`;
+		// The record leaves some descriptions blank instead of writing its placeholder: a blank is undecoded too.
+		return !c.description || c.description === UNDECODED
+			? __("Not yet decoded · {0}", [c.code])
+			: `${c.description} · ${c.code}`;
 	};
 	// The "Built in …" line, or for a car that isn't in the factory export, where its record came from.
 	// A car from a parts catalogue's vehicle page has its codes (and usually its build month), but still no place

@@ -9,6 +9,8 @@
 /** @typedef {import("./storyteller-core.js").Breakdown} Breakdown */
 /** @typedef {import("./swatch.js").SwatchApi} SwatchApi */
 /** @typedef {import("./swatch-core.js").SwatchCoreApi} SwatchCoreApi */
+/** @typedef {import("./swatch-core.js").Swatch} Swatch */
+/** @typedef {import("./storyteller-core.js").SwatchRequest} SwatchRequest */
 /** @typedef {{addData(data: string): void, make(): void, createSvgTag(options: {cellSize: number, margin: number, scalable: boolean}): string}} QrCode */
 /** @typedef {(typeNumber: number, errorCorrectionLevel: string) => QrCode} QrFactory The vendored qrcode library */
 /** @typedef {typeof globalThis & {VinStorytellerCore: StoryCoreApi, VinSwatch?: SwatchApi, VinSwatchCore?: SwatchCoreApi, qrcode?: QrFactory}} StoryGlobals */
@@ -120,6 +122,30 @@
 		return row;
 	}
 
+	// The paint's specification row, marked so a swatch that knows the paint's name can fill it in.
+	/**
+	 * @param {HTMLElement} root
+	 * @param {Story} story
+	 * @returns {HTMLTableRowElement}
+	 */
+	function exteriorRow(root, story) {
+		const row = specRow(__("Exterior colour"), core.codedText(story.exterior), codeLink(root, "paint", story.exterior.code));
+		row.dataset.field = "exterior";
+		return row;
+	}
+
+	// The colour rank card's label: the paint's name, or its code while the record hasn't named it (never "MISSING").
+	/**
+	 * @param {Story} story
+	 * @returns {string}
+	 */
+	function colourLabel(story) {
+		const { code, description } = story.exterior;
+		if (!code) return __("{0}s with no colour on record", [story.vehicle_name]);
+		if (!description || description === "MISSING") return __("{0}s in paint {1}", [story.vehicle_name, code]);
+		return __("{0}s in {1}", [story.vehicle_name, description]);
+	}
+
 	// A partial story's codes are unknown, so they link nowhere; codeHref refuses placeholders and empty codes.
 	/**
 	 * @param {HTMLElement} root
@@ -178,6 +204,21 @@
 		return item;
 	}
 
+	// The record names some paints only by code, while the swatch table has their published name (H28, Gentile
+	// Silver Metallic): the specification then gives that name too, so the table and the swatch beside it agree.
+	/**
+	 * @param {HTMLElement} result
+	 * @param {SwatchRequest} request
+	 * @param {Swatch} model
+	 */
+	function nameUndecodedPaint(result, request, model) {
+		const named = request.description && request.description !== "MISSING";
+		if (named || !model.name || model.status === "missing") return;
+		const cell = result.querySelector('.vst-spec [data-field="exterior"] td');
+		const target = cell?.querySelector("a") || cell;
+		if (target) target.textContent = `${model.name} · ${request.code}`;
+	}
+
 	// The car's paint and interior, drawn by swatch.js (globalThis.VinSwatch) when it has loaded; the
 	// captions come from VinSwatchCore so they say plainly when a colour isn't on file.
 	/**
@@ -201,6 +242,7 @@
 					const parts = /** @type {SwatchCoreApi} */ (swatchCore).captionParts(model, request.code);
 					/** @type {HTMLElement} */ (figure.querySelector(".vst-swatch-title")).textContent = parts.title;
 					/** @type {HTMLElement} */ (figure.querySelector(".vst-swatch-detail")).textContent = parts.detail;
+					if (request.kind === "paint") nameUndecodedPaint(result, request, model);
 				})
 				.catch(() => {
 					figure.hidden = true;
@@ -333,13 +375,7 @@
 		setText(result, "in_model", core.positionText(story.in_model));
 		setText(result, "in_model_label", __("{0}s built", [story.vehicle_name]));
 		setText(result, "in_colour", core.positionText(story.in_colour));
-		setText(
-			result,
-			"in_colour_label",
-			story.exterior.code
-				? __("{0}s in {1}", [story.vehicle_name, story.exterior.description])
-				: __("{0}s with no colour on record", [story.vehicle_name]),
-		);
+		setText(result, "in_colour_label", colourLabel(story));
 		setText(result, "among_identical", core.positionText(story.among_identical));
 		setText(result, "built_in_period", core.formatNumber(story.built_in_period));
 		setText(result, "built_in_month", core.formatNumber(story.built_in_month));
@@ -365,7 +401,7 @@
 			specRow(__("Model"), story.model),
 			specRow(__("Trim"), story.trim || "—"),
 			...(story.classification?.code ? [specRow(__("Grade"), core.codedText(story.classification))] : []),
-			specRow(__("Exterior colour"), core.codedText(story.exterior), codeLink(root, "paint", story.exterior.code)),
+			exteriorRow(root, story),
 			specRow(__("Interior colour"), core.codedText(story.interior), codeLink(root, "interior", story.interior.code)),
 			specRow(
 				__("Equipment"),

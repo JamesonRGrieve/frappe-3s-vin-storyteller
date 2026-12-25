@@ -118,8 +118,27 @@ def test_a_wide_screen_puts_the_car_beside_its_specification() -> None:
 	page = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "storyteller.html").read_text()
 	car = page.index('<div class="vst-result-car">')
 	spec = page.index('<div class="vst-result-spec">')
-	assert page.index('<div class="vst-result-cols">') < car < page.index('class="vst-stats"') < spec
-	assert spec < page.index('<table class="vst-spec">') < page.index('class="vst-shared"')
+	assert page.index('<div class="vst-result-cols">') < car < spec < page.index('<table class="vst-spec">')
+	# The counts run full width under both columns (the car's column was twice the spec's height, half of it empty).
+	assert page.index('<table class="vst-spec">') < page.index('class="vst-stats"') < page.index('class="vst-shared"')
+
+
+def test_a_narrow_screen_still_reads_car_counts_specification() -> None:
+	"""One column keeps the counts right under the car: flex order, since the counts follow the columns in the markup."""
+	story = rules("storyteller.css")
+	assert (".vst-result", " display: flex; flex-direction: column; ") in story
+	assert (".vst-result-cols", " display: contents; ") in story
+	assert (".vst-result-car", " order: 1; ") in story and (".vst-result-spec", " order: 3; ") in story
+	assert (".vst-result > .vst-stats, .vst-result > .vst-timeline", " order: 2; ") in story
+
+
+def test_headings_take_the_card_ink_over_the_host_theme() -> None:
+	"""On a plain Frappe Web Page the theme's dark heading colour hid every title on the navy card."""
+	assert any(
+		selector.startswith(".vst.vst :is(h1") and "color: inherit" in body
+		for selector, body in rules("storyteller.css")
+	)
+	assert (".vst.vst caption", " caption-side: top; color: inherit; ") in rules("storyteller.css")
 
 
 def test_the_storyteller_styles_never_style_a_stats_chart_box() -> None:

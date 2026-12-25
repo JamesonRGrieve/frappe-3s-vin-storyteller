@@ -47,6 +47,7 @@ test("numbers and positions use Canadian English grouping", () => {
 test("codedText and provenanceText", () => {
 	assert.equal(core.codedText({ code: "T87", description: "Fiji Blue" }), "Fiji Blue · T87");
 	assert.equal(core.codedText({ code: "47E", description: "MISSING" }), "Not yet decoded · 47E");
+	assert.equal(core.codedText({ code: "31H", description: "" }), "Not yet decoded · 31H");
 	assert.equal(
 		core.provenanceText("CAPS 1999"),
 		"Production record source: Mitsubishi's factory production record (the 1999 CAPS export).",

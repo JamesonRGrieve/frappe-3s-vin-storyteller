@@ -36,7 +36,7 @@
 	<p class="vst-status" role="status" aria-live="polite" hidden></p>
 
 	<section class="vst-result" tabindex="-1" aria-labelledby="vst-name" hidden>
-		<!-- Two columns from 1280 px (storyteller.css): the car and its counts beside the factory specification. -->
+		<!-- Two columns from 1280 px (storyteller.css): the car and its swatches beside the factory specification. -->
 		<div class="vst-result-cols">
 		<div class="vst-result-car">
 		<p class="vst-kicker">{{ _("Your car") }}</p>
@@ -59,17 +59,6 @@
 				<figcaption><span class="vst-swatch-kind">{{ _("Interior") }}</span><span class="vst-swatch-title"></span><span class="vst-swatch-detail"></span></figcaption>
 			</figure>
 		</div>
-
-		<ul class="vst-stats">
-			<li><span class="vst-n" data-field="in_year"></span><span class="vst-l" data-field="in_year_label"></span></li>
-			<li><span class="vst-n" data-field="in_model"></span><span class="vst-l" data-field="in_model_label"></span></li>
-			<li><span class="vst-n" data-field="in_colour"></span><span class="vst-l" data-field="in_colour_label"></span></li>
-			<li><span class="vst-n" data-field="among_identical"></span><span class="vst-l">{{ _("among identical cars (same year, model, colours and equipment)") }}</span><a class="vst-explore" data-explore="twins" hidden>{{ _("See them") }}</a></li>
-			<li><span class="vst-n" data-field="built_in_period"></span><span class="vst-l">{{ _("built in the same production period") }}</span><a class="vst-explore" data-explore="period" hidden>{{ _("See them") }}</a></li>
-			<li><span class="vst-n" data-field="built_in_month"></span><span class="vst-l">{{ _("built in the same production month") }}</span><a class="vst-explore" data-explore="month" hidden>{{ _("See them") }}</a></li>
-		</ul>
-
-		<p class="vst-timeline"></p>
 		</div>
 
 		<div class="vst-result-spec">
@@ -83,6 +72,19 @@
 		</section>
 		</div>
 		</div>
+
+		<!-- The counts: full width under both columns on a wide screen, between the car and its specification on a
+		     narrower one (storyteller.css orders them). -->
+		<ul class="vst-stats">
+			<li><span class="vst-n" data-field="in_year"></span><span class="vst-l" data-field="in_year_label"></span></li>
+			<li><span class="vst-n" data-field="in_model"></span><span class="vst-l" data-field="in_model_label"></span></li>
+			<li><span class="vst-n" data-field="in_colour"></span><span class="vst-l" data-field="in_colour_label"></span></li>
+			<li><span class="vst-n" data-field="among_identical"></span><span class="vst-l">{{ _("among identical cars (same year, model, colours and equipment)") }}</span><a class="vst-explore" data-explore="twins" hidden>{{ _("See them") }}</a></li>
+			<li><span class="vst-n" data-field="built_in_period"></span><span class="vst-l">{{ _("built in the same production period") }}</span><a class="vst-explore" data-explore="period" hidden>{{ _("See them") }}</a></li>
+			<li><span class="vst-n" data-field="built_in_month"></span><span class="vst-l">{{ _("built in the same production month") }}</span><a class="vst-explore" data-explore="month" hidden>{{ _("See them") }}</a></li>
+		</ul>
+
+		<p class="vst-timeline"></p>
 
 		<section class="vst-shared" aria-labelledby="vst-shared-h" hidden>
 			<h4 id="vst-shared-h">{{ _("Across every 3000GT, Stealth and GTO") }}</h4>

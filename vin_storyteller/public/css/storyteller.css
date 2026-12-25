@@ -83,6 +83,12 @@
 /* Hidden means hidden, whatever the host page's CSS does to display (a host reset can revert [hidden]). */
 .vst [hidden] { display: none !important; }
 .vst a { color: var(--vst-fiji-hi); }
+/* Headings take the card's ink, whatever colour the host's theme gives h1-h6 (Frappe's own web theme makes them
+   near-black, which vanishes on the navy card). Doubled class so a host rule like `.web-page-content h2` loses. */
+.vst.vst :is(h1, h2, h3, h4, h5, h6) { color: inherit; }
+/* A table's title sits above it in the card's ink: Bootstrap's reboot (on Frappe web pages) moves captions below the
+   table in grey, where the spec's and code pages' titles read as stray footnotes. */
+.vst.vst caption { caption-side: top; color: inherit; }
 .vst a:focus-visible, .vst button:focus-visible, .vst input:focus-visible, .vst summary:focus-visible, .vst-result:focus-visible {
 	outline: 3px solid var(--vst-fiji-hi);
 	outline-offset: 3px;
@@ -417,8 +423,17 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-sheet { display: none; }
 /* Wide screens (the site gives /storyteller the full wrap from the 2026-12 re-copy): the story box widens, and the car,
    its badges, swatches and counts sit beside the factory specification instead of above it. */
+/* Narrower screens read one column: the car, its counts, then the specification. The counts follow the two columns
+   in the markup, so the columns' wrapper steps aside and flex order puts the counts between its two halves. */
+.vst-result { display: flex; flex-direction: column; }
+.vst-result-cols { display: contents; }
+.vst-result-car { order: 1; }
+.vst-result > .vst-stats, .vst-result > .vst-timeline { order: 2; }
+.vst-result-spec { order: 3; }
+.vst-result > :not(.vst-result-cols, .vst-stats, .vst-timeline) { order: 4; }
 @media (min-width: 1280px) {
 	.vst:has(> .vst-result) { max-width: 1240px; }
+	.vst-result-cols { order: 1; }
 	.vst-result-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 36px; align-items: start; }
 	.vst-result-spec .vst-spec { margin-top: 6px; }
 }

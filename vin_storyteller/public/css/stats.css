@@ -100,10 +100,12 @@
 }
 
 /* Totals. */
+/* Wrapping flex, not a grid: the last row's tiles share its width, so no row ends with one tile and a hole. */
 .vst-stats-tiles {
-	display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, calc(50% - 6px)), 1fr)); gap: 12px;
+	display: flex; flex-wrap: wrap; gap: 12px;
 	margin: 0 0 32px; padding: 0; list-style: none;
 }
+.vst-stats-tiles > li { flex: 1 1 min(150px, calc(50% - 6px)); }
 .vst-stats-tiles li { padding: 16px; border: 1px solid var(--vst-line); border-radius: 14px; background: var(--vst-c-rgba-255-255-255-0-03); }
 .vst-stats-tiles .vst-n { display: block; font-size: 30px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .vst-stats-tiles .vst-l { display: block; margin-top: 4px; font-size: 13px; color: var(--vst-soft); }

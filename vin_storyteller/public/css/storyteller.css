@@ -184,7 +184,9 @@
 .vst-vin-label { font-size: 13px; font-weight: 800; letter-spacing: 0.16em; color: var(--vst-fiji-hi); }
 .vst-vin-value { display: inline-block; margin-left: 6px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--vst-line); background: var(--vst-c-rgba-255-255-255-0-05); font: 600 15px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.08em; }
 
-.vst-stats { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+/* The story's six counts: three across (two on a phone), so the rows are always full. */
+.vst-stats { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .vst-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .vst-stats li { padding: 18px; border-radius: 14px; border: 1px solid var(--vst-line); background: var(--vst-c-rgba-75-105-161-0-18); }
 .vst-stats li:first-child { background: linear-gradient(160deg, var(--vst-c-rgba-175-31-65-0-45), var(--vst-c-rgba-175-31-65-0-12)); }
 .vst-n { display: block; font-size: 26px; font-weight: 800; font-style: italic; line-height: 1.1; color: var(--vst-c-fff); }
@@ -194,7 +196,9 @@
 .vst-equipment h4, .vst-shared h4 { margin: 0 0 10px; }
 .vst-equipment-list { margin: 0; padding-left: 20px; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .vst-equipment-source { list-style: none; margin-left: -20px; font-family: inherit; font-size: 0.9em; margin-top: 6px; }
-.vst-breakdowns { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+/* However many breakdowns a car has, the last row's cards share its width instead of leaving one alone. */
+.vst-breakdowns { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.vst-breakdowns > li { flex: 1 1 220px; }
 .vst-breakdown { padding: 16px; border-radius: 14px; border: 1px solid var(--vst-line); background: var(--vst-c-rgba-75-105-161-0-12); display: flex; flex-direction: column; gap: 4px; }
 .vst-breakdown .vst-n { font-size: 1.5rem; font-weight: 800; }
 .vst-breakdown-models { color: var(--vst-grey); font-size: 0.92rem; }

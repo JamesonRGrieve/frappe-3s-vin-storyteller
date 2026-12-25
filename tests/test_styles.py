@@ -98,6 +98,16 @@ def test_find_cars_shows_it_scrolls_and_never_cuts_a_name() -> None:
 	assert "wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 1" in script
 
 
+def test_card_grids_leave_no_lone_card() -> None:
+	"""The story's counts split 4+2, its breakdowns 3+3+1 and the stats tiles 5+5+1."""
+	story = dict(rules("storyteller.css"))
+	counts = " ".join(body for selector, body in rules("storyteller.css") if selector == ".vst-stats")
+	assert "repeat(3, minmax(0, 1fr))" in counts and "repeat(2, minmax(0, 1fr))" in counts
+	assert "flex-wrap: wrap" in story[".vst-breakdowns"] and "flex: 1 1" in story[".vst-breakdowns > li"]
+	stats = dict(rules("stats.css"))
+	assert "flex-wrap: wrap" in stats[".vst-stats-tiles"] and "flex: 1 1" in stats[".vst-stats-tiles > li"]
+
+
 def test_the_storyteller_styles_never_style_a_stats_chart_box() -> None:
 	"""The stats page loads storyteller.css too: a .vst-chart rule there made every chart box a two-column grid."""
 	chart_box = re.compile(r"\.vst-chart(?![-\w])")

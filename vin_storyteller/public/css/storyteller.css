@@ -326,6 +326,10 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-code-table th[scope="row"] { width: auto; color: var(--vst-text); }
 .vst-code-table thead th { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--vst-fiji-hi); border-top: 0; }
 .vst-code-table td { font-variant-numeric: tabular-nums; }
+/* Counts and shares line up on their right edge, headings over them: every column after the first in the breakdown
+   tables, and the index's Cars column. */
+.vst-code-table:is(.vst-code-years, .vst-code-lines, .vst-code-pairings, .vst-code-catalogue-lines) :is(td, thead th:not(:first-child)),
+.vst-code-index .vst-code-table :is(td, th):nth-child(3) { text-align: right; }
 .vst-code-models { margin-bottom: 24px; }
 .vst-code-fits-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .vst-code-fits .vst-note { margin-bottom: 12px; }

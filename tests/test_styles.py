@@ -78,6 +78,15 @@ def test_the_lost_page_actions_are_filled_buttons() -> None:
 	assert "background: var(--vst-red)" in primary and "min-height: 44px" in primary
 
 
+def test_code_page_counts_are_right_aligned() -> None:
+	"""Counts and shares in the code pages' tables were left-aligned, so their digits didn't line up."""
+	aligned = [selector for selector, body in rules("storyteller.css") if "text-align: right" in body]
+	joined = " ".join(aligned)
+	for table in (".vst-code-years", ".vst-code-lines", ".vst-code-pairings", ".vst-code-catalogue-lines"):
+		assert table in joined
+	assert ".vst-code-index .vst-code-table :is(td, th):nth-child(3)" in joined
+
+
 def test_the_storyteller_styles_never_style_a_stats_chart_box() -> None:
 	"""The stats page loads storyteller.css too: a .vst-chart rule there made every chart box a two-column grid."""
 	chart_box = re.compile(r"\.vst-chart(?![-\w])")

@@ -124,8 +124,11 @@
 				hook.hidden = true;
 				return;
 			}
-			swatch.render(hook, { kind, code }).then(() => {
-				hook.hidden = false;
+			// A colour not on file would draw an empty circle in a table row, beside a code that already names it; only
+			// the page's own large swatch shows it, with its "Colour not on file" badge.
+			const inRow = hook.closest("td, th") !== null;
+			swatch.render(hook, { kind, code }).then((drawn) => {
+				hook.hidden = inRow && drawn.status === "missing";
 			});
 		});
 	}

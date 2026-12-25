@@ -38,6 +38,8 @@ NOT_FOUND = (
 	"If you're sure it is correct, your vehicle may be a 'lost VIN', please email storyteller@3shub.com with your VIN."
 )
 UNAVAILABLE = "The storyteller is unavailable right now. Please try again later."
+# The code, stats and search pages' answer: they aren't the storyteller, and naming it confused visitors there.
+RECORD_UNAVAILABLE = "The production record is unavailable right now. Please try again later."
 
 
 class RecordsUnavailable(Exception):

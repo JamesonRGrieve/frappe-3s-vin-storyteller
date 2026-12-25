@@ -25,6 +25,7 @@ from werkzeug.wrappers import Response
 import frappe
 from vin_storyteller import reports
 from vin_storyteller.answer import (
+	RECORD_UNAVAILABLE,
 	UNAVAILABLE,
 	RecordsUnavailable,
 	answer,
@@ -151,7 +152,7 @@ def _cached(key: str | None, build: Callable[[], dict[str, object]]) -> dict[str
 		body = build()
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
-		return {"status": "error", "message": UNAVAILABLE}
+		return {"status": "error", "message": RECORD_UNAVAILABLE}
 	if cache_key and body["status"] in ("found", "not_found"):
 		frappe.cache.set_value(cache_key, body, expires_in_sec=CODE_CACHE_S)
 	return body
@@ -205,7 +206,7 @@ def search_export(**params: str) -> dict[str, object] | None:
 		result = search_csv(params, _records, (pymysql.MySQLError,))
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
-		return {"status": "error", "message": UNAVAILABLE}
+		return {"status": "error", "message": RECORD_UNAVAILABLE}
 	if isinstance(result, dict):
 		return result
 	filename, text = result

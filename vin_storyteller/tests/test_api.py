@@ -11,7 +11,7 @@ import pymysql
 
 import frappe
 from vin_storyteller import api, assets, hooks
-from vin_storyteller.answer import UNAVAILABLE
+from vin_storyteller.answer import RECORD_UNAVAILABLE, UNAVAILABLE
 from vin_storyteller.story import CHASSIS_NOT_ON_RECORD, EXPORT_NOT_ON_RECORD
 from vin_storyteller.tests.base import CLIENT, FORGED, ProductionRecordTestCase, record_config
 from vin_storyteller.tests.shapes import codes_of, page_of, search_of, story_of
@@ -150,9 +150,10 @@ class TestCodePages(ProductionRecordTestCase):
 			patch.dict(frappe.conf, record_config(closed_port())),
 			patch.object(frappe, "log_error") as log_error,
 		):
-			self.assertEqual(api.code(kind="paint", code="T87"), {"status": "error", "message": UNAVAILABLE})
+			unavailable = {"status": "error", "message": RECORD_UNAVAILABLE}
+			self.assertEqual(api.code(kind="paint", code="T87"), unavailable)
 			self.assertEqual(api.codes(kind="paint")["status"], "error")
-			self.assertEqual(api.stats()["status"], "error")
+			self.assertEqual(api.stats(), unavailable)
 		self.assertEqual(log_error.call_count, 3)
 		self.assertEqual(api.code(kind="paint", code="T87")["status"], "found")
 
@@ -185,7 +186,8 @@ class TestSearch(ProductionRecordTestCase):
 			patch.object(frappe, "log_error") as log_error,
 		):
 			self.assertEqual(api.search(q="JA3AM84J3NY")["status"], "error")
-			self.assertEqual(api.search_export(q="JA3AM84J3NY"), {"status": "error", "message": UNAVAILABLE})
+			unavailable = {"status": "error", "message": RECORD_UNAVAILABLE}
+			self.assertEqual(api.search_export(q="JA3AM84J3NY"), unavailable)
 		self.assertEqual(log_error.call_count, 2)
 
 

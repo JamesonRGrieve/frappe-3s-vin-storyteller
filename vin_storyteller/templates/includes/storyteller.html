@@ -35,6 +35,9 @@
 	<p class="vst-status" role="status" aria-live="polite" hidden></p>
 
 	<section class="vst-result" tabindex="-1" aria-labelledby="vst-name" hidden>
+		<!-- Two columns from 1280 px (storyteller.css): the car and its counts beside the factory specification. -->
+		<div class="vst-result-cols">
+		<div class="vst-result-car">
 		<p class="vst-kicker">Your car</p>
 		<h3 id="vst-name" class="vst-name"></h3>
 		<p class="vst-built"></p>
@@ -66,7 +69,9 @@
 		</ul>
 
 		<p class="vst-timeline"></p>
+		</div>
 
+		<div class="vst-result-spec">
 		<table class="vst-spec">
 			<caption>Factory specification</caption>
 			<tbody></tbody>
@@ -75,6 +80,8 @@
 			<h4 id="vst-equipment-h">Equipment from the factory</h4>
 			<ul class="vst-equipment-list"></ul>
 		</section>
+		</div>
+		</div>
 
 		<section class="vst-shared" aria-labelledby="vst-shared-h" hidden>
 			<h4 id="vst-shared-h">Across every 3000GT, Stealth and GTO</h4>

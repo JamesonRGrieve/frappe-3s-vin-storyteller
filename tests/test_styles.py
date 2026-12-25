@@ -108,6 +108,20 @@ def test_card_grids_leave_no_lone_card() -> None:
 	assert "flex-wrap: wrap" in stats[".vst-stats-tiles"] and "flex: 1 1" in stats[".vst-stats-tiles > li"]
 
 
+def test_a_wide_screen_puts_the_car_beside_its_specification() -> None:
+	"""At 1440 px the story was one 780 px column with 40% of the screen empty beside it."""
+	text = (CSS / "storyteller.css").read_text()
+	wide = text[text.index("@media (min-width: 1280px) {") :]
+	wide = wide[: wide.index("\n}\n")]
+	assert ".vst:has(> .vst-result) { max-width: 1240px; }" in wide
+	assert "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)" in wide
+	page = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "storyteller.html").read_text()
+	car = page.index('<div class="vst-result-car">')
+	spec = page.index('<div class="vst-result-spec">')
+	assert page.index('<div class="vst-result-cols">') < car < page.index('class="vst-stats"') < spec
+	assert spec < page.index('<table class="vst-spec">') < page.index('class="vst-shared"')
+
+
 def test_the_storyteller_styles_never_style_a_stats_chart_box() -> None:
 	"""The stats page loads storyteller.css too: a .vst-chart rule there made every chart box a two-column grid."""
 	chart_box = re.compile(r"\.vst-chart(?![-\w])")

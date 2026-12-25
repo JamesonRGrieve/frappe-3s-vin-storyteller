@@ -415,6 +415,13 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-share-status:empty { display: none; }
 .vst-reference-value { font-family: ui-monospace, monospace; letter-spacing: 0.06em; color: var(--vst-text); }
 .vst-sheet { display: none; }
+/* Wide screens (the site gives /storyteller the full wrap from the 2026-12 re-copy): the story box widens, and the car,
+   its badges, swatches and counts sit beside the factory specification instead of above it. */
+@media (min-width: 1280px) {
+	.vst:has(> .vst-result) { max-width: 1240px; }
+	.vst-result-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 36px; align-items: start; }
+	.vst-result-spec .vst-spec { margin-top: 6px; }
+}
 /* Touch screens: every tap target at least 44 px (Screen Standard rule 21). A mouse keeps the denser sizes above. */
 @media (pointer: coarse) {
 	.vst-code-nav a, .vst-code-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }

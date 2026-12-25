@@ -195,10 +195,14 @@
 	});
 	// Visitor-facing text goes through __(), so the pages can be translated later: Frappe's, or translate.js's on the
 	// storyteller pages. Other ERP pages load this file alone (README), so it keeps its own fallback.
-	/** @type {typeof __} */
+	/** @typedef {(text: string, replace?: readonly FrappeValue[]) => string} Translate */
+	/** @type {Translate} */
 	const __ =
-		/** @type {typeof globalThis & {__?: typeof __}} */ (globalThis).__ ||
-		((text, replace) => text.replace(/\{(\d+)\}/g, (slot, i) => String(replace?.[Number(i)] ?? slot)));
+		/** @type {{__?: Translate}} */ (/** @type {unknown} */ (globalThis)).__ ||
+		((text, replace) =>
+			text.replace(/\{(\d+)\}/g, (/** @type {string} */ slot, /** @type {string} */ i) =>
+				String(replace?.[Number(i)] ?? slot),
+			));
 	const NOT_ON_FILE = __("Colour not on file");
 	const NEUTRAL = "#7A7C80"; // the "not on file" panel: a mid grey that claims no colour
 

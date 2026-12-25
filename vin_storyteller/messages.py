@@ -11,9 +11,13 @@ return the text as given.
 from __future__ import annotations
 
 
-def _lt(text: str) -> str:
-	"""Marks a module-level message for the extractor; translate it with `_` where it is used."""
+def mark(text: str) -> str:
+	"""Marks a module-level message for the extractor, as `_lt`; translate it with `_` where it is used."""
 	return text
+
+
+# Frappe's extractor looks for calls named _lt, so the modules call it by that name.
+_lt = mark
 
 
 def _(text: str) -> str:

@@ -714,20 +714,15 @@
 		 */
 		renderScarcest(p, tile) {
 			const [first] = p;
-			if (first) {
-				const names = p.slice(0, 3).map((e) => `${e.value.code} ${this.paintName(e.value)}`);
-				const list = p.length > 3 ? __("{0} and {1} more", [names.join("; "), p.length - 3]) : names.join("; ");
-				const several = p.length > 1;
-				const one = first.count === 1;
-				const label = several
-					? one
-						? __("car in the scarcest paints: {0}", [list])
-						: __("cars in the scarcest paints: {0}", [list])
-					: one
-						? __("car in the scarcest paint: {0}", [list])
-						: __("cars in the scarcest paint: {0}", [list]);
-				tile(core.formatNumber(first.count), label);
-			}
+			if (!first) return;
+			const names = p.slice(0, 3).map((e) => `${e.value.code} ${this.paintName(e.value)}`);
+			const list = p.length > 3 ? __("{0} and {1} more", [names.join("; "), p.length - 3]) : names.join("; ");
+			// [one car, several cars], each a whole sentence for the translators.
+			const labels =
+				p.length > 1
+					? [__("car in the scarcest paints: {0}", [list]), __("cars in the scarcest paints: {0}", [list])]
+					: [__("car in the scarcest paint: {0}", [list]), __("cars in the scarcest paint: {0}", [list])];
+			tile(core.formatNumber(first.count), labels[first.count === 1 ? 0 : 1] ?? "");
 		}
 
 		// A category axis label's width: its full width on a wide screen, a third of the page on a phone.

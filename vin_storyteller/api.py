@@ -39,6 +39,7 @@ from vin_storyteller.answer import (
 )
 from vin_storyteller.client import client_address
 from vin_storyteller.lost_reports import PHOTO_MAX_BYTES, InvalidReport, clean_photo, report_fields
+from vin_storyteller.messages import _, _lt
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.search import InvalidSearch, parse_query
 from vin_storyteller.share import interior_look, preview_html, render_card, swatch_hints
@@ -98,23 +99,31 @@ def _record_story(vin: str, name: str) -> None:
 		frappe.log_error(title="VIN Storyteller: could not log a story told")
 
 
-LIMITED = f"You've used your {LOOKUPS_PER_WINDOW} lookups for this hour. Please try again later."
+# Messages are marked with _lt and translated with _ where they are answered (messages.py); {0} is the limit.
+LIMITED = _lt("You've used your {0} lookups for this hour. Please try again later.")
 
 
-CODE_PAGES_LIMITED = f"You've opened {CODE_PAGES_PER_WINDOW} code pages this hour. Please try again later."
+CODE_PAGES_LIMITED = _lt("You've opened {0} code pages this hour. Please try again later.")
 
 
-def _count_lookup(counter: str = "lookups", limit: int = LOOKUPS_PER_WINDOW, message: str = LIMITED) -> None:
-	"""Count one request against the client; past the limit, answer 429 (RateLimitExceededError)."""
+def _count_lookup(
+	counter: str = "lookups",
+	limit: int = LOOKUPS_PER_WINDOW,
+	message: str = LIMITED,
+	shown: int | None = None,
+) -> None:
+	"""Count one request against the client; past the limit, answer 429 (RateLimitExceededError) with `message`,
+	its {0} the limit (or `shown`, the limit the message names)."""
 	client = client_address(frappe.local.request_ip)
 	key = frappe.cache.make_key(f"vin_storyteller:{counter}:{client}")
 	if not frappe.cache.get(key):
 		frappe.cache.setex(key, WINDOW_S, 0)
 	if cast("int", frappe.cache.incrby(key, 1)) > limit:
-		frappe.throw(message, frappe.RateLimitExceededError)
+		frappe.throw(_(message).format(limit if shown is None else shown), frappe.RateLimitExceededError)
 
 
-NAME_REQUIRED = "Please enter your name. Every story told is logged with the name given."
+NAME_REQUIRED = _lt("Please enter your name. Every story told is logged with the name given.")
+NOT_ON_RECORD = _lt("That isn't a VIN on record.")
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -133,26 +142,27 @@ def tell(vin: str = "", name: str = "") -> dict[str, object]:
 		try:
 			visitor = normalize_name(name)
 		except InvalidName:
-			return {"status": "invalid", "message": NAME_REQUIRED}
+			return {"status": "invalid", "message": _(NAME_REQUIRED)}
 		_count_lookup()
 		_record_story(normalized, visitor)
 	try:
 		return answer(vin, _records, (pymysql.MySQLError,))
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
-		return {"status": "error", "message": UNAVAILABLE}
+		return {"status": "error", "message": _(UNAVAILABLE)}
 
 
 def _cached(key: str | None, build: Callable[[], dict[str, object]]) -> dict[str, object]:
 	"""A code page or index answer, from the cache when it holds one; errors and invalid requests are never cached."""
-	cache_key = f"vin_storyteller:page:{key}" if key else None  # get_value/set_value add the site prefix
+	# get_value/set_value add the site prefix; the language is in the key because the answer's text is translated.
+	cache_key = f"vin_storyteller:page:{frappe.local.lang or 'en'}:{key}" if key else None
 	if cache_key and (hit := frappe.cache.get_value(cache_key)):
 		return cast("dict[str, object]", hit)
 	try:
 		body = build()
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
-		return {"status": "error", "message": RECORD_UNAVAILABLE}
+		return {"status": "error", "message": _(RECORD_UNAVAILABLE)}
 	if cache_key and body["status"] in ("found", "not_found"):
 		frappe.cache.set_value(cache_key, body, expires_in_sec=CODE_CACHE_S)
 	return body
@@ -206,7 +216,7 @@ def search_export(**params: str) -> dict[str, object] | None:
 		result = search_csv(params, _records, (pymysql.MySQLError,))
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
-		return {"status": "error", "message": RECORD_UNAVAILABLE}
+		return {"status": "error", "message": _(RECORD_UNAVAILABLE)}
 	if isinstance(result, dict):
 		return result
 	filename, text = result
@@ -250,14 +260,14 @@ def _share_urls(key: str) -> tuple[str, str]:
 def share(vin: str = "") -> Response:
 	"""A story's share link (card 391): link-preview tags for Facebook, Messenger and forums, then on to the story.
 	Never logged and never a lookup: it shows only the story's headline."""
-	_count_lookup("shares", SHARES_PER_WINDOW, CODE_PAGES_LIMITED)
+	_count_lookup("shares", SHARES_PER_WINDOW, CODE_PAGES_LIMITED, CODE_PAGES_PER_WINDOW)
 	try:
 		found = _share_inputs(vin)
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
-		return Response(UNAVAILABLE, status=503, mimetype="text/plain")
+		return Response(_(UNAVAILABLE), status=503, mimetype="text/plain")
 	if found is None:
-		return Response("That isn't a VIN on record.", status=404, mimetype="text/plain")
+		return Response(_(NOT_ON_RECORD), status=404, mimetype="text/plain")
 	story, (_paint, hint), _interior = found
 	page, image = _share_urls(story.vin)
 	return Response(preview_html(story, page, image, hint), mimetype="text/html")
@@ -266,17 +276,18 @@ def share(vin: str = "") -> Response:
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def share_image(vin: str = "") -> Response:
 	"""A story's share card, 1200x630 PNG, cached per key for SHARE_CACHE_S."""
-	_count_lookup("shares", SHARES_PER_WINDOW, CODE_PAGES_LIMITED)
-	key = f"vin_storyteller:share:{''.join((vin or '').split()).upper()[:20]}"
+	_count_lookup("shares", SHARES_PER_WINDOW, CODE_PAGES_LIMITED, CODE_PAGES_PER_WINDOW)
+	# Per language too: the card's text is translated.
+	key = f"vin_storyteller:share:{frappe.local.lang or 'en'}:{''.join((vin or '').split()).upper()[:20]}"
 	png: bytes = cast("bytes", frappe.cache.get_value(key))
 	if not png:
 		try:
 			found = _share_inputs(vin)
 		except RecordsUnavailable:
 			frappe.log_error(title="VIN Storyteller: production record unavailable")
-			return Response(UNAVAILABLE, status=503, mimetype="text/plain")
+			return Response(_(UNAVAILABLE), status=503, mimetype="text/plain")
 		if found is None:
-			return Response("That isn't a VIN on record.", status=404, mimetype="text/plain")
+			return Response(_(NOT_ON_RECORD), status=404, mimetype="text/plain")
 		story, (paint, hint), interior = found
 		png = render_card(story, paint, hint, interior)
 		frappe.cache.set_value(key, png, expires_in_sec=SHARE_CACHE_S)
@@ -286,7 +297,7 @@ def share_image(vin: str = "") -> Response:
 
 
 REPORTS_PER_WINDOW = 5
-REPORTS_LIMITED = f"You've sent {REPORTS_PER_WINDOW} reports this hour. Please try again later."
+REPORTS_LIMITED = _lt("You've sent {0} reports this hour. Please try again later.")
 
 
 def _missing_range(vin: str) -> str:

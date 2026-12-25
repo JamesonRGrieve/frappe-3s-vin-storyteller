@@ -21,6 +21,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import cast
 
+from vin_storyteller.messages import _, _lt
 from vin_storyteller.story import (
 	MISSING,
 	TIER_NAMES,
@@ -85,11 +86,13 @@ RARITY_ORDER = TIER_ORDER  # story.RARITY_TIERS, then common
 RARITY_NAMES = TIER_NAMES
 # The 1994 model year facelift (fixed headlamps, new bumpers) splits the cars into two generations.
 SECOND_GENERATION_FROM = 1994
-GENERATIONS = ("1st generation (to 1993)", "2nd generation (1994 on)")
+# Display text is marked with _lt and translated with _ where it is used (messages.py). Region and market names
+# are not: they key the filters, the map and the page's addresses.
+GENERATIONS = (_lt("1st generation (to 1993)"), _lt("2nd generation (1994 on)"))
 OPTIONS_ON_RECORD = ("on_record", "not_on_record")
 OPTIONS_ON_RECORD_NAMES = {
-	"on_record": "Option contents on record",
-	"not_on_record": "Option contents not on record",
+	"on_record": _lt("Option contents on record"),
+	"not_on_record": _lt("Option contents not on record"),
 }
 # "options" counts a car once under each option item its option code fits, so it does not partition the cars;
 # "option_records" does, and is the denominator for an item's share.
@@ -106,17 +109,18 @@ FACETS = (
 	"option_records",
 )
 REGION_NOTES = {
-	"Federal (49-state)": "Mitsubishi's FED grade destination: built to US federal emissions rules. The factory "
-	"records give a North American car's emissions destination, not the country it was sold in.",
-	"California": "Mitsubishi's CAL grade destination: built to California's emissions rules.",
-	"Canada": "Grades with destination digit 3, which Mitsubishi's grade table marks CANADA on its other North American "
-	"models; every one is a Dodge Stealth (the 3000GT wasn't sold in Canada), and they match Michael Reid's count of "
-	"Stealths built to Canadian standards car for car.",
-	"Gulf states (GCC)": "Export grades whose catalogue text names the Gulf Cooperation Council market.",
-	"Japan": "Japanese-market GTOs, from Mitsubishi's ASA Japan catalogue.",
-	"Australia": "Cars with an Australian VIN (world manufacturer region 6) in Mitsubishi's North American catalogue. "
-	"The Australian-delivered 3000GTs (VIN JMF) are known only from owners' listings, not factory records, so the "
-	"factory counts here leave them out.",
+	"Federal (49-state)": _lt(
+		"Mitsubishi's FED grade destination: built to US federal emissions rules. The factory records give a North American car's emissions destination, not the country it was sold in."
+	),
+	"California": _lt("Mitsubishi's CAL grade destination: built to California's emissions rules."),
+	"Canada": _lt(
+		"Grades with destination digit 3, which Mitsubishi's grade table marks CANADA on its other North American models; every one is a Dodge Stealth (the 3000GT wasn't sold in Canada), and they match Michael Reid's count of Stealths built to Canadian standards car for car."
+	),
+	"Gulf states (GCC)": _lt("Export grades whose catalogue text names the Gulf Cooperation Council market."),
+	"Japan": _lt("Japanese-market GTOs, from Mitsubishi's ASA Japan catalogue."),
+	"Australia": _lt(
+		"Cars with an Australian VIN (world manufacturer region 6) in Mitsubishi's North American catalogue. The Australian-delivered 3000GTs (VIN JMF) are known only from owners' listings, not factory records, so the factory counts here leave them out."
+	),
 }
 
 
@@ -148,24 +152,27 @@ def _title(text: str) -> str:
 
 def generation(model_year: str) -> str:
 	"""A full model year's generation: up to 1993, or from the 1994 facelift on."""
-	return GENERATIONS[int(model_year) >= SECOND_GENERATION_FROM] if model_year.isdigit() else NOT_RECORDED
+	if not model_year.isdigit():
+		return NOT_RECORDED
+	return _(GENERATIONS[int(model_year) >= SECOND_GENERATION_FROM])
 
 
 def region_note(region: Region) -> str:
 	"""What a region means, for the page's (?) explanations."""
 	if region.name in REGION_NOTES:
-		return REGION_NOTES[region.name]
+		return _(REGION_NOTES[region.name])
 	if region.market == EXPORT and region.name.startswith("Export, market not recorded"):
-		return "Export cars whose option code and grade name no market; only their drive side is recorded."
+		return _("Export cars whose option code and grade name no market; only their drive side is recorded.")
 	if region.market == EXPORT:
-		return f"Export cars whose option code carries Mitsubishi's {region.name.upper()} SPEC item (ASA General)."
+		return _("Export cars whose option code carries Mitsubishi's {0} SPEC item (ASA General).").format(
+			region.name.upper()
+		)
 	if region.market == NORTH_AMERICA and "destination digit" in region.name:
-		return (
-			"North American cars whose grade's destination digit (its 6th character) is one Mitsubishi's grade table "
-			"names no destination for, so the records don't say where they were sold."
+		return _(
+			"North American cars whose grade's destination digit (its 6th character) is one Mitsubishi's grade table names no destination for, so the records don't say where they were sold."
 		)
 	if region.market == NORTH_AMERICA:
-		return "North American cars whose grade has no emissions destination in Mitsubishi's grade table."
+		return _("North American cars whose grade has no emissions destination in Mitsubishi's grade table.")
 	return ""
 
 
@@ -200,7 +207,7 @@ def transmission(label: str | None) -> str:
 def destination_digits(destinations: dict[tuple[str, str], str]) -> dict[str, str]:
 	"""Each destination digit's destination, where every labelled grade with that digit agrees."""
 	seen: dict[str, set[str]] = {}
-	for (_, grade), destination in destinations.items():
+	for (_model, grade), destination in destinations.items():
 		if len(grade) > DESTINATION_DIGIT and destination:
 			seen.setdefault(grade[DESTINATION_DIGIT], set()).add(destination)
 	return {digit: next(iter(found)) for digit, found in seen.items() if len(found) == 1}
@@ -373,7 +380,7 @@ def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue) -> dict[str, obj
 	# An item that names the market ("ENGLAND SPEC") is the car's region, not equipment: the options facet leaves it out.
 	market_codes = {code for code, name in (catalogue.item_names or {}).items() if spec_market([name])}
 	any_year: dict[tuple[str, str, str], tuple[str, ...]] = {}
-	for (model_code, option, grade, _), found in sorted((catalogue.option_items or {}).items()):
+	for (model_code, option, grade, _source), found in sorted((catalogue.option_items or {}).items()):
 		any_year.setdefault((model_code, option, grade), found)
 	for row in sorted(rows, key=lambda r: (full_year(r.model_year), model_name(r.model))):
 		grade_key = (row.model_code, row.classification)
@@ -461,11 +468,11 @@ def _describe(facet: str, value: str | tuple[str, str], catalogue: Catalogue) ->
 	if facet == "colours":
 		return {"paint": pair[0], "interior": pair[1]}
 	if facet == "rarity":
-		return {"code": text, "name": RARITY_NAMES[text], "order": RARITY_ORDER.index(text)}
+		return {"code": text, "name": _(RARITY_NAMES[text]), "order": RARITY_ORDER.index(text)}
 	if facet == "options":
 		return {"code": text, "name": (catalogue.item_names or {}).get(text, MISSING)}
 	if facet == "option_records":
-		return {"code": text, "name": OPTIONS_ON_RECORD_NAMES[text]}
+		return {"code": text, "name": _(OPTIONS_ON_RECORD_NAMES[text])}
 	if facet == "month":
 		return {"code": text, "name": text or NOT_RECORDED}
 	return {"name": value}

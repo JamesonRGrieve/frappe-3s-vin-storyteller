@@ -19,6 +19,7 @@ from typing import cast
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from vin_storyteller.messages import _
 from vin_storyteller.story import COMMON_TIER, MISSING, TIER_NAMES, Coded, Position, Story, rarity_tier
 from vin_storyteller.swatches import Entry
 
@@ -71,10 +72,10 @@ class CardText:
 def _named(coded: Coded, what: str, hint: str = "") -> str:
 	if not coded.code:
 		return ""
-	name = coded.description if coded.description and coded.description != MISSING else ""
+	name = coded.description if coded.description and coded.description != MISSING else hint
 	if name:
-		return f"{what}: {name} ({coded.code})"
-	return f"{what}: {hint} ({coded.code})" if hint else f"{what}: code {coded.code}"
+		return _("{what}: {name} ({code})").format(what=what, name=name, code=coded.code)
+	return _("{what}: code {code}").format(what=what, code=coded.code)
 
 
 def swatch_hints(swatches: Mapping[str, object], story: Story) -> tuple[str | None, str]:
@@ -133,22 +134,28 @@ def interior_look(swatches: Mapping[str, object], story: Story) -> tuple[str | N
 
 def _chip_heading(coded: Coded, hint: str = "") -> str:
 	if not coded.code:
-		return "Not on record"
+		return _("Not on record")
 	name = coded.description if coded.description and coded.description != MISSING else hint
-	return f"{name} \u00b7 {coded.code}" if name else f"Code {coded.code}"
+	return f"{name} \u00b7 {coded.code}" if name else _("Code {0}").format(coded.code)
 
 
 def card_text(story: Story, interior_hint: str = "") -> CardText:
-	"""A story's share card text, from its factory record."""
-	built = f"Built {story.built}" if story.built else ""
+	"""A story's share card text, from its factory record. Visitor-facing text goes through _ (messages.py)."""
+	built = _("Built {0}").format(story.built) if story.built else ""
 	position = (
-		f"#{story.in_year.position:,} of {story.in_year.total:,} built for {story.model_year}"
+		_("#{position} of {total} built for {year}").format(
+			position=f"{story.in_year.position:,}", total=f"{story.in_year.total:,}", year=story.model_year
+		)
 		if not story.partial and story.in_year.total
 		else ""
 	)
 
 	def place(p: Position, scope: str) -> str:
-		return f"#{p.position:,} of {p.total:,} {scope}" if p.total else ""
+		if not p.total:
+			return ""
+		return _("#{position} of {total} {scope}").format(
+			position=f"{p.position:,}", total=f"{p.total:,}", scope=scope
+		)
 
 	positions, spec_line, tier = (), "", None
 	if not story.partial and story.in_model.total:
@@ -156,28 +163,35 @@ def card_text(story: Story, interior_hint: str = "") -> CardText:
 			line
 			for line in (
 				# Left out where it repeats the year line (a JDM year is all GTOs of one line).
-				f"#{story.in_model.position:,} of {story.in_model.total:,} {story.vehicle_name}s"
+				_("#{position} of {total} {name}s").format(
+					position=f"{story.in_model.position:,}",
+					total=f"{story.in_model.total:,}",
+					name=story.vehicle_name,
+				)
 				if story.in_model != story.in_year
 				else "",
-				place(story.in_colour, "in this paint"),
-				place(story.in_interior, "in this interior"),
-				place(story.in_colours, "in this combination of paint and interior"),
-				place(story.among_identical, "in this exact specification"),
+				place(story.in_colour, _("in this paint")),
+				place(story.in_interior, _("in this interior")),
+				place(story.in_colours, _("in this combination of paint and interior")),
+				place(story.among_identical, _("in this exact specification")),
 			)
 			if line
 		)
 		# The badge says how rare the spec is ('1 of 4'); the place line above it says which one this car is.
-		spec_line = f"1 of {story.among_identical.total:,} in this exact specification"
+		spec_line = _("1 of {0} in this exact specification").format(f"{story.among_identical.total:,}")
 		# The exact spec is always the smallest, so rarest, run; past 100 cars it is common (grey).
 		tier = rarity_tier(story.among_identical.total) or COMMON_TIER
-	rarity = f"{TIER_NAMES[tier]}: {spec_line}" if tier else ""
+	# ": " splits the tier name off again for the badge (_badge), so it stays outside the translated text.
+	rarity = f"{_(TIER_NAMES[tier])}: {spec_line}" if tier else ""
 	long_rarity = rarity
 	items = tuple(
-		item.description if item.description and item.description != MISSING else f"Item {item.code}"
+		item.description
+		if item.description and item.description != MISSING
+		else _("Item {0}").format(item.code)
 		for item in story.equipment_items
 	)
 	options = items + tuple(story.features)
-	colours = [_named(story.exterior, "Paint"), _named(story.interior, "Interior", interior_hint)]
+	colours = [_named(story.exterior, _("Paint")), _named(story.interior, _("Interior"), interior_hint)]
 	description = " ".join(
 		f"{p}."
 		for p in (
@@ -185,7 +199,7 @@ def card_text(story: Story, interior_hint: str = "") -> CardText:
 			built,
 			position,
 			long_rarity,
-			f"Options: {', '.join(options)}" if options else "",
+			_("Options: {0}").format(", ".join(options)) if options else "",
 		)
 		if p
 	)
@@ -333,7 +347,7 @@ def _badge(image: Image.Image, draw: ImageDraw.ImageDraw, text: CardText, y: int
 	tier_key = cast("str", text.tier)
 	tier, iridescence = TIER_STYLES[tier_key]
 	label_font, body_font = _font("Barlow-SemiBold.ttf", 20), _font("Barlow-Medium.ttf", 22)
-	label = TIER_NAMES[tier_key].upper()
+	label = _(TIER_NAMES[tier_key]).upper()
 	body = text.rarity.split(": ", 1)[-1]
 	body = body[:1].upper() + body[1:]
 	pad, gap = 20, 10  # the same padding on every side; the gap between the tier name and the text
@@ -365,11 +379,12 @@ def _options(draw: ImageDraw.ImageDraw, text: CardText, y: int) -> None:
 	"""The option list from `y` down to BOTTOM: one column at 19 px when every item fits on a line, else two columns
 	at 18 px where a long item wraps onto a second, indented line. What the space can't hold is counted ('+3 more')."""
 	kicker = _font("Barlow-SemiBold.ttf", 18)
-	heading = f"FACTORY OPTIONS \u00b7 {text.option}" if text.option else "FACTORY OPTIONS"
+	title = _("Factory options").upper()
+	heading = f"{title} \u00b7 {text.option}" if text.option else title
 	draw.text((LEFT, y), heading, font=kicker, fill=KICKER)
 	y += 34
 	if not text.options:
-		message = "Not yet decoded" if text.option else "Not recorded"
+		message = _("Not yet decoded") if text.option else _("Not recorded")
 		draw.text((LEFT, y), message, font=_font("Barlow-Medium.ttf", 19), fill=SOFT)
 		return
 	items = list(text.options)
@@ -489,10 +504,17 @@ def render_card(
 	draw.text((LEFT, HEIGHT - 50), "3shub.ca/storyteller", font=_font("Barlow-SemiBold.ttf", 20), fill=SOFT)
 
 	chip_size = (RIGHT_WIDTH, 168)
-	bottom = _colour_block(image, draw, 52, "PAINT", text.paint, _paint_panel(_hex(paint_hex), chip_size))
+	bottom = _colour_block(
+		image, draw, 52, _("Paint").upper(), text.paint, _paint_panel(_hex(paint_hex), chip_size)
+	)
 	colour, material = interior if interior else (None, "unknown")
 	_colour_block(
-		image, draw, bottom + 28, "INTERIOR", text.interior, _interior_chip(_hex(colour), material, chip_size)
+		image,
+		draw,
+		bottom + 28,
+		_("Interior").upper(),
+		text.interior,
+		_interior_chip(_hex(colour), material, chip_size),
 	)
 	buffer = io.BytesIO()
 	image.save(buffer, "PNG", optimize=True)

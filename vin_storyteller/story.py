@@ -6,15 +6,32 @@ Pure logic: no Frappe and no database here, so every rule is unit-testable.
 
 from __future__ import annotations
 
-import calendar
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 from typing import cast
 
+from vin_storyteller.messages import _, _lt
+
+# Visitor-facing text is marked with _lt and translated with _ where it is used (messages.py); one literal each,
+# because Frappe's extractor reads no concatenation.
 VIN_PATTERN = re.compile(r"^[A-HJ-NPR-Z0-9]{17}$")  # 17 characters, never I, O or Q
 MISSING = "MISSING"  # the record's own placeholder for an undeciphered code
-PERIOD_NAMES = {"1": "1st", "2": "2nd", "3": "3rd"}
+PERIOD_NAMES = {"1": _lt("1st"), "2": _lt("2nd"), "3": _lt("3rd")}
+MONTH_NAMES = (
+	_lt("January"),
+	_lt("February"),
+	_lt("March"),
+	_lt("April"),
+	_lt("May"),
+	_lt("June"),
+	_lt("July"),
+	_lt("August"),
+	_lt("September"),
+	_lt("October"),
+	_lt("November"),
+	_lt("December"),
+)
 
 
 class InvalidVin(ValueError):
@@ -55,11 +72,15 @@ def describe_production_date(code: str) -> str:
 	code = code.strip()
 	year, month, period = code[0:2], code[2:4], code[4:5]
 	month_name = (
-		calendar.month_name[int(month)] if month.isdigit() and 1 <= int(month) <= 12 else "an unknown month"
+		_(MONTH_NAMES[int(month) - 1]) if month.isdigit() and 1 <= int(month) <= 12 else _("an unknown month")
 	)
 	if len(code) == 4:
-		return f"{month_name} {full_year(year)}"
-	return f"the {PERIOD_NAMES.get(period, 'Unknown')} production period of {month_name}, {full_year(year)}"
+		return _("{month} {year}").format(month=month_name, year=full_year(year))
+	return _("the {period} production period of {month}, {year}").format(
+		period=_(PERIOD_NAMES[period]) if period in PERIOD_NAMES else _("Unknown"),
+		month=month_name,
+		year=full_year(year),
+	)
 
 
 # Factory production records, named by the Mitsubishi catalogue build they came from (operator 2026-10-27). Only
@@ -106,10 +127,8 @@ def has_valid_check_digit(vin: str) -> bool:
 # Japanese-market GTOs carry a chassis number, not a 17-character VIN: Z15A- or Z16A- and seven digits (Mitsubishi
 # service campaign SC059; card 327). Mitsubishi's ASA Japan catalogue holds every one of them.
 CHASSIS_PATTERN = re.compile(r"^Z1[56]A-?[0-9]{7}$")
-CHASSIS_NOT_ON_RECORD = (
-	"That's a Japanese-market Mitsubishi GTO chassis number, but it isn't in Mitsubishi's own record of the GTOs it "
-	"built (the ASA Japan parts catalogue, 23,369 cars). Please check it against the plate in the engine bay or "
-	"your car's papers; if it's right, please email storyteller@3shub.com."
+CHASSIS_NOT_ON_RECORD = _lt(
+	"That's a Japanese-market Mitsubishi GTO chassis number, but it isn't in Mitsubishi's own record of the GTOs it built (the ASA Japan parts catalogue, 23,369 cars). Please check it against the plate in the engine bay or your car's papers; if it's right, please email storyteller@3shub.com."
 )
 
 
@@ -134,16 +153,12 @@ def market_of(model: str) -> str:
 # cars, a 14-character frame number such as DMNZ16APY00001 (card 331).
 EXPORT_VIN_PREFIXES = ("JMA", "JMY")
 AUSTRALIAN_VIN_PREFIX = "JMF"  # Mitsubishi Australia (3SI's Aus-delivered list: JMFJF5S24...J000001-000117)
-AUSTRALIAN_NOT_ON_RECORD = (
-	"That's an Australian-delivered Mitsubishi 3000GT VIN (JMF). Mitsubishi's catalogues we can read hold no "
-	"Australian cars, so they're added from owners' listings; this one isn't listed yet. Please email "
-	"storyteller@3shub.com with your VIN, colour and state."
+AUSTRALIAN_NOT_ON_RECORD = _lt(
+	"That's an Australian-delivered Mitsubishi 3000GT VIN (JMF). Mitsubishi's catalogues we can read hold no Australian cars, so they're added from owners' listings; this one isn't listed yet. Please email storyteller@3shub.com with your VIN, colour and state."
 )
 FRAME_PATTERN = re.compile(r"^(?=[A-Z0-9]{14}$)[A-Z]{2,3}Z16A[A-Z0-9]+$")
-EXPORT_NOT_ON_RECORD = (
-	"That's an export-market Mitsubishi 3000GT {kind}, but it isn't in Mitsubishi's record of the export cars (the "
-	"ASA General parts catalogue, 756 cars). Please check it against your car's plate or papers; if it's right, "
-	"please email storyteller@3shub.com."
+EXPORT_NOT_ON_RECORD = _lt(
+	"That's an export-market Mitsubishi 3000GT {kind}, but it isn't in Mitsubishi's record of the export cars (the ASA General parts catalogue, 756 cars). Please check it against your car's plate or papers; if it's right, please email storyteller@3shub.com."
 )
 
 
@@ -187,7 +202,7 @@ YEAR_CODES = {
 	"X": "99",
 }
 SPECIAL_SERIALS = 100  # 000001-000100: usually crash-test or promotional cars
-REPORT = "please email storyteller@3shub.com with your VIN so we can add it"
+REPORT = _lt("please email storyteller@3shub.com with your VIN so we can add it")
 
 
 @dataclass(frozen=True)
@@ -214,55 +229,68 @@ def year_code(vin: str) -> str | None:
 def not_found_message(vin: str, gap: Gap | None) -> str | None:
 	"""Why a well-formed VIN has no production record, when the VIN or the record around it says; None otherwise."""
 	if vin[:3] in EXPORT_VIN_PREFIXES:
-		return EXPORT_NOT_ON_RECORD.format(kind="VIN")
+		return _(EXPORT_NOT_ON_RECORD).format(kind=_("VIN"))
 	if vin.startswith(AUSTRALIAN_VIN_PREFIX):
-		return AUSTRALIAN_NOT_ON_RECORD
+		return _(AUSTRALIAN_NOT_ON_RECORD)
 	maker = MANUFACTURER_CODES.get(vin[:3])
 	if maker is None:
-		return (
-			f"That VIN starts with {vin[:3]}, so it wasn't issued for a North American Mitsubishi 3000GT or Dodge "
-			"Stealth: theirs start with JA3 (Mitsubishi) or JB3 (Dodge). A Japanese-market GTO carries a chassis "
-			"number instead of a VIN, and those aren't in the production record yet."
-		)
+		return _(
+			"That VIN starts with {prefix}, so it wasn't issued for a North American Mitsubishi 3000GT or Dodge Stealth: theirs start with JA3 (Mitsubishi) or JB3 (Dodge). A Japanese-market GTO carries a chassis number instead of a VIN, and those aren't in the production record yet."
+		).format(prefix=vin[:3])
 	year = year_code(vin)
 	if year is None:
-		return (
-			f"The 10th character of that VIN, {vin[9]}, isn't a 1991–1999 model year code, so it isn't a 3000GT "
-			"or Stealth VIN. Please check it against the plate at the base of your windshield."
-		)
+		return _(
+			"The 10th character of that VIN, {character}, isn't a 1991–1999 model year code, so it isn't a 3000GT or Stealth VIN. Please check it against the plate at the base of your windshield."
+		).format(character=vin[9])
 	if not has_valid_check_digit(vin):
-		return (
-			"That VIN doesn't add up: its 9th character is a check digit calculated from the other 16, and it "
-			"doesn't match them, so one of the characters is almost certainly mistyped. Please check it against "
-			"the plate at the base of your windshield."
+		return _(
+			"That VIN doesn't add up: its 9th character is a check digit calculated from the other 16, and it doesn't match them, so one of the characters is almost certainly mistyped. Please check it against the plate at the base of your windshield."
 		)
 	if gap is None:
 		return None
-	serial = vin[11:]
-	model_year = full_year(year)
+	return _gap_message(vin[11:], full_year(year), gap)
+
+
+def _gap_message(serial: str, model_year: str, gap: Gap) -> str | None:
+	"""Where a missing serial falls among its model year's cars on record, and what to do about it."""
+	report = _(REPORT)
 	if gap.before and gap.after:
-		return (
-			f"Serial {serial} isn't in the factory record for the {model_year} model year, but the cars either side "
-			f"of it are: serial {gap.before.serial} was built in {describe_production_date(gap.before.built)} and "
-			f"serial {gap.after.serial} in {describe_production_date(gap.after.built)}. That stretch is missing from "
-			f"the export Mitsubishi made, so your car is almost certainly genuine; {REPORT}."
+		return _(
+			"Serial {serial} isn't in the factory record for the {model_year} model year, but the cars either side of it are: serial {before} was built in {before_built} and serial {after} in {after_built}. That stretch is missing from the export Mitsubishi made, so your car is almost certainly genuine; {report}."
+		).format(
+			serial=serial,
+			model_year=model_year,
+			before=gap.before.serial,
+			before_built=describe_production_date(gap.before.built),
+			after=gap.after.serial,
+			after_built=describe_production_date(gap.after.built),
+			report=report,
 		)
 	if gap.after:
 		special = (
-			" Serial numbers 000001 to 000100 were usually crash-test or promotional cars."
+			" " + _("Serial numbers 000001 to 000100 were usually crash-test or promotional cars.")
 			if int(serial) <= SPECIAL_SERIALS
 			else ""
 		)
-		return (
-			f"Serial {serial} comes before the first {model_year} car in the factory record (serial "
-			f"{gap.after.serial}, built in {describe_production_date(gap.after.built)}), and the export is missing "
-			f"cars from the start of some model years.{special} If your VIN is right, {REPORT}."
+		return _(
+			"Serial {serial} comes before the first {model_year} car in the factory record (serial {after}, built in {after_built}), and the export is missing cars from the start of some model years.{special} If your VIN is right, {report}."
+		).format(
+			serial=serial,
+			model_year=model_year,
+			after=gap.after.serial,
+			after_built=describe_production_date(gap.after.built),
+			special=special,
+			report=report,
 		)
 	if gap.before:
-		return (
-			f"Serial {serial} comes after the last {model_year} car in the factory record (serial "
-			f"{gap.before.serial}, built in {describe_production_date(gap.before.built)}). Please check the VIN; if "
-			f"it's right, {REPORT}."
+		return _(
+			"Serial {serial} comes after the last {model_year} car in the factory record (serial {before}, built in {before_built}). Please check the VIN; if it's right, {report}."
+		).format(
+			serial=serial,
+			model_year=model_year,
+			before=gap.before.serial,
+			before_built=describe_production_date(gap.before.built),
+			report=report,
 		)
 	return None
 
@@ -292,13 +320,13 @@ class ModelCount:
 
 # What each cross-model breakdown counts: every factory record of every model and market, matching on...
 BREAKDOWN_SCOPES = {
-	"year": "built for the same model year",
-	"colour": "in the same exterior colour, every year",
-	"colour_year": "in the same exterior colour for the same model year",
-	"interior": "with the same interior, every year",
-	"colours": "with the same exterior and interior colours, every year",
-	"period": "built in the same production period",
-	"month": "built in the same production month",
+	"year": _lt("built for the same model year"),
+	"colour": _lt("in the same exterior colour, every year"),
+	"colour_year": _lt("in the same exterior colour for the same model year"),
+	"interior": _lt("with the same interior, every year"),
+	"colours": _lt("with the same exterior and interior colours, every year"),
+	"period": _lt("built in the same production period"),
+	"month": _lt("built in the same production month"),
 }
 
 
@@ -312,7 +340,7 @@ class Breakdown:
 
 	@property
 	def description(self) -> str:
-		return BREAKDOWN_SCOPES[self.scope]
+		return _(BREAKDOWN_SCOPES[self.scope])
 
 
 @dataclass(frozen=True)
@@ -328,28 +356,28 @@ HISTORY_TYPES = ("auction", "photo", "sale", "registration", "service", "article
 # (largest total in the tier, tier id, name), rarest first (operator 2026-11-13). Every car has a tier: a run of more
 # than 100 is "common" (grey). The one table the story, the stats page and the share card name tiers from.
 RARITY_TIERS = (
-	(1, "one_of_one", "One of one"),  # fully iridescent, holographic
-	(2, "one_of_two", "One of two"),  # platinum, a hint of iridescence
-	(3, "one_of_three", "One of three"),  # platinum
-	(5, "five", "Five or fewer"),  # gold
-	(10, "ten", "Ten or fewer"),  # silver
-	(25, "twenty_five", "25 or fewer"),  # copper
-	(50, "fifty", "50 or fewer"),  # Fiji Blue
-	(100, "hundred", "100 or fewer"),  # Morocco Red
+	(1, "one_of_one", _lt("One of one")),  # fully iridescent, holographic
+	(2, "one_of_two", _lt("One of two")),  # platinum, a hint of iridescence
+	(3, "one_of_three", _lt("One of three")),  # platinum
+	(5, "five", _lt("Five or fewer")),  # gold
+	(10, "ten", _lt("Ten or fewer")),  # silver
+	(25, "twenty_five", _lt("25 or fewer")),  # copper
+	(50, "fifty", _lt("50 or fewer")),  # Fiji Blue
+	(100, "hundred", _lt("100 or fewer")),  # Morocco Red
 )
-COMMON_TIER, COMMON_NAME = "common", "More than 100"  # grey
-TIER_NAMES = {**{tier: name for _, tier, name in RARITY_TIERS}, COMMON_TIER: COMMON_NAME}
-TIER_ORDER = (*(tier for _, tier, _ in RARITY_TIERS), COMMON_TIER)
+COMMON_TIER, COMMON_NAME = "common", _lt("More than 100")  # grey
+TIER_NAMES = {**{tier: name for _ceiling, tier, name in RARITY_TIERS}, COMMON_TIER: COMMON_NAME}
+TIER_ORDER = (*(tier for _ceiling, tier, _name in RARITY_TIERS), COMMON_TIER)
 RARITY_SCOPES = {
-	"spec": "in this exact specification (year, model, colours and equipment)",
-	"colour": "in this colour for this model and year",
-	"model": "of this model built for the model year",
+	"spec": _lt("in this exact specification (year, model, colours and equipment)"),
+	"colour": _lt("in this colour for this model and year"),
+	"model": _lt("of this model built for the model year"),
 }
 
 
 def rarity_tier(total: int) -> str | None:
 	"""The rarity tier for a production run of `total` cars (100 or fewer), or None when it is not rare."""
-	return next((tier for ceiling, tier, _ in RARITY_TIERS if 0 < total <= ceiling), None)
+	return next((tier for ceiling, tier, _name in RARITY_TIERS if 0 < total <= ceiling), None)
 
 
 @dataclass(frozen=True)
@@ -360,11 +388,11 @@ class Rarity:
 
 	@property
 	def description(self) -> str:
-		return RARITY_SCOPES[self.scope]
+		return _(RARITY_SCOPES[self.scope])
 
 	@property
 	def tier_name(self) -> str:
-		return TIER_NAMES[self.tier]
+		return _(TIER_NAMES[self.tier])
 
 
 SAFE_URL = re.compile(r"^https?://[^\s<>\"']+$", re.IGNORECASE)

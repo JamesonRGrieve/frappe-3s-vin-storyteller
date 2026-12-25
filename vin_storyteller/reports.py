@@ -14,12 +14,13 @@ from typing import Protocol, cast
 import frappe
 from frappe.model.document import Document
 from vin_storyteller.lost_reports import ReportFields
+from vin_storyteller.messages import _, _lt
 
 DOCTYPE = "Lost VIN Report"
 EDITOR_ROLE = "VIN Storyteller Editor"
 ROUTER_APP = "public_site_router"
 TOKEN_FIELD = "cf-turnstile-response"
-HUMAN_CHECK = "Please complete the human check and send the form again."
+HUMAN_CHECK = _lt("Please complete the human check and send the form again.")
 CLOSE_ASSIGNMENTS = "frappe.desk.form.assign_to.close_all_assignments"
 FALLBACK_ASSIGNEE = "Administrator"  # when no enabled user has the editor role, so no report goes unseen
 
@@ -35,11 +36,11 @@ class _SiteForms(Protocol):
 def require_human(form: Mapping[str, str]) -> None:
 	"""Raise frappe.PermissionError (403) unless the request carries a Turnstile token its Public Site verifies."""
 	if ROUTER_APP not in frappe.get_installed_apps():
-		frappe.throw(HUMAN_CHECK, frappe.PermissionError)
+		frappe.throw(_(HUMAN_CHECK), frappe.PermissionError)
 	router = cast(_Router, importlib.import_module(f"{ROUTER_APP}.router"))
 	site = router.get_request_site()
 	if site is None or not site.get("turnstile_site_key") or not form.get(TOKEN_FIELD):
-		frappe.throw(HUMAN_CHECK, frappe.PermissionError)
+		frappe.throw(_(HUMAN_CHECK), frappe.PermissionError)
 	site_forms = cast(_SiteForms, importlib.import_module(f"{ROUTER_APP}.site_forms"))
 	site_forms.check_submission(site, form)
 
@@ -93,7 +94,7 @@ def save_report(fields: ReportFields, photo: bytes, extension: str, missing_rang
 				"allocated_to": user,
 				"reference_type": DOCTYPE,
 				"reference_name": name,
-				"description": f"Read the VIN tag sent for {fields.vin} and add the car.",
+				"description": _("Read the VIN tag sent for {0} and add the car.").format(fields.vin),
 			}
 		).insert(ignore_permissions=True)
 	return name

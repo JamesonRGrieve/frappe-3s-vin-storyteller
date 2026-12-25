@@ -16,6 +16,8 @@ from datetime import datetime
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from vin_storyteller.messages import _, _lt
+
 PHOTO_MAX_BYTES = 10 * 1024 * 1024
 PHOTO_MAX_PIXELS = 50_000_000
 JPEG_QUALITY = 90
@@ -28,12 +30,13 @@ CLOSED = ("Added", "Rejected")
 VIN_TEXT = re.compile(r"^[A-Z0-9]{6,17}$")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-VIN_MESSAGE = "Type the VIN or chassis number: 6 to 17 letters and digits."
-EMAIL_MESSAGE = "Type an email address we can reach you at."
-DETAILS_MESSAGE = f"Please keep what you know to {DETAILS_MAX} characters."
-PHOTO_MISSING = "Attach a photo of the VIN tag."
-PHOTO_TOO_BIG = "That photo is too large. Please send one under 10 MB."
-PHOTO_TYPE = "Send the photo as a JPEG or PNG image."
+# Marked with _lt and translated with _ where a report is refused (messages.py).
+VIN_MESSAGE = _lt("Type the VIN or chassis number: 6 to 17 letters and digits.")
+EMAIL_MESSAGE = _lt("Type an email address we can reach you at.")
+DETAILS_MESSAGE = _lt("Please keep what you know to {0} characters.")  # {0}: DETAILS_MAX
+PHOTO_MISSING = _lt("Attach a photo of the VIN tag.")
+PHOTO_TOO_BIG = _lt("That photo is too large. Please send one under 10 MB.")
+PHOTO_TYPE = _lt("Send the photo as a JPEG or PNG image.")
 
 
 class InvalidReport(ValueError):
@@ -52,13 +55,13 @@ def report_fields(vin: str, email: str, name: str, details: str) -> ReportFields
 	"""A report's text fields, checked and tidied: the VIN without spaces or hyphens, in capitals."""
 	text = re.sub(r"[\s-]", "", vin or "").upper()
 	if not VIN_TEXT.match(text):
-		raise InvalidReport(VIN_MESSAGE)
+		raise InvalidReport(_(VIN_MESSAGE))
 	address = (email or "").strip()
 	if len(address) > EMAIL_MAX or not EMAIL.match(address):
-		raise InvalidReport(EMAIL_MESSAGE)
+		raise InvalidReport(_(EMAIL_MESSAGE))
 	about = (details or "").strip()
 	if len(about) > DETAILS_MAX:
-		raise InvalidReport(DETAILS_MESSAGE)
+		raise InvalidReport(_(DETAILS_MESSAGE).format(DETAILS_MAX))
 	return ReportFields(text, address, " ".join((name or "").split())[:NAME_MAX], about)
 
 
@@ -74,22 +77,22 @@ def photo_kind(data: bytes) -> str:
 def clean_photo(data: bytes) -> tuple[bytes, str]:
 	"""The photo re-encoded from its pixels alone, upright, and its file extension ('jpg' or 'png')."""
 	if not data:
-		raise InvalidReport(PHOTO_MISSING)
+		raise InvalidReport(_(PHOTO_MISSING))
 	if len(data) > PHOTO_MAX_BYTES:
-		raise InvalidReport(PHOTO_TOO_BIG)
+		raise InvalidReport(_(PHOTO_TOO_BIG))
 	kind = photo_kind(data)
 	if not kind:
-		raise InvalidReport(PHOTO_TYPE)
+		raise InvalidReport(_(PHOTO_TYPE))
 	try:
 		with Image.open(io.BytesIO(data)) as image:
 			if image.width * image.height > PHOTO_MAX_PIXELS:
-				raise InvalidReport(PHOTO_TOO_BIG)
+				raise InvalidReport(_(PHOTO_TOO_BIG))
 			upright = ImageOps.exif_transpose(image)
 			modes = ("RGB", "L") if kind == "jpeg" else ("RGB", "RGBA", "L", "LA")
 			pixels = upright if upright.mode in modes else upright.convert(modes[0])
 			clean = Image.frombytes(pixels.mode, pixels.size, pixels.tobytes())
 	except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
-		raise InvalidReport(PHOTO_TYPE) from error
+		raise InvalidReport(_(PHOTO_TYPE)) from error
 	out = io.BytesIO()
 	if kind == "jpeg":
 		clean.save(out, "JPEG", quality=JPEG_QUALITY)

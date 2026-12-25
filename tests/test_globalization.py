@@ -5,6 +5,7 @@ so the pages can be translated later (no translation is built)."""
 import re
 
 from vin_storyteller.assets import APP_ROOT
+from vin_storyteller.messages import _, _lt
 
 TEMPLATES = APP_ROOT / "vin_storyteller" / "templates" / "includes"
 JS = APP_ROOT / "vin_storyteller" / "public" / "js"
@@ -33,3 +34,21 @@ def test_every_page_loads_the_translation_shim_first() -> None:
 		assert apps[0] == "translate", name
 	shim = (JS / "translate.js").read_text()
 	assert 'typeof globals.__ === "function"' in shim  # Frappe's own __() wins where the page has it
+
+
+def test_server_text_is_unchanged_outside_a_request() -> None:
+	assert _("Not on record") == "Not on record"
+	assert _lt("Not on record") == "Not on record"
+	assert _("{0} must be a year").format("from") == "from must be a year"
+
+
+def test_server_messages_are_single_literals_for_the_extractor() -> None:
+	# Frappe's extractor reads _("literal") and _lt("literal"): never an f-string, and _lt only ever marks a literal.
+	for path in sorted((APP_ROOT / "vin_storyteller").glob("*.py")):
+		source = path.read_text()
+		if "from vin_storyteller.messages import" not in source:
+			continue
+		assert not re.search(r"\b_l?t?\(\s*f[\"']", source), path.name
+		assert not re.search(r"\b_lt\(\s*[^\s\"')]", source), path.name
+		# Nothing in a translating module rebinds _ (a throwaway loop or unpacking name).
+		assert not re.search(r"\b(?:for|as)\s+_\b|\(_,|, _\)|, _ =|\b_\s*=[^=]", source), path.name

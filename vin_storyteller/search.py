@@ -13,6 +13,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, cast
 
+from vin_storyteller.messages import _
 from vin_storyteller.story import CODE_PATTERN, full_year, model_name
 
 if TYPE_CHECKING:
@@ -97,21 +98,21 @@ def _list(params: Mapping[str, object], name: str) -> tuple[str, ...]:
 	values = cast("Sequence[str]", raw) if isinstance(raw, (list, tuple)) else str(raw).split(",")
 	out = tuple(dict.fromkeys(v.strip() for v in values if v and v.strip()))
 	if len(out) > LIST_MAX:
-		raise InvalidSearch(f"too many values for {name}")
+		raise InvalidSearch(_("too many values for {0}").format(name))
 	return out
 
 
 def _code(params: Mapping[str, object], name: str) -> str:
 	code = str(params.get(name) or "").strip().upper()
 	if code and not CODE_PATTERN.match(code):
-		raise InvalidSearch(f"{name} must be a 2-4 character code")
+		raise InvalidSearch(_("{0} must be a 2-4 character code").format(name))
 	return code
 
 
 def _built(params: Mapping[str, object], name: str) -> str:
 	built = str(params.get(name) or "").strip()
 	if built and not BUILT_PATTERN.match(built):
-		raise InvalidSearch(f"{name} must be a build month YYMM or production period YYMMP")
+		raise InvalidSearch(_("{0} must be a build month YYMM or production period YYMMP").format(name))
 	return built
 
 
@@ -121,33 +122,33 @@ def parse_query(params: Mapping[str, object]) -> SearchQuery:
 	text = re.sub(r"\s+", "", str(params.get("q") or "")).upper()
 	if text and not TEXT_PATTERN.match(text):
 		raise InvalidSearch(
-			"search text is a VIN or chassis-number fragment or a code: 2-17 letters and digits"
+			_("search text is a VIN or chassis-number fragment or a code: 2-17 letters and digits")
 		)
 	years: dict[str, str] = {}
 	for name in ("from", "to"):
 		year = str(params.get(name) or "").strip()
 		if year and not YEAR_PATTERN.match(year):
-			raise InvalidSearch(f"{name} must be a year")
+			raise InvalidSearch(_("{0} must be a year").format(name))
 		years[name] = year
 	models = _list(params, "model")
 	if any(m not in MODEL_NAMES for m in models):
-		raise InvalidSearch("model must be 3000GT, Stealth or GTO")
+		raise InvalidSearch(_("model must be 3000GT, Stealth or GTO"))
 	try:
 		page = max(1, int(cast("str | int", params.get("page") or 1)))
 	except ValueError as error:
-		raise InvalidSearch("page must be a number") from error
+		raise InvalidSearch(_("page must be a number")) from error
 	lines = tuple(line.upper() for line in _list(params, "line"))
 	if any(not LINE_PATTERN.match(line) for line in lines):
-		raise InvalidSearch("line must be a 2-character model line code")
+		raise InvalidSearch(_("line must be a 2-character model line code"))
 	built_from, built_to = _built(params, "built_from"), _built(params, "built_to")
 	if params.get("built"):
 		built_from = built_to = _built(params, "built")
 	series = str(params.get("series") or "").strip().lower()
 	if series and series not in SERIES:
-		raise InvalidSearch("series must be one of " + ", ".join(SERIES))
+		raise InvalidSearch(_("series must be one of {0}").format(", ".join(SERIES)))
 	sort = str(params.get("sort") or "").strip().lower()
 	if sort not in SORTS:
-		raise InvalidSearch("sort must be one of " + ", ".join(s for s in SORTS if s))
+		raise InvalidSearch(_("sort must be one of {0}").format(", ".join(s for s in SORTS if s)))
 	return SearchQuery(
 		text=text,
 		models=models,

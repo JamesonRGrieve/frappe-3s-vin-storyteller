@@ -336,7 +336,16 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-source { margin: 16px 0 0; font-size: 13px; color: var(--vst-soft); }
 
 @media (max-width: 560px) {
-	.vst { padding: 28px 18px; border-radius: 14px; }
+	.vst { padding: 20px 16px; border-radius: 14px; }
+	/* The form on the first screen: the lede's second sentence repeats the hint under the field, and the page links
+	   are one swipeable row (faded at the right edge, so it reads as more) instead of three wrapped rows. */
+	.vst-lede { margin-bottom: 14px; }
+	.vst-lede-more { display: none; }
+	.vst-code-nav {
+		flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 18px 0; padding-right: 32px; white-space: nowrap;
+		scrollbar-width: none; mask-image: linear-gradient(to right, black calc(100% - 40px), transparent);
+	}
+	.vst-code-nav::-webkit-scrollbar { display: none; }
 	.vst-submit { flex: 1 1 100%; }
 	.vst-field input { font-size: 17px; letter-spacing: 0.06em; padding-right: 78px; }
 	.vst-count { right: 12px; }

@@ -57,6 +57,18 @@ def test_touch_screens_get_44px_tap_targets() -> None:
 	assert "min-height: 44px" in story and "min-height: 44px" in stats
 
 
+def test_a_phone_sees_the_form_without_scrolling_past_the_header() -> None:
+	"""The form sat 1.5 screens down on a phone: the lede's second sentence drops and the page links take one row."""
+	text = (CSS / "storyteller.css").read_text()
+	phone = text[text.index("@media (max-width: 560px) {\n\t.vst {") :]
+	phone = phone[: phone.index("\n}\n")]
+	assert ".vst-lede-more { display: none; }" in phone
+	nav = re.search(r"\.vst-code-nav \{([^}]*)\}", phone)
+	assert nav and "flex-wrap: nowrap" in nav.group(1) and "overflow-x: auto" in nav.group(1)
+	page = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "storyteller.html").read_text()
+	assert '<span class="vst-lede-more">' in page
+
+
 def test_the_storyteller_styles_never_style_a_stats_chart_box() -> None:
 	"""The stats page loads storyteller.css too: a .vst-chart rule there made every chart box a two-column grid."""
 	chart_box = re.compile(r"\.vst-chart(?![-\w])")

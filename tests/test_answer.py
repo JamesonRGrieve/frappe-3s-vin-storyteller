@@ -179,3 +179,12 @@ def test_near_miss_chassis_numbers_stay_invalid(not_chassis: str) -> None:
 		raise AssertionError("an invalid identifier never opens the production record")
 
 	assert answer(not_chassis, opener, DB_ERRORS) == {"status": "invalid", "message": INVALID}
+
+
+def test_the_invalid_answer_names_every_kind_of_number() -> None:
+	"""A GTO or export owner who mistyped was told a VIN has 17 characters, which theirs never has."""
+	for part in ("17 characters", "I, O or Q", "Z15A- or Z16A-", "frame number has 14 characters"):
+		assert part in INVALID
+	script = (Path(__file__).parents[1] / "vin_storyteller" / "public" / "js" / "storyteller.js").read_text()
+	assert "a Japanese-market GTO's chassis " in script
+	assert "an export car's frame number has 14 characters" in script

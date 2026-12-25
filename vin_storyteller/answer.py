@@ -31,7 +31,12 @@ from vin_storyteller.story import (
 	not_found_message,
 )
 
-INVALID = "Please enter a valid 17 character VIN. VINs never contain the letters I, O or Q."
+# Names every number the form takes, so a GTO or export owner who mistypes isn't told theirs needs 17.
+INVALID = (
+	"Check the number: a VIN has 17 characters and never the letters I, O or Q; "
+	"a Japanese-market GTO's chassis number starts with Z15A- or Z16A-; "
+	"an export car's frame number has 14 characters."
+)
 NOT_FOUND = (
 	"According to our records, that VIN does not belong to a Mitsubishi 3000GT or Dodge Stealth. "
 	"Please check your input (remember, VINs never have O's, Q's or I's because they look like 0's and 1's). "

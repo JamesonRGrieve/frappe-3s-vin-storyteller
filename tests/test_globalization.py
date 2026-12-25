@@ -3,6 +3,9 @@
 so the pages can be translated later (no translation is built)."""
 
 import re
+import sys
+
+import pytest
 
 from vin_storyteller.assets import APP_ROOT
 from vin_storyteller.messages import _, _lt
@@ -40,6 +43,11 @@ def test_server_text_is_unchanged_outside_a_request() -> None:
 	assert _("Not on record") == "Not on record"
 	assert _lt("Not on record") == "Not on record"
 	assert _("{0} must be a year").format("from") == "from must be a year"
+
+
+def test_server_text_is_unchanged_without_frappe(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setitem(sys.modules, "frappe", None)  # `import frappe` now raises ImportError
+	assert _("Not on record") == "Not on record"
 
 
 def test_server_messages_are_single_literals_for_the_extractor() -> None:

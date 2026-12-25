@@ -151,10 +151,12 @@ def card_text(story: Story, interior_hint: str = "") -> CardText:
 	)
 
 	def place(p: Position, scope: str) -> str:
-		if not p.total:
-			return ""
-		return _("#{position} of {total} {scope}").format(
-			position=f"{p.position:,}", total=f"{p.total:,}", scope=scope
+		return (
+			_("#{position} of {total} {scope}").format(
+				position=f"{p.position:,}", total=f"{p.total:,}", scope=scope
+			)
+			if p.total
+			else ""
 		)
 
 	positions, spec_line, tier = (), "", None

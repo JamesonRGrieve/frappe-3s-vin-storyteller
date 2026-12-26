@@ -78,7 +78,10 @@ def test_a_model_without_a_name_is_left_out_of_breakdowns(
 	connection: sqlite3.Connection, records: ProductionRecords
 ) -> None:
 	"""Only 3000GT, Stealth and GTO are counted; a model the Model table names MISSING never appears."""
-	connection.execute("INSERT INTO Model VALUES ('XX', 'MISSING', 'MISSING', 'MISSING')")
+	connection.execute(
+		"INSERT INTO Model (ModelCode, Manufacturer, Model, Trim) "
+		"VALUES ('XX', 'MISSING', 'MISSING', 'MISSING')"
+	)
 	connection.execute(
 		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
 		"DateOfManufacture, ModelYear, Provenance) VALUES ('NY900001', 'JA3AP47H0NY900001', 'XX', 'F16A', 'TRHEL2M', "

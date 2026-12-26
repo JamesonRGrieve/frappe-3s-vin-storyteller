@@ -159,7 +159,7 @@ def test_vehicle_name_and_dict() -> None:
 	story = story_of(data)
 	assert story["vehicle_name"] == "1992 Mitsubishi 3000GT VR-4"
 	assert data["in_year"] == {"position": 5, "total": 1000}
-	assert data["exterior"] == {"code": "T87", "description": "Fiji Blue"}
+	assert data["exterior"] == {"code": "T87", "description": "Fiji Blue", "source": ""}
 	assert story["provenance"] == "CAPS 1999"
 	assert story["history"][0]["kind"] == "auction"
 	# No rare run: its exact spec is shown as common (grey), operator 2026-11-13.

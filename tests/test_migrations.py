@@ -34,6 +34,7 @@ SHIPPED = [
 	"0013_japan_missing_ranges",
 	"0014_listed_australian_cars",
 	"0015_label_provenance",
+	"0016_export_paint_codes",
 ]
 
 
@@ -136,6 +137,24 @@ def test_existing_rows_are_named_for_the_1999_caps_build(caps_connection: sqlite
 		).fetchone()[0]
 		== 0
 	)
+
+
+def test_export_cars_take_their_paint_code_for_the_placeholder(connection: sqlite3.Connection) -> None:
+	"""0016: ASA General writes ZZZ as the exterior code of 45 cars whose paint code is B34."""
+	connection.executemany(
+		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, "
+		"Interior, DateOfManufacture, ModelYear, Provenance) "
+		"VALUES (?, ?, 'ER', 'Z16A', 'MJGFR6', 'T01', 'ZZZ', '87J', '97072', '98', ?)",
+		[
+			("Y000170", "JMAMJZ16AWY000170", "ASA General 2008"),
+			("Y000999", "JMAMJZ16AWY000999", "owner"),
+		],
+	)
+	connection.execute("DELETE FROM SchemaMigration WHERE Version = '0016_export_paint_codes'")
+	assert migrate(connection, "sqlite") == ["0016_export_paint_codes"]
+	query = "SELECT Exterior FROM Production WHERE VIN = ? AND Interior = '87J'"
+	assert connection.execute(query, ("JMAMJZ16AWY000170",)).fetchone() == ("B34",)
+	assert connection.execute(query, ("JMAMJZ16AWY000999",)).fetchone() == ("ZZZ",)  # another source's own code
 
 
 def test_new_rows_can_carry_other_provenance(caps_connection: sqlite3.Connection) -> None:

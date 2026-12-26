@@ -389,9 +389,7 @@ class ProductionRecords:
 				if car.exterior
 				else Coded("", MISSING),
 				interior=self._coded_interior(car) if car.interior else Coded("", MISSING),
-				equipment=self._coded("option", car.equipment)
-				if car.equipment
-				else Coded("", MISSING),
+				equipment=self._coded("option", car.equipment) if car.equipment else Coded("", MISSING),
 				built=describe_production_date(car.built) if car.built.strip() else "",
 				built_in_period=0,
 				built_in_month=0,

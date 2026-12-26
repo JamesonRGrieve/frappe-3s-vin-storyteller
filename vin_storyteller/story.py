@@ -736,7 +736,7 @@ class CodePage:
 	same_paint: tuple[str, ...] = ()  # paint: its other codes (an "A" form like TA7 for T87), counted with it
 	# option: its cars on record from a parts catalogue, counted apart from the factory total (card 388)
 	catalogue: CatalogueOption | None = None
-	source: str = ""  # interior and option: where the description comes from (a paint's names carry their own)
+	source: str = ""  # interior, option: the description's source (a paint's names carry theirs)
 	basis: str = ""  # the evidence for it, in words
 
 	def as_dict(self) -> dict[str, object]:

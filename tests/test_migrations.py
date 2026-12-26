@@ -85,7 +85,13 @@ def test_every_name_says_where_it_comes_from(caps_connection: sqlite3.Connection
 	stays as it is, and is never credited to a factory catalogue, which holds none."""
 	caps_connection.executemany(
 		"INSERT INTO Interior VALUES (?, ?)",
-		[("14W", "MISSING"), ("31H", ""), ("01P", "MISSING"), ("18T", "Tan Leather, Power Seats"), ("77Q", "")],
+		[
+			("14W", "MISSING"),
+			("31H", ""),
+			("01P", "MISSING"),
+			("18T", "Tan Leather, Power Seats"),
+			("77Q", ""),
+		],
 	)
 	caps_connection.executemany(
 		"INSERT INTO Exterior VALUES (?, ?, ?)",

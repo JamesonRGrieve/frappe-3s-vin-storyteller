@@ -9,11 +9,11 @@ from typing import cast
 
 import pytest
 
+from vin_storyteller.numbers_3s import PARTSOUQ_EU
 from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import (
 	MISSING,
-	PARTSOUQ_EU,
 	CatalogueItem,
 	CatalogueOption,
 	Coded,

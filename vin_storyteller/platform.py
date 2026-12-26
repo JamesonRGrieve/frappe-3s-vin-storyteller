@@ -76,6 +76,8 @@ class Platform:
 	region_note: Callable[[Region], str]  # what a region means, for the statistics page's explanations
 	names_a_market: Callable[[str], bool]  # whether an option item's text names a market, not equipment
 	generation: Callable[[str], str]  # a full model year's generation
+	model_year: Callable[[str], str | None]  # the 'YY' model year a number encodes, None when it says none
+	market_items_source: str  # the source whose option items name a car's market, "" for none
 	missing: MissingNumbers
 
 	def market_of(self, model: str) -> str:

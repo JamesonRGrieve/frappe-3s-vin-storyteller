@@ -14,6 +14,7 @@ import pytest
 from vin_storyteller.answer import RecordsUnavailable, answer, share_story
 from vin_storyteller.assets import git_commit
 from vin_storyteller.missing_3s import missing_markets, searched_number
+from vin_storyteller.numbers_3s import normalize_chassis, not_found_message
 from vin_storyteller.platform import SearchedNumber
 from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import Listed, RecordRefused, add_listed_record
@@ -27,15 +28,7 @@ from vin_storyteller.search import (
 	parse_query,
 )
 from vin_storyteller.stats import Region, _month
-from vin_storyteller.story import (
-	CodePage,
-	Gap,
-	InvalidVin,
-	Story,
-	check_digit,
-	normalize_chassis,
-	not_found_message,
-)
+from vin_storyteller.story import CodePage, Gap, InvalidVin, Story, check_digit
 from vin_storyteller.tests.production_record import GTO, add_gto
 
 VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test

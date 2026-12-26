@@ -12,8 +12,8 @@ import pymysql
 import frappe
 from vin_storyteller import api, assets, hooks
 from vin_storyteller.answer import RECORD_UNAVAILABLE, UNAVAILABLE
-from vin_storyteller.story import CHASSIS_NOT_ON_RECORD, EXPORT_NOT_ON_RECORD
 from vin_storyteller.tests.base import CLIENT, FORGED, ProductionRecordTestCase, record_config
+from vin_storyteller.numbers_3s import CHASSIS_NOT_ON_RECORD, EXPORT_NOT_ON_RECORD
 from vin_storyteller.tests.shapes import codes_of, page_of, search_of, story_of
 
 VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test

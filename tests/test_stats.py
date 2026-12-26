@@ -10,12 +10,13 @@ from typing import cast
 import pytest
 
 from vin_storyteller.answer import RecordsUnavailable, stats_answer
+from vin_storyteller.numbers_3s import ASA_GENERAL, ASA_JAPAN
 from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import add_record
 from vin_storyteller.regions_3s import generation, grade_market, region_note, region_of, spec_market
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.stats import NOT_RECORDED, Region, destination_code, destination_digits, transmission
-from vin_storyteller.story import ASA_GENERAL, ASA_JAPAN, MISSING
+from vin_storyteller.story import MISSING
 from vin_storyteller.tests.shapes import StatsBody, dimension_of, stats_of
 
 # --- pure ---------------------------------------------------------------------------------------------------------

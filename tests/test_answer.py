@@ -80,6 +80,7 @@ def test_not_found_message_keeps_the_original_wording() -> None:
 
 def valid(vin: str) -> str:
 	"""`vin` with its correct check digit (the fixture's VINs are made up)."""
+	from vin_storyteller.numbers_3s import CHASSIS_NOT_ON_RECORD
 	from vin_storyteller.story import check_digit
 
 	return vin[:8] + check_digit(vin) + vin[9:]
@@ -147,7 +148,6 @@ def test_a_wrong_check_digit_is_called_a_typo(
 def test_jdm_chassis_number_not_on_record(
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 ) -> None:
-	from vin_storyteller.story import CHASSIS_NOT_ON_RECORD
 
 	assert answer("Z16A-0011452", THREE_S, open_records, DB_ERRORS) == {
 		"status": "not_found",

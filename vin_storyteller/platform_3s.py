@@ -7,22 +7,23 @@ from typing import TYPE_CHECKING
 
 from vin_storyteller.messages import _, _lt
 from vin_storyteller.missing_3s import MISSING_NUMBERS
-from vin_storyteller.platform import NumberKind, Platform
-from vin_storyteller.regions_3s import generation, region_note, region_of, spec_market
-from vin_storyteller.story import (
+from vin_storyteller.numbers_3s import (
+	ASA_GENERAL,
 	CATALOGUE_PROVENANCES,
 	CHASSIS_NOT_ON_RECORD,
 	EXPORT_NOT_ON_RECORD,
 	FACTORY_PROVENANCES,
 	MARKET_MODELS,
-	InvalidVin,
 	is_chassis_number,
 	is_frame_number,
 	normalize_chassis,
 	normalize_frame,
-	normalize_vin,
 	not_found_message,
+	year_code,
 )
+from vin_storyteller.platform import NumberKind, Platform
+from vin_storyteller.regions_3s import generation, region_note, region_of, spec_market
+from vin_storyteller.story import InvalidVin, normalize_vin
 
 if TYPE_CHECKING:
 	from vin_storyteller.story import Gap
@@ -87,5 +88,7 @@ THREE_S = Platform(
 	region_note=region_note,
 	names_a_market=_names_a_market,
 	generation=generation,
+	model_year=year_code,
+	market_items_source=ASA_GENERAL,
 	missing=MISSING_NUMBERS,
 )

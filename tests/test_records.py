@@ -4,10 +4,11 @@ from typing import cast
 
 import pytest
 
+from vin_storyteller.numbers_3s import CAPS
 from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import RecordRefused, add_record
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.story import CAPS, Gap, Story, check_digit
+from vin_storyteller.story import Gap, Story, check_digit
 
 
 def valid(vin: str) -> str:

@@ -9,10 +9,11 @@ from typing import cast
 import pytest
 
 from vin_storyteller.answer import answer
+from vin_storyteller.numbers_3s import AUSTRALIAN_NOT_ON_RECORD, market_of
 from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import Listed, RecordRefused, add_listed_record, parse_listing
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.story import AUSTRALIAN_NOT_ON_RECORD, Story, market_of
+from vin_storyteller.story import Story
 
 PAGE = "https://www.3si.org/threads/aus-delivered-3000gt-database.775802/page-2"
 POST = """I'm trying to compile a database on all 117 of the Aussie delivered 3000GTs.

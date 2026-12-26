@@ -17,8 +17,8 @@ import re
 from collections.abc import Iterable
 
 from vin_storyteller.messages import _, _lt
+from vin_storyteller.numbers_3s import market_of
 from vin_storyteller.stats import NOT_RECORDED, UNNAMED_DIGIT, Region
-from vin_storyteller.story import market_of
 
 JAPAN = "Japan"
 NORTH_AMERICA = "North America"

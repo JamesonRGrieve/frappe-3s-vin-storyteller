@@ -31,7 +31,6 @@ from vin_storyteller.search import (
 )
 from vin_storyteller.stats import Catalogue, StatsRow, destination_code, destination_digits
 from vin_storyteller.story import (
-	ASA_GENERAL,
 	CODE_KINDS,
 	GROUP_MARKER,
 	MISSING,
@@ -63,7 +62,6 @@ from vin_storyteller.story import (
 	paint_names,
 	safe_url,
 	tally,
-	year_code,
 )
 
 SECOND_SERIES = (
@@ -480,7 +478,7 @@ class ProductionRecords:
 
 	def gap(self, vin: str) -> Gap | None:
 		"""The nearest cars on record either side of an unrecorded VIN's serial, in its model year and series."""
-		year = year_code(vin)
+		year = self.platform.model_year(vin)
 		if year is None:
 			return None
 		serial = vin[11:]
@@ -855,7 +853,7 @@ class ProductionRecords:
 		market_items: dict[tuple[str, str, str], set[str]] = {}
 		for model_code, option, grade, items in self._rows(
 			"SELECT ModelCode, OptionCode, Classification, Items FROM OptionContent WHERE Source = %s",
-			(ASA_GENERAL,),
+			(self.platform.market_items_source,),
 		):
 			named = {spec_items[i] for i in (items or "").split(",") if i in spec_items}
 			market_items.setdefault((model_code.strip(), option.strip(), grade.strip()), set()).update(named)

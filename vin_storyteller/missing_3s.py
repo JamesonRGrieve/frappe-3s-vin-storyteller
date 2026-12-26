@@ -6,8 +6,8 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+from vin_storyteller.numbers_3s import YEAR_CODES
 from vin_storyteller.platform import MissingNumbers, SearchedNumber
-from vin_storyteller.story import YEAR_CODES
 
 if TYPE_CHECKING:
 	from vin_storyteller.search import SearchQuery

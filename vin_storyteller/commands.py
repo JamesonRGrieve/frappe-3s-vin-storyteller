@@ -64,9 +64,10 @@ def _with_admin_connection[T](context: _dict[str, object], work: Callable[[Conne
 @pass_context
 def migrate_production_record(context: _dict[str, object]) -> None:
 	"""Apply pending VIN Storyteller schema migrations."""
-	from vin_storyteller.migrations import migrate
+	from vin_storyteller.migrations import migrate_platform
+	from vin_storyteller.platform_3s import THREE_S
 
-	ran = _with_admin_connection(context, lambda connection: migrate(connection, "mariadb"))
+	ran = _with_admin_connection(context, lambda connection: migrate_platform(connection, "mariadb", THREE_S))
 	click.echo(f"applied: {', '.join(ran)}" if ran else "up to date")
 
 

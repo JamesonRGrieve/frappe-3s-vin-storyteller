@@ -199,10 +199,10 @@ def test_tally() -> None:
 
 
 def test_paint_names() -> None:
-	assert paint_names("Fiji Blue", "Bright Blue") == (
-		"Fiji Blue",
-		(MakerName("Mitsubishi", "Fiji Blue"), MakerName("Dodge", "Bright Blue")),
-	)
-	assert paint_names(MISSING, "Fire Storm") == ("Fire Storm", (MakerName("Dodge", "Fire Storm"),))
-	assert paint_names(MISSING, MISSING) == (MISSING, ())
-	assert paint_names(None, None) == (MISSING, ())
+	makers = ("Mitsubishi", "Dodge")
+	mitsubishi, dodge = ("Mitsubishi", "Fiji Blue", "A"), ("Dodge", "Bright Blue", "B")
+	assert paint_names([dodge, mitsubishi], makers) == (MakerName(*mitsubishi), MakerName(*dodge))
+	# A maker the platform doesn't list comes last, and a placeholder is no name.
+	other = ("Other", "Blue", "C")
+	assert paint_names([other, dodge], makers) == (MakerName(*dodge), MakerName(*other))
+	assert paint_names([("Mitsubishi", MISSING, ""), ("Dodge", "", "")], makers) == ()

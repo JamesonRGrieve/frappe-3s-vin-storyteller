@@ -126,15 +126,6 @@ class Gap:
 	after: Neighbour | None
 
 
-def exterior_description(manufacturer: str, mitsubishi: str, dodge: str) -> str:
-	"""The colour name the car's own manufacturer used, or MISSING when it is not deciphered yet."""
-	if manufacturer == "Mitsubishi" and mitsubishi != MISSING:
-		return mitsubishi
-	if manufacturer == "Dodge" and dodge != MISSING:
-		return dodge
-	return MISSING
-
-
 # Migration 0015's provenance for an interior colour known only from its code's trim letter: always shown as likely.
 TRIM_LETTER = "US trim letter (inferred)"
 
@@ -532,19 +523,16 @@ class MakerName:
 	source: str = ""  # where the name comes from (migration 0015)
 
 
-def paint_names(
-	mitsubishi: str | None, dodge: str | None, mitsubishi_source: str = "", dodge_source: str = ""
-) -> tuple[str, tuple[MakerName, ...]]:
-	"""A paint's description (Mitsubishi's name, else Dodge's, else MISSING) and its names per manufacturer."""
-	names = tuple(
-		MakerName(maker, name, source)
-		for maker, name, source in (
-			("Mitsubishi", mitsubishi, mitsubishi_source),
-			("Dodge", dodge, dodge_source),
-		)
-		if name and name != MISSING
-	)
-	return (names[0].name if names else MISSING), names
+def paint_names(rows: Iterable[tuple[str, str, str]], makers: tuple[str, ...]) -> tuple[MakerName, ...]:
+	"""A paint's names, from (maker, name, source) rows, in the platform's order of makers."""
+	named = [MakerName(*row) for row in rows if row[1] and row[1] != MISSING]
+	order = {maker: place for place, maker in enumerate(makers)}
+	return tuple(sorted(named, key=lambda name: order.get(name.manufacturer, len(makers))))
+
+
+def name_by(names: Iterable[MakerName], manufacturer: str) -> MakerName | None:
+	"""The name a car's own maker gave its paint, or None: another maker's name for it is never borrowed."""
+	return next((name for name in names if name.manufacturer == manufacturer), None)
 
 
 @dataclass(frozen=True)

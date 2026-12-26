@@ -54,11 +54,11 @@ from vin_storyteller.story import (
 	build_span,
 	catalogue_items,
 	describe_production_date,
-	exterior_description,
 	full_year,
 	label_text,
 	model_name,
 	month_span,
+	name_by,
 	paint_names,
 	safe_url,
 	tally,
@@ -358,7 +358,7 @@ class ProductionRecords:
 			return None
 		model = self._one("SELECT Manufacturer, Model, Trim FROM Model WHERE ModelCode = %s", (car.model,))
 		manufacturer, model_name, trim = model if model else (MISSING, MISSING, "")
-		paint = self.paint_row(car.exterior)
+		paint = self.names_of_paint(car.exterior)
 
 		same_line = "ModelYear = %s AND Model = %s AND ModelCode = %s"
 		line = (car.model_year, car.model, car.model_code)
@@ -465,13 +465,11 @@ class ProductionRecords:
 			breakdowns=self.breakdowns(car),
 		)
 
-	def _coded_exterior(self, car: Car, manufacturer: str, paint: Row | None) -> Coded:
+	def _coded_exterior(self, car: Car, manufacturer: str, paint: tuple[MakerName, ...]) -> Coded:
 		if unrecorded := _unrecorded(car.exterior):
 			return unrecorded
-		name = exterior_description(manufacturer, *paint[:2]) if paint else MISSING
-		if not paint or name in ("", MISSING):
-			return Coded(car.exterior, name)
-		return Coded(car.exterior, name, paint[3] if manufacturer == "Dodge" else paint[2])
+		own = name_by(paint, manufacturer)
+		return Coded(car.exterior, own.name, own.source) if own else Coded(car.exterior, MISSING)
 
 	def _coded_interior(self, car: Car) -> Coded:
 		return _unrecorded(car.interior) or self._coded("interior", car.interior)
@@ -518,20 +516,26 @@ class ProductionRecords:
 			for code, paint in self._rows("SELECT Code, PaintCode FROM PaintAlias", ())
 		}
 
-	def paint_row(self, code: str) -> Row | None:
-		"""A paint's (Mitsubishi, Dodge) names, then where each comes from: its own row, else its plain code's for a
-		CAPS "A" form (RA5 is R25, Morocco Red Mica), so a car or page with an "A" code is never shown as undecoded
-		when its paint is named."""
-		query = (
-			"SELECT MitsubishiDescription, DodgeDescription, MitsubishiProvenance, DodgeProvenance "
-			"FROM Exterior WHERE ExteriorCode = %s"
+	def names_of_paint(self, code: str) -> tuple[MakerName, ...]:
+		"""A paint's names: its own, else its plain code's where the code is an alias (CAPS writes R25, Morocco Red
+		Mica, as RA5 too), so an alias is never shown as undecoded when its paint is named."""
+		return self._names(code) or self._names(self.paint_family(code)[0])
+
+	def _names(self, code: str) -> tuple[MakerName, ...]:
+		rows = self._rows(
+			"SELECT Manufacturer, Description, Provenance FROM PaintName WHERE ExteriorCode = %s", (code,)
 		)
-		row = self._one(query, (code,))
-		if row and any(name and name.strip() not in ("", MISSING) for name in row[:2]):
-			return row
-		# The A form's own row, where there is one, carries only the MISSING placeholder (RA5 in the record).
-		plain = self.paint_family(code)[0] if code and code.strip() else ""
-		return (self._one(query, (plain,)) if plain and plain != code.strip() else None) or row
+		return paint_names(((maker, name, source) for maker, name, source in rows), self.platform.makers)
+
+	def _first_names(self) -> dict[str, str]:
+		"""Every named paint's first name in the platform's order of makers, by code."""
+		named: dict[str, list[tuple[str, str, str]]] = {}
+		for code, maker, name, source in self._rows(
+			"SELECT ExteriorCode, Manufacturer, Description, Provenance FROM PaintName", ()
+		):
+			named.setdefault(code.strip(), []).append((maker, name, source))
+		ordered = {code: paint_names(rows, self.platform.makers) for code, rows in named.items()}
+		return {code: names[0].name for code, names in ordered.items() if names}
 
 	def paint_family(self, code: str) -> tuple[str, ...]:
 		"""Every code that names the same paint as ``code`` (its plain paint code first, then its "A" forms)."""
@@ -585,8 +589,8 @@ class ProductionRecords:
 		source = basis = ""
 		if kind == "paint":
 			same_paint = tuple(c for c in params if c != code)
-			paint = self.paint_row(code)
-			description, names = paint_names(*paint) if paint else (MISSING, ())
+			names = self.names_of_paint(code)
+			description = names[0].name if names else MISSING
 		else:
 			description, source, basis = self._label(*LABEL_TABLES[kind], code)
 		return CodePage(
@@ -653,19 +657,19 @@ class ProductionRecords:
 			found = [(c, label_text(d, source), int(n)) for c, d, source, n in rows]
 		elif kind == "interior":
 			rows = self._rows(
-				"SELECT p.Exterior, e.MitsubishiDescription, e.DodgeDescription, COUNT(*) FROM Production p "
-				f"LEFT JOIN Exterior e ON e.ExteriorCode = p.Exterior WHERE ({where}) AND p.{self.factory} "
-				"GROUP BY p.Exterior, e.MitsubishiDescription, e.DodgeDescription",
+				f"SELECT p.Exterior, COUNT(*) FROM Production p WHERE ({where}) AND p.{self.factory} "
+				"GROUP BY p.Exterior ORDER BY p.Exterior",
 				scoped,
 			)
+			first = self._first_names()
 			aliases = self._paint_aliases()
 			merged: dict[str, list[str | int]] = {}
-			for c, m, d, n in rows:  # a paint's "A" form counts under its paint code
+			for c, n in rows:  # a paint's "A" form counts under its paint code
 				stripped: str = c.strip()
 				code = aliases.get(stripped, stripped)
-				entry = merged.setdefault(code, [code, paint_names(m, d)[0], 0])
+				entry = merged.setdefault(code, [code, first.get(stripped, MISSING), 0])
 				if entry[1] == MISSING:
-					entry[1] = paint_names(m, d)[0]
+					entry[1] = first.get(stripped, MISSING)
 				entry[2] = cast("int", entry[2]) + int(n)
 			found = [cast("tuple[str, str, int]", tuple(e)) for e in merged.values()]
 		else:
@@ -772,12 +776,7 @@ class ProductionRecords:
 
 	def _descriptions(self, kind: str) -> dict[str, str]:
 		if kind == "paint":
-			return {
-				code: paint_names(m, d)[0]
-				for code, m, d in self._rows(
-					"SELECT ExteriorCode, MitsubishiDescription, DodgeDescription FROM Exterior", ()
-				)
-			}
+			return self._first_names()
 		table, key = LABEL_TABLES[kind]
 		rows = self._rows(f"SELECT {key}, Description, Provenance FROM {table}", ())
 		return {code: label_text(d, source) for code, d, source in rows}

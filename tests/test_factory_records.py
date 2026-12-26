@@ -235,16 +235,10 @@ def test_a_car_or_page_with_a_paints_a_form_is_named_by_its_plain_code(
 	connection.execute(
 		"INSERT INTO PaintAlias (Code, PaintCode, Source) VALUES ('TA7', 'T87', 'ASA USA 2007')"
 	)
-	# As in the record: the A form has its own row, holding only the placeholder.
-	connection.execute("DELETE FROM Exterior WHERE ExteriorCode = 'TA7'")
-	connection.execute(
-		"INSERT INTO Exterior (ExteriorCode, MitsubishiDescription, DodgeDescription) "
-		"VALUES ('TA7', 'MISSING', 'MISSING')"
-	)
 	add_gto(connection, exterior="TA7")
 	plain = cast(Story, records.story("JA3AM84J3NY000004")).exterior  # a T87 car
 	story = cast(Story, records.story(GTO))
 	assert story.exterior.code == "TA7" and story.exterior.description == plain.description != "MISSING"
 	alias = cast(CodePage, records.code_page("paint", "TA7"))
 	assert alias.description == cast(CodePage, records.code_page("paint", "T87")).description
-	assert records.paint_row("ZZ9") is None  # an unknown code with no alias stays undecoded
+	assert records.names_of_paint("ZZ9") == ()  # an unknown code with no alias stays undecoded

@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+	from pathlib import Path
+
 	from vin_storyteller.search import SearchQuery
 	from vin_storyteller.stats import Region
 	from vin_storyteller.story import Gap
@@ -69,6 +71,7 @@ class Platform:
 	invalid_number: str  # marked with _lt: what to say to text that is none of them
 	invalid_code: str  # marked with _lt: what to say to text that is no paint, interior or option code
 	code_not_found: str  # marked with _lt: what to say to a code no factory record carries
+	makers: tuple[str, ...]  # its makes in display order; a paint has a name from each that named it
 	models: tuple[str, ...]  # the model names a search can ask for, as the Model table writes them
 	unknown_model: str  # marked with _lt: what to say to any other
 	search_file: str  # the file name of a search's CSV
@@ -83,6 +86,8 @@ class Platform:
 	model_year: Callable[[str], str | None]  # the 'YY' model year a number encodes, None when it says none
 	market_items_source: str  # the source whose option items name a car's market, "" for none
 	missing: MissingNumbers
+	migrations: Path  # the folder of its own data files
+	builds_shared_tables: bool = False  # its files made the shared tables, being older than sql/schema
 
 	def market_of(self, model: str) -> str:
 		"""Which market's numbering a car's positions and totals count within, from its Model key."""

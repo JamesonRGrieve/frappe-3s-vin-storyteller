@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from vin_storyteller.messages import _, _lt
+from vin_storyteller.migrations import MIGRATIONS_DIR
 from vin_storyteller.missing_3s import MISSING_NUMBERS
 from vin_storyteller.numbers_3s import (
 	ASA_GENERAL,
@@ -85,6 +86,7 @@ THREE_S = Platform(
 	invalid_number=INVALID,
 	invalid_code=CODE_INVALID,
 	code_not_found=CODE_NOT_FOUND,
+	makers=("Mitsubishi", "Dodge"),
 	models=("3000GT", "Stealth", "GTO"),
 	unknown_model=_lt("model must be 3000GT, Stealth or GTO"),
 	search_file="3shub-storyteller-search.csv",
@@ -99,4 +101,6 @@ THREE_S = Platform(
 	model_year=year_code,
 	market_items_source=ASA_GENERAL,
 	missing=MISSING_NUMBERS,
+	migrations=MIGRATIONS_DIR,
+	builds_shared_tables=True,
 )

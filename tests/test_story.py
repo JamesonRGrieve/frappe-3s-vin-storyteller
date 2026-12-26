@@ -8,11 +8,12 @@ from vin_storyteller.story import (
 	Coded,
 	HistoryRecord,
 	InvalidVin,
+	MakerName,
 	Position,
 	Story,
 	describe_production_date,
-	exterior_description,
 	full_year,
+	name_by,
 	normalize_vin,
 	rarity_tier,
 	safe_url,
@@ -64,19 +65,21 @@ class TestProductionDate:
 		assert full_year("97") == "1997"
 
 
-class TestExteriorDescription:
+class TestThePaintsNameByItsOwnMaker:
+	names = (MakerName("Mitsubishi", "Fiji Blue", "A"), MakerName("Dodge", "Bright Blue", "B"))
+
 	def test_mitsubishi_name_for_mitsubishi(self) -> None:
-		assert exterior_description("Mitsubishi", "Fiji Blue", "Bright Blue") == "Fiji Blue"
+		assert name_by(self.names, "Mitsubishi") == MakerName("Mitsubishi", "Fiji Blue", "A")
 
 	def test_dodge_name_for_dodge(self) -> None:
-		assert exterior_description("Dodge", "Fiji Blue", "Bright Blue") == "Bright Blue"
+		assert name_by(self.names, "Dodge") == MakerName("Dodge", "Bright Blue", "B")
 
-	def test_missing_when_own_name_unknown(self) -> None:
-		assert exterior_description("Dodge", "Fiji Blue", MISSING) == MISSING
-		assert exterior_description("Mitsubishi", MISSING, "Bright Blue") == MISSING
+	def test_none_when_own_name_unknown(self) -> None:
+		assert name_by(self.names[:1], "Dodge") is None
+		assert name_by(self.names[1:], "Mitsubishi") is None
 
-	def test_missing_for_unknown_manufacturer(self) -> None:
-		assert exterior_description(MISSING, "Fiji Blue", "Bright Blue") == MISSING
+	def test_none_for_unknown_manufacturer(self) -> None:
+		assert name_by(self.names, MISSING) is None
 
 
 class TestSafeUrl:

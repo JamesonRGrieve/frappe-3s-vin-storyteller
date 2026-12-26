@@ -715,12 +715,7 @@
 		/** @type {const} */ (["q", "paint", "interior", "option", "line", "built_from", "built_to", "series", "sort"]),
 	);
 	// A numbering series (the scope a story's counts run in), as the narrowed-by chip names it.
-	const SERIES_NAMES = Object.freeze({
-		us: __("North American cars"),
-		jdm: __("Japanese-market GTOs"),
-		export: __("Export cars"),
-		au: __("Australian-delivered cars"),
-	});
+	const SERIES_NAMES = platform.seriesNames;
 	const FIELD_PATTERN = /^[A-Za-z0-9-]{1,17}$/;
 	const SORT_TITLES = Object.freeze({
 		"": __("Model year"),
@@ -866,8 +861,7 @@
 	}
 
 	const TAG_ADDRESS = platform.lostVinAddress; // lost-VIN reports
-	/** @type {Record<string, string>} */
-	const MARKET_NAMES = { us: __("North America"), au: __("Australia"), jp: __("Japan") };
+	const MARKET_NAMES = platform.missingMarkets;
 
 	// A missing range's table cells, in SEARCH_COLUMNS order: the VIN or range, its year, what is missing.
 	/**

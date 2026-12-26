@@ -358,7 +358,7 @@
 	const REPORT_MESSAGES = {
 		sending: __("Sending…"),
 		human: __("Couldn't confirm you're a person. Please wait a moment and send again."),
-		failed: __("Your report couldn't be sent. Please try again, or email it to lostvin@3shub.ca."),
+		failed: __("Your report couldn't be sent. Please try again, or email it to {0}.", [/** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform.lostVinAddress]),
 		limited: __("You've sent a lot of reports this hour. Please try again later."),
 		large: __("That photo is too large. Send one up to 10 MB."),
 	};

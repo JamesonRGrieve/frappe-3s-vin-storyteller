@@ -45,7 +45,12 @@
  * @typedef {{
  *   models: readonly string[], plurals: Readonly<Record<string, string>>, recordNames: Readonly<Record<string, string>>,
  *   optionSources: Readonly<Record<string, string>>, numbers: readonly PlatformNumber[], missingNumber: RegExp,
- *   lostVinAddress: string, sheetReference: string,
+ *   catalogueSources: Readonly<Record<string, string>>, seriesNames: Readonly<Record<string, string>>,
+ *   missingMarkets: Readonly<Record<string, string>>, marketOrder: readonly string[],
+ *   text: {invalidNumber: string, uncounted: (recordedIn: string) => string, unknownBuild: (recordedIn: string) => string,
+ *     catalogueCars: (count: number) => string, catalogueSource: (name: string) => string,
+ *     everyModel: (year: string) => string, optionShares: string, noPaintCode: string, noInteriorCode: string},
+ *   storytellerAddress: string, lostVinAddress: string, sheetReference: string,
  * }} PlatformProfile What a platform's own script (platform-3s.js) says of its cars, on globalThis.VinPlatform
  */
 /**
@@ -192,10 +197,10 @@
 		if (!story.partial) return __("Built in {0}.", [story.built]);
 		const source = platform.recordNames[story.provenance] || story.provenance;
 		if (story.built || story.exterior?.code) {
-			const uncounted = __("Not in Mitsubishi's factory export: this car is on record from {0}, so it isn't counted in the production totals.", [source]);
+			const uncounted = platform.text.uncounted(source);
 			return story.built ? `${__("Built in {0}.", [story.built])} ${uncounted}` : uncounted;
 		}
-		return __("Not in Mitsubishi's factory export: this car is on record from {0}, so its build date, colours and equipment aren't known yet.", [source]);
+		return platform.text.unknownBuild(source);
 	};
 	/**
 	 * @param {string} p
@@ -506,7 +511,7 @@
 		if (page.names?.length) return page.names.map((n) => `${n.manufacturer}: ${n.name}`).join(" · ") + also;
 		if (page.description && page.description !== UNDECODED) return page.description + also;
 		if (page.catalogue?.items?.some((item) => item.decoded)) return __("Decoded from the parts catalogue, below.") + also;
-		return __("Not yet decoded. If you know what this code means, please email storyteller@3shub.com.") + also;
+		return __("Not yet decoded. If you know what this code means, please email {0}.", [platform.storytellerAddress]) + also;
 	}
 
 	// Where a paint's or interior's name comes from: the codes are Mitsubishi's, the names often aren't.
@@ -597,10 +602,6 @@
 	// An option code's cars on record from a parts catalogue (card 388), decoded from their own option lists by
 	// the 3-cars rule: an item counts when at least CATALOGUE_MIN_CARS of the cars, and at least half, list it.
 	const CATALOGUE_MIN_CARS = 3;
-	/** @type {Record<string, string>} */
-	const CATALOGUE_SOURCES = {
-		"PartsSouq 2026-11": __("each car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)"),
-	};
 	/**
 	 * @param {CatalogueOption} catalogue
 	 * @returns {{total: string, label: string, span: string, lines: [string, string][], rule: string, items: string[], some: string[], source: string}}
@@ -632,19 +633,14 @@
 				: spanText(catalogue);
 		return {
 			total: formatNumber(catalogue.cars),
-			label:
-				catalogue.cars === 1
-					? __("car with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records")
-					: __("cars with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records"),
+			label: platform.text.catalogueCars(catalogue.cars),
 			span,
 			lines: catalogue.by_line.map((line) => [`${line.name} (${line.model_code})`, formatNumber(line.count)]),
 			rule,
 			items: decoded.map(itemText),
 			some: catalogue.items.filter((item) => !item.decoded).map(itemText),
 			source: catalogue.source
-				? __("Source: {0}. These cars are not in Mitsubishi's factory production records.", [
-						CATALOGUE_SOURCES[catalogue.source] || catalogue.source,
-					])
+				? platform.text.catalogueSource(platform.catalogueSources[catalogue.source] || catalogue.source)
 				: "",
 		};
 	}

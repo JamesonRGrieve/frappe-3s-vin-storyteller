@@ -65,10 +65,11 @@
 	const CODE = /^[A-Z0-9]{2,4}$/;
 	const MISSING = "MISSING";
 	const MAP_NAME = "vst-world";
-	const MARKET_ORDER = ["North America", "Japan", "Export", "Australia"];
+	const platform = /** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform;
+	const MARKET_ORDER = platform.marketOrder;
 	const NOT_RECORDED_NOTES = {
-		paint: __("The record holds no paint code for these cars (CAPS writes EXT)."),
-		interior: __("The record holds no interior code for these cars (CAPS writes INT)."),
+		paint: platform.text.noPaintCode,
+		interior: platform.text.noInteriorCode,
 	};
 	const NO_NAME_NOTE = __("No name is on file for this code yet.");
 	const NO_NAME = __("name not on file");
@@ -83,9 +84,7 @@
 	const RARITY_NOTE = __(
 		"Cars sharing a car's exact specification: model year, model line, paint, interior and option code, within its own market. A one-of-one is the only car built so.",
 	);
-	const OPTIONS_NOTE = __(
-		"Each cell is the share of a region's cars whose option code includes the item, out of the region's cars whose option contents are in Mitsubishi's catalogues (Japanese GTOs and export 3000GTs; the catalogues hold no option contents for North American cars).",
-	);
+	const OPTIONS_NOTE = platform.text.optionShares;
 	// Table headers that are compared as well as shown.
 	const CARS = __("Cars");
 	const SHARE = __("Share");

@@ -43,6 +43,41 @@
 		]),
 		// A whole number the known missing ranges hold, besides a VIN: a GTO's, typed without its dash.
 		missingNumber: /^Z1[56]A0[0-9]{6}$/,
+		// Each car's own option list, as an option code's page names its source (VehicleOption.Source).
+		catalogueSources: Object.freeze({
+			"PartsSouq 2026-11": __("each car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)"),
+		}),
+		// Sentences a page fills in: whole here, because Frappe's message extractor reads one literal per __().
+		text: Object.freeze({
+			invalidNumber: __("Check the number: a VIN has 17 characters and never the letters I, O or Q; a Japanese-market GTO's chassis number starts with Z15A- or Z16A-; an export car's frame number has 14 characters."),
+			/** @param {string} recordedIn */
+			uncounted: (recordedIn) => __("Not in Mitsubishi's factory export: this car is on record from {0}, so it isn't counted in the production totals.", [recordedIn]),
+			/** @param {string} recordedIn */
+			unknownBuild: (recordedIn) => __("Not in Mitsubishi's factory export: this car is on record from {0}, so its build date, colours and equipment aren't known yet.", [recordedIn]),
+			/** @param {number} count */
+			catalogueCars: (count) =>
+				count === 1
+					? __("car with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records")
+					: __("cars with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records"),
+			/** @param {string} name */
+			catalogueSource: (name) => __("Source: {0}. These cars are not in Mitsubishi's factory production records.", [name]),
+			/** @param {string} year */
+			everyModel: (year) => __("built for the {0} model year (every 3000GT, Stealth and GTO, every market)", [year]),
+			optionShares: __("Each cell is the share of a region's cars whose option code includes the item, out of the region's cars whose option contents are in Mitsubishi's catalogues (Japanese GTOs and export 3000GTs; the catalogues hold no option contents for North American cars)."),
+			noPaintCode: __("The record holds no paint code for these cars (CAPS writes EXT)."),
+			noInteriorCode: __("The record holds no interior code for these cars (CAPS writes INT)."),
+		}),
+		// A numbering series (the scope a story's counts run in), as a search names it.
+		seriesNames: Object.freeze({
+			us: __("North American cars"),
+			jdm: __("Japanese-market GTOs"),
+			export: __("Export cars"),
+			au: __("Australian-delivered cars"),
+		}),
+		// The markets of the known missing ranges, and the order the market filter lists markets in.
+		missingMarkets: Object.freeze({ us: __("North America"), au: __("Australia"), jp: __("Japan") }),
+		marketOrder: Object.freeze(["North America", "Japan", "Export", "Australia"]),
+		storytellerAddress: "storyteller@3shub.com",
 		lostVinAddress: "lostvin@3shub.ca", // operator, 2026-11-12
 		sheetReference: "3shub-build-sheet-v1", // starts what a build sheet's reference is computed from: never change it
 	});

@@ -55,17 +55,17 @@ UPDATE Interior SET Description = 'Black', Provenance = 'ASA Japan 2008', Basis 
 WHERE InteriorCode = '02P' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA Japan 2008', Basis = 'ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 02X are listed BLACK'
 WHERE InteriorCode = '02X' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 62 of the 246 seat parts for 03A are listed RED/D-GRY'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 74 of the 246 seat parts for 03A are listed RED/D-GRY, the others D-GRAY (172)'
 WHERE InteriorCode = '03A' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA Japan 2008, ASA USA 2007', Basis = 'ASA parts catalogues (A018K450A, BUM8K009A+B528K409A): 453 of the 453 seat parts for 03H are listed D-GRAY'
 WHERE InteriorCode = '03H' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 135 of the 535 seat parts for 04A are listed RED/D-GRY'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 161 of the 535 seat parts for 04A are listed RED/D-GRY, the others D-GRAY (374)'
 WHERE InteriorCode = '04A' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Gray', Provenance = 'Seller listings', Basis = '2 of 2 Bring a Trailer / Cars & Bids listings for cars with this code describe it so (e.g. Gray Cloth Upholstery)'
 WHERE InteriorCode = '04H' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA General 2008', Basis = 'ASA parts catalogues (B808K409A+BNB8K408A): 138 of the 138 seat parts for 04T are listed D-GRAY'
 WHERE InteriorCode = '04T' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 22 of the 86 seat parts for 04U are listed RED/D-GRY'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 26 of the 86 seat parts for 04U are listed RED/D-GRY, the others D-GRAY (60)'
 WHERE InteriorCode = '04U' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Ivory', Provenance = 'US trim letter (inferred)', Basis = 'US trim letter D: every named, catalogued or listed US D interior is ivory'
 WHERE InteriorCode = '05D' AND Description IN ('', 'MISSING');
@@ -91,21 +91,21 @@ UPDATE Interior SET Description = 'Black', Provenance = 'ASA Japan 2008', Basis 
 WHERE InteriorCode = '07P' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Ivory', Provenance = '3sgto.org storyteller', Basis = 'legacy 3sgto.org storyteller Interior table: (Dodge) Ivory Cloth, Power Seats'
 WHERE InteriorCode = '08D' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 91 of the 306 seat parts for 09A are listed RED/D-GRY'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 91 of the 306 seat parts for 09A are listed RED/D-GRY, the others D-GRAY (215)'
 WHERE InteriorCode = '09A' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 263 of the 263 seat parts for 09H are listed D-GRAY'
 WHERE InteriorCode = '09H' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 26 of the 88 seat parts for 09U are listed RED/D-GRY'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 26 of the 88 seat parts for 09U are listed RED/D-GRY, the others D-GRAY (62)'
 WHERE InteriorCode = '09U' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 91 of the 306 seat parts for 10A are listed RED/D-GRY'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 91 of the 306 seat parts for 10A are listed RED/D-GRY, the others D-GRAY (215)'
 WHERE InteriorCode = '10A' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Gray', Provenance = 'Seller listings', Basis = '2 of 2 Bring a Trailer / Cars & Bids listings for cars with this code describe it so (e.g. Gray Cloth Upholstery)'
 WHERE InteriorCode = '10H' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 80 of the 88 seat parts for 11S are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 80 of the 88 seat parts for 11S are listed BEIGE, the others BLACK (8)'
 WHERE InteriorCode = '11S' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 88 of the 88 seat parts for 11X are listed BLACK'
 WHERE InteriorCode = '11X' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 80 of the 88 seat parts for 12S are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 80 of the 88 seat parts for 12S are listed BEIGE, the others BLACK (8)'
 WHERE InteriorCode = '12S' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 88 of the 88 seat parts for 12X are listed BLACK'
 WHERE InteriorCode = '12X' AND Description IN ('', 'MISSING');
@@ -115,9 +115,9 @@ UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA Japan 2008', Bas
 WHERE InteriorCode = '13H' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 172 of the 172 seat parts for 13J are listed BLACK'
 WHERE InteriorCode = '13J' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 76 of the 240 seat parts for 13T are listed L-BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 76 of the 240 seat parts for 13T are listed L-BEIGE, the others D-GRAY (158), BEIGE (6)'
 WHERE InteriorCode = '13T' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 11 of the 43 seat parts for 13U are listed M-RED/D-GRY'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 13 of the 43 seat parts for 13U are listed M-RED/D-GRY, the others D-GRAY (30)'
 WHERE InteriorCode = '13U' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA Japan 2008, ASA USA 2007', Basis = 'ASA parts catalogues (A018K450A, BUM8K009A+B528K409A): 496 of the 496 seat parts for 13W are listed D-GRAY'
 WHERE InteriorCode = '13W' AND Description IN ('', 'MISSING');
@@ -125,7 +125,7 @@ UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 
 WHERE InteriorCode = '13X' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA General 2008', Basis = 'ASA parts catalogues (B808K409A+BNB8K408A): 142 of the 142 seat parts for 14D are listed D-GRAY'
 WHERE InteriorCode = '14D' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 78 of the 86 seat parts for 14E are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 78 of the 86 seat parts for 14E are listed BEIGE, the others BLACK (8)'
 WHERE InteriorCode = '14E' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA Japan 2008', Basis = 'ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 14H are listed D-GRAY'
 WHERE InteriorCode = '14H' AND Description IN ('', 'MISSING');
@@ -133,7 +133,7 @@ UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 
 WHERE InteriorCode = '14J' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Ivory', Provenance = 'Seller listings', Basis = '12 of 18 Bring a Trailer / Cars & Bids listings for cars with this code describe it so (e.g. Beige Leather Upholstery)'
 WHERE InteriorCode = '14T' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 22 of the 86 seat parts for 14U are listed M-RED/D-GRY'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 26 of the 86 seat parts for 14U are listed M-RED/D-GRY, the others D-GRAY (60)'
 WHERE InteriorCode = '14U' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Gray', Provenance = 'Factory document', Basis = '3 factory document(s): Mitsubishi window sticker: "R38 / 14W ... TRIM : GRAY LEATHER" (1992 3000GT VR-4), Mitsubishi window sticker: "TRIM : GRAY" (1993 3000GT VR-4), Mitsubishi window sticker: "R71 / 14W ... TRIM : GRAY" (1993 3000GT VR-4)'
 WHERE InteriorCode = '14W' AND Description IN ('', 'MISSING');
@@ -173,9 +173,9 @@ UPDATE Interior SET Description = 'Gray', Provenance = 'Factory document', Basis
 WHERE InteriorCode = '18W' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Gray', Provenance = 'Seller listings', Basis = '2 of 2 Bring a Trailer / Cars & Bids listings for cars with this code describe it so (e.g. Gray Cloth Upholstery)'
 WHERE InteriorCode = '19H' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 24 of the 84 seat parts for 19T are listed L-BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 24 of the 84 seat parts for 19T are listed L-BEIGE, the others D-GRAY (60)'
 WHERE InteriorCode = '19T' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 13 of the 44 seat parts for 19U are listed M-RED/D-GRY'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 13 of the 44 seat parts for 19U are listed M-RED/D-GRY, the others D-GRAY (31)'
 WHERE InteriorCode = '19U' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 84 of the 84 seat parts for 19W are listed D-GRAY'
 WHERE InteriorCode = '19W' AND Description IN ('', 'MISSING');
@@ -183,7 +183,7 @@ UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA USA 2007', Basis
 WHERE InteriorCode = '20H' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA General 2008', Basis = 'ASA parts catalogues (B808K409A+BNB8K408A): 67 of the 67 seat parts for 20J are listed BLACK'
 WHERE InteriorCode = '20J' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 24 of the 84 seat parts for 20T are listed L-BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 24 of the 84 seat parts for 20T are listed L-BEIGE, the others D-GRAY (60)'
 WHERE InteriorCode = '20T' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 84 of the 84 seat parts for 20W are listed D-GRAY'
 WHERE InteriorCode = '20W' AND Description IN ('', 'MISSING');
@@ -191,7 +191,7 @@ UPDATE Interior SET Description = 'Gray', Provenance = 'Seller listings', Basis 
 WHERE InteriorCode = '21A' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Ivory', Provenance = '3sgto.org storyteller', Basis = 'legacy 3sgto.org storyteller Interior table: (Mitsubishi) Ivory Leather'
 WHERE InteriorCode = '21D' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 32 of the 43 seat parts for 21E are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 32 of the 43 seat parts for 21E are listed BEIGE, the others BLACK (11)'
 WHERE InteriorCode = '21E' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 43 of the 43 seat parts for 21H are listed D-GRAY'
 WHERE InteriorCode = '21H' AND Description IN ('', 'MISSING');
@@ -205,7 +205,7 @@ UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA USA 2007', Basis
 WHERE InteriorCode = '22H' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Ivory', Provenance = 'US trim letter (inferred)', Basis = 'US trim letter D: every named, catalogued or listed US D interior is ivory'
 WHERE InteriorCode = '23D' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 88 of the 252 seat parts for 23U are listed M-RED'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 88 of the 252 seat parts for 23U are listed M-RED, the others D-GRAY (158), D-RED (6)'
 WHERE InteriorCode = '23U' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Ivory', Provenance = 'US trim letter (inferred)', Basis = 'US trim letter D: every named, catalogued or listed US D interior is ivory'
 WHERE InteriorCode = '24D' AND Description IN ('', 'MISSING');
@@ -219,9 +219,9 @@ UPDATE Interior SET Description = 'Dark Gray', Provenance = 'Factory document', 
 WHERE InteriorCode = '27A' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 43 of the 43 seat parts for 29H are listed D-GRAY'
 WHERE InteriorCode = '29H' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 28 of the 88 seat parts for 29U are listed M-RED'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 28 of the 88 seat parts for 29U are listed M-RED, the others D-GRAY (60)'
 WHERE InteriorCode = '29U' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 28 of the 88 seat parts for 30U are listed M-RED'
+UPDATE Interior SET Description = 'Red', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 28 of the 88 seat parts for 30U are listed M-RED, the others D-GRAY (60)'
 WHERE InteriorCode = '30U' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA Japan 2008', Basis = 'ASA parts catalogues (A018K450A): 59 of the 59 seat parts for 31H are listed D-GRAY'
 WHERE InteriorCode = '31H' AND Description IN ('', 'MISSING');
@@ -255,11 +255,11 @@ UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA USA 2007', Basis
 WHERE InteriorCode = '42A' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Ivory', Provenance = 'US trim letter (inferred)', Basis = 'US trim letter D: every named, catalogued or listed US D interior is ivory'
 WHERE InteriorCode = '42D' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 155 of the 171 seat parts for 47E are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 155 of the 171 seat parts for 47E are listed BEIGE, the others BLACK (16)'
 WHERE InteriorCode = '47E' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 171 of the 171 seat parts for 47J are listed BLACK'
 WHERE InteriorCode = '47J' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 47S are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 47S are listed BEIGE, the others BLACK (4)'
 WHERE InteriorCode = '47S' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 47X are listed BLACK'
 WHERE InteriorCode = '47X' AND Description IN ('', 'MISSING');
@@ -277,11 +277,11 @@ UPDATE Interior SET Description = 'Charcoal', Provenance = 'ASA Japan 2008', Bas
 WHERE InteriorCode = '52H' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Charcoal', Provenance = 'US trim letter (inferred)', Basis = 'US trim letter H: every named, catalogued or listed US H interior is charcoal'
 WHERE InteriorCode = '55H' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 155 of the 171 seat parts for 57E are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 155 of the 171 seat parts for 57E are listed BEIGE, the others BLACK (16)'
 WHERE InteriorCode = '57E' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 171 of the 171 seat parts for 57J are listed BLACK'
 WHERE InteriorCode = '57J' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 57S are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 57S are listed BEIGE, the others BLACK (4)'
 WHERE InteriorCode = '57S' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 57X are listed BLACK'
 WHERE InteriorCode = '57X' AND Description IN ('', 'MISSING');
@@ -313,11 +313,11 @@ UPDATE Interior SET Description = 'Black', Provenance = 'ASA Japan 2008', Basis 
 WHERE InteriorCode = '80X' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA Japan 2008', Basis = 'ASA parts catalogues (A018K450A): 44 of the 44 seat parts for 82X are listed BLACK'
 WHERE InteriorCode = '82X' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 80 of the 88 seat parts for 85S are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 80 of the 88 seat parts for 85S are listed BEIGE, the others BLACK (8)'
 WHERE InteriorCode = '85S' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 88 of the 88 seat parts for 85X are listed BLACK'
 WHERE InteriorCode = '85X' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 86S are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 86S are listed BEIGE, the others BLACK (4)'
 WHERE InteriorCode = '86S' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 86X are listed BLACK'
 WHERE InteriorCode = '86X' AND Description IN ('', 'MISSING');
@@ -341,19 +341,19 @@ UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 
 WHERE InteriorCode = '92J' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 92P are listed BLACK'
 WHERE InteriorCode = '92P' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 92S are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 92S are listed BEIGE, the others BLACK (4)'
 WHERE InteriorCode = '92S' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 92X are listed BLACK'
 WHERE InteriorCode = '92X' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 93E are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 93E are listed BEIGE, the others BLACK (4)'
 WHERE InteriorCode = '93E' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 93P are listed BLACK'
 WHERE InteriorCode = '93P' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 93S are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 40 of the 44 seat parts for 93S are listed BEIGE, the others BLACK (4)'
 WHERE InteriorCode = '93S' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 44 of the 44 seat parts for 93X are listed BLACK'
 WHERE InteriorCode = '93X' AND Description IN ('', 'MISSING');
-UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 39 of the 43 seat parts for 94F are listed BEIGE'
+UPDATE Interior SET Description = 'Tan', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 39 of the 43 seat parts for 94F are listed BEIGE, the others BLACK (4)'
 WHERE InteriorCode = '94F' AND Description IN ('', 'MISSING');
 UPDATE Interior SET Description = 'Black', Provenance = 'ASA USA 2007', Basis = 'ASA parts catalogues (BUM8K009A+B528K409A): 43 of the 43 seat parts for 94P are listed BLACK'
 WHERE InteriorCode = '94P' AND Description IN ('', 'MISSING');

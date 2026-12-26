@@ -29,6 +29,9 @@ class NumberKind:
 class Platform:
 	numbers: tuple[NumberKind, ...]  # tried in order
 	invalid_number: str  # marked with _lt: what to say to text that is none of them
+	models: tuple[str, ...]  # the model names a search can ask for, as the Model table writes them
+	unknown_model: str  # marked with _lt: what to say to any other
+	search_file: str  # the file name of a search's CSV
 
 	def read_number(self, raw: str | None) -> tuple[NumberKind, str] | None:
 		"""Which kind of number the visitor typed, and the number as the record stores it; None for neither."""

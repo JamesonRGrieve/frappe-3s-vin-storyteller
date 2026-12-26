@@ -67,4 +67,7 @@ THREE_S = Platform(
 		NumberKind(_vin, _vin_not_on_record, neighbours=True),
 	),
 	invalid_number=INVALID,
+	models=("3000GT", "Stealth", "GTO"),
+	unknown_model=_lt("model must be 3000GT, Stealth or GTO"),
+	search_file="3shub-storyteller-search.csv",
 )

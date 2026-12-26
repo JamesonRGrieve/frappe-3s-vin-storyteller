@@ -10,6 +10,7 @@ from typing import cast
 import pytest
 
 from vin_storyteller.answer import SEARCH_TOO_BROAD, RecordsUnavailable, search_answer
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import add_record
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.search import InvalidSearch, MissingEntry, SearchQuery, missing_groups, parse_query
@@ -27,12 +28,13 @@ def run(records: ProductionRecords, **params: str) -> SearchBody:
 	def session():
 		yield records
 
-	return search_of(search_answer(params, session, (sqlite3.Error,)))
+	return search_of(search_answer(params, THREE_S, session, (sqlite3.Error,)))
 
 
 def test_queries_parse_and_refuse_what_isnt_a_search() -> None:
 	q = parse_query(
-		{"q": " ja3am84j3ny ", "model": "3000GT,GTO", "from": "1992", "paint": "t87", "page": "2"}
+		{"q": " ja3am84j3ny ", "model": "3000GT,GTO", "from": "1992", "paint": "t87", "page": "2"},
+		THREE_S,
 	)
 	assert q == SearchQuery(
 		text="JA3AM84J3NY", models=("3000GT", "GTO"), year_from="1992", paint="T87", page=2
@@ -40,8 +42,8 @@ def test_queries_parse_and_refuse_what_isnt_a_search() -> None:
 	assert q.model_years() == ("92", "93", "94", "95", "96", "97", "98", "99", "00")
 	for bad in ({"q": "<b>"}, {"from": "19x2"}, {"model": "Diamante"}, {"paint": "TOOLONG"}, {"page": "x"}):
 		with pytest.raises(InvalidSearch):
-			parse_query(bad)
-	assert not parse_query({}).narrowed
+			parse_query(bad, THREE_S)
+	assert not parse_query({}, THREE_S).narrowed
 
 
 def test_a_vin_fragment_finds_full_vins_with_their_region(records: ProductionRecords) -> None:
@@ -94,7 +96,7 @@ def test_an_open_or_invalid_search_is_refused_and_errors_surface(records: Produc
 		raise sqlite3.OperationalError("down")
 
 	with pytest.raises(RecordsUnavailable):
-		search_answer({"q": "JA3"}, broken, (sqlite3.Error,))
+		search_answer({"q": "JA3"}, THREE_S, broken, (sqlite3.Error,))
 
 
 def test_results_run_in_calendar_order(connection: sqlite3.Connection, records: ProductionRecords) -> None:
@@ -146,7 +148,7 @@ def searched(records: ProductionRecords, **params: str) -> SearchBody:
 	def session() -> Generator[ProductionRecords]:
 		yield records
 
-	return search_of(search_answer(params, session, (sqlite3.Error,)))
+	return search_of(search_answer(params, THREE_S, session, (sqlite3.Error,)))
 
 
 def test_missing_only_sums_every_range_by_market_and_year_not_only_the_listed_ones(
@@ -245,7 +247,7 @@ def test_sorting_and_order(records: ProductionRecords) -> None:
 	built = [c["built"] for c in run(records, q="JA3", sort="built")["cars"]]
 	assert built == sorted(built, key=lambda b: ("1" if b[:2] < "50" else "0") + b)
 	with pytest.raises(InvalidSearch):
-		parse_query({"q": "JA3", "sort": "price"})
+		parse_query({"q": "JA3", "sort": "price"}, THREE_S)
 
 
 def test_a_model_line_and_a_build_period_narrow_a_search(records: ProductionRecords) -> None:
@@ -260,8 +262,8 @@ def test_a_model_line_and_a_build_period_narrow_a_search(records: ProductionReco
 	assert all(c["built"][:4] == period[:4] for c in month)
 	for bad in ({"line": "VR4"}, {"built": "9213"}, {"built_from": "x"}):
 		with pytest.raises(InvalidSearch):
-			parse_query(bad)
-	assert parse_query({"line": "vr"}).narrowed and parse_query({"built": "92031"}).narrowed
+			parse_query(bad, THREE_S)
+	assert parse_query({"line": "vr"}, THREE_S).narrowed and parse_query({"built": "92031"}, THREE_S).narrowed
 
 
 def test_a_build_range_runs_across_the_year_2000() -> None:
@@ -293,10 +295,11 @@ def test_a_search_downloads_as_csv(records: ProductionRecords) -> None:
 	def session():
 		yield records
 
-	filename, text = search_csv({"paint": "R25"}, session, (sqlite3.Error,))
+	filename, text = search_csv({"paint": "R25"}, THREE_S, session, (sqlite3.Error,))
 	lines = text.strip().split("\n")
 	assert filename.endswith(".csv") and lines[0].split(",") == list(CSV_COLUMNS) and len(lines) == 4
-	assert cast("dict[str, object]", search_csv({}, session, (sqlite3.Error,)))["status"] == "invalid"
+	refused = cast("dict[str, object]", search_csv({}, THREE_S, session, (sqlite3.Error,)))
+	assert refused["status"] == "invalid"
 
 
 def test_a_storys_spec_twins_and_build_period_are_searches_that_agree_with_its_counts(
@@ -327,8 +330,8 @@ def test_a_storys_spec_twins_and_build_period_are_searches_that_agree_with_its_c
 
 
 def test_an_exact_paint_search_leaves_out_the_paints_other_codes(records: ProductionRecords) -> None:
-	assert parse_query({"paint": "W75", "exact": "1"}).exact_paint
-	assert parse_query({"series": "JDM"}).series == "jdm"
+	assert parse_query({"paint": "W75", "exact": "1"}, THREE_S).exact_paint
+	assert parse_query({"series": "JDM"}, THREE_S).series == "jdm"
 	with pytest.raises(InvalidSearch):
-		parse_query({"series": "mars"})
+		parse_query({"series": "mars"}, THREE_S)
 	assert run(records, paint="R25", exact="1")["total"] <= run(records, paint="R25")["total"]

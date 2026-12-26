@@ -154,14 +154,14 @@ def test_a_build_month_that_isnt_one_has_no_calendar_month() -> None:
 
 def test_a_filter_takes_at_most_twenty_values() -> None:
 	with pytest.raises(InvalidSearch, match="too many values for region"):
-		parse_query({"region": ",".join(f"Region {i}" for i in range(21))})
+		parse_query({"region": ",".join(f"Region {i}" for i in range(21))}, THREE_S)
 
 
 def test_the_stealth_alone_has_no_australian_missing_ranges() -> None:
-	assert missing_markets(parse_query({"model": "Stealth"})) == ("us",)
-	assert missing_markets(parse_query({"model": "3000GT,Stealth"})) == ("au", "us")
-	assert missing_markets(parse_query({"model": "GTO,Stealth"})) == ("jp", "us")
-	assert missing_markets(parse_query({})) == ("au", "jp", "us")
+	assert missing_markets(parse_query({"model": "Stealth"}, THREE_S)) == ("us",)
+	assert missing_markets(parse_query({"model": "3000GT,Stealth"}, THREE_S)) == ("au", "us")
+	assert missing_markets(parse_query({"model": "GTO,Stealth"}, THREE_S)) == ("jp", "us")
+	assert missing_markets(parse_query({}, THREE_S)) == ("au", "jp", "us")
 
 
 def test_an_export_vin_names_no_missing_range() -> None:
@@ -238,24 +238,28 @@ def test_an_option_whose_catalogue_entry_lists_no_items_still_fits(
 
 
 def test_a_backwards_year_range_matches_nothing(records: ProductionRecords) -> None:
-	query = parse_query({"q": "JA3AM84J3", "from": "1995", "to": "1993"})
+	query = parse_query({"q": "JA3AM84J3", "from": "1995", "to": "1993"}, THREE_S)
 	assert records.matching_cars(query) == ([], False)
-	assert records.missing_ranges(parse_query({"missing": "1", "from": "1995", "to": "1993"})) == ((), 0)
+	query = parse_query({"missing": "1", "from": "1995", "to": "1993"}, THREE_S)
+	assert records.missing_ranges(query) == ((), 0)
 
 
 def test_a_build_range_within_one_century_is_narrowed_and_applied_exactly(records: ProductionRecords) -> None:
-	cars, _ = records.matching_cars(parse_query({"q": "JA3AM84J3", "built_from": "9202", "built_to": "9203"}))
+	query = parse_query({"q": "JA3AM84J3", "built_from": "9202", "built_to": "9203"}, THREE_S)
+	cars, _ = records.matching_cars(query)
 	vins = {car.vin for car in cars}
 	assert {"JA3AM84J3NY000003", VIN, "JA3AM84J3NY000005"} <= vins  # built in March 1992
 	assert "JA3AM84J3NY000001" not in vins and "JA3AM84J3MY000008" not in vins  # 1991 and 1990 builds
-	cars, _ = records.matching_cars(parse_query({"q": "JA3AM84J3", "built_from": "9110", "built_to": "9202"}))
+	query = parse_query({"q": "JA3AM84J3", "built_from": "9110", "built_to": "9202"}, THREE_S)
+	cars, _ = records.matching_cars(query)
 	assert cars == []
 
 
 def test_a_build_range_across_2000_leaves_out_every_earlier_car(records: ProductionRecords) -> None:
-	cars, _ = records.matching_cars(parse_query({"q": "JA3AM84J3", "built_from": "9912", "built_to": "0001"}))
+	query = parse_query({"q": "JA3AM84J3", "built_from": "9912", "built_to": "0001"}, THREE_S)
+	cars, _ = records.matching_cars(query)
 	assert cars == []
 
 
 def test_a_region_filter_leaves_out_cars_built_for_other_regions(records: ProductionRecords) -> None:
-	assert records.matching_cars(parse_query({"q": "JA3AM84J3NY", "region": "Japan"})) == ([], False)
+	assert records.matching_cars(parse_query({"q": "JA3AM84J3NY", "region": "Japan"}, THREE_S)) == ([], False)

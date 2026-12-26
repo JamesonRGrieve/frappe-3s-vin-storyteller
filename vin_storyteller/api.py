@@ -186,10 +186,10 @@ def search(**params: str) -> dict[str, object]:
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	params = {k: v for k, v in params.items() if k != "cmd"}
 	try:
-		key = f"search:{parse_query(params).key()}"
+		key = f"search:{parse_query(params, THREE_S).key()}"
 	except InvalidSearch:
 		key = None
-	return _cached(key, lambda: search_answer(params, _records, (pymysql.MySQLError,)))
+	return _cached(key, lambda: search_answer(params, THREE_S, _records, (pymysql.MySQLError,)))
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -199,7 +199,7 @@ def search_export(**params: str) -> dict[str, object] | None:
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	params = {k: v for k, v in params.items() if k != "cmd"}
 	try:
-		result = search_csv(params, _records, (pymysql.MySQLError,))
+		result = search_csv(params, THREE_S, _records, (pymysql.MySQLError,))
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
 		return {"status": "error", "message": _(RECORD_UNAVAILABLE)}
@@ -290,7 +290,7 @@ def _missing_range(vin: str) -> str:
 	"""The known missing range a reported VIN falls in, as 'year first-last', or "" (none, or the record is down)."""
 	try:
 		with _records() as records:
-			missing, _total = records.missing_ranges(parse_query({"q": vin}))
+			missing, _total = records.missing_ranges(parse_query({"q": vin}, THREE_S))
 	except pymysql.MySQLError:
 		return ""
 	if not missing:

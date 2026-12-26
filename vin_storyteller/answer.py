@@ -166,13 +166,14 @@ SEARCH_TOO_BROAD = _lt("Narrow the search: give part of a VIN, a code, a model, 
 
 def search_answer(
 	params: Mapping[str, object],
+	platform: Platform,
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
 ) -> dict[str, object]:
 	"""The API response body for a car search: status found (cars, total, page, pages, truncated; missing ranges,
 	and for "missing only" their sums by market and model year) | invalid."""
 	try:
-		query = parse_query(params)
+		query = parse_query(params, platform)
 	except InvalidSearch as error:
 		return {"status": "invalid", "message": str(error)}
 	if not query.narrowed:
@@ -209,12 +210,13 @@ def search_answer(
 
 def search_csv(
 	params: Mapping[str, object],
+	platform: Platform,
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
 ) -> tuple[str, str] | dict[str, object]:
 	"""Every car a search matches as CSV: (filename, text), or an invalid answer body."""
 	try:
-		query = parse_query(params)
+		query = parse_query(params, platform)
 	except InvalidSearch as error:
 		return {"status": "invalid", "message": str(error)}
 	if not query.narrowed or query.missing_only:
@@ -224,4 +226,4 @@ def search_csv(
 			matching, _truncated = records.matching_cars(query)
 	except database_errors as error:
 		raise RecordsUnavailable from error
-	return "3shub-storyteller-search.csv", csv_text(matching)
+	return platform.search_file, csv_text(matching)

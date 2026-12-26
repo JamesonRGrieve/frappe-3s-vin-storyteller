@@ -18,6 +18,7 @@ from vin_storyteller.story import CODE_PATTERN, full_year, model_name
 
 if TYPE_CHECKING:
 	from vin_storyteller.dbapi import Row
+	from vin_storyteller.platform import Platform
 	from vin_storyteller.stats import Region
 
 PAGE_SIZE = 50
@@ -25,7 +26,6 @@ MAX_SCAN = 20000  # rows a search reads before region filtering; past it the ans
 TEXT_PATTERN = re.compile(r"^[A-Z0-9-]{2,17}$")  # a VIN or chassis-number fragment, or a code
 YEAR_PATTERN = re.compile(r"^(19|20)[0-9]{2}$")
 FIRST_YEAR, LAST_YEAR = 1990, 2000
-MODEL_NAMES = ("3000GT", "Stealth", "GTO")
 LIST_MAX = 20  # values of one repeated filter
 LINE_PATTERN = re.compile(r"^[A-Z0-9]{2}$")  # a Model key: 'VR', 'TT', 'G6', 'AU'
 # A build month 'YYMM' or production period 'YYMMP'.
@@ -116,7 +116,7 @@ def _built(params: Mapping[str, object], name: str) -> str:
 	return built
 
 
-def parse_query(params: Mapping[str, object]) -> SearchQuery:
+def parse_query(params: Mapping[str, object], platform: Platform) -> SearchQuery:
 	"""A search from request parameters (q, model, market, region, from, to, paint, interior, option, page; line,
 	built or built_from/built_to, sort, desc, exact, series)."""
 	text = re.sub(r"\s+", "", str(params.get("q") or "")).upper()
@@ -131,8 +131,8 @@ def parse_query(params: Mapping[str, object]) -> SearchQuery:
 			raise InvalidSearch(_("{0} must be a year").format(name))
 		years[name] = year
 	models = _list(params, "model")
-	if any(m not in MODEL_NAMES for m in models):
-		raise InvalidSearch(_("model must be 3000GT, Stealth or GTO"))
+	if any(m not in platform.models for m in models):
+		raise InvalidSearch(_(platform.unknown_model))
 	try:
 		page = max(1, int(cast("str | int", params.get("page") or 1)))
 	except ValueError as error:

@@ -743,6 +743,24 @@
 		return `${String(origin || "").replace(/\/$/, "")}/api/method/vin_storyteller.api.share?vin=${encodeURIComponent(vin)}`;
 	}
 
+	// The sheet's row on where its names come from; none when no name has a source.
+	/**
+	 * @param {Story} story
+	 * @returns {[string, string][]}
+	 */
+	function sheetSources(story) {
+		const sources = [
+			[__("model and trim"), story.name_source],
+			[__("grade"), story.classification?.source],
+			[__("exterior colour"), story.exterior?.source],
+			[__("interior"), story.interior?.source],
+			[__("option contents"), sourcesOf(story.equipment_items || [])],
+		]
+			.filter(([, source]) => source)
+			.map(([named, source]) => `${named}: ${source}`);
+		return sources.length ? [[__("Name sources"), sources.join("; ")]] : [];
+	}
+
 	// The sheet's rows: [label, value], from the factory record only.
 	/**
 	 * @param {Story} story
@@ -775,17 +793,7 @@
 				[__("Among identical cars"), positionText(story.among_identical)],
 			);
 		}
-		const sources = [
-			[__("model and trim"), story.name_source],
-			[__("grade"), story.classification?.source],
-			[__("exterior colour"), story.exterior?.source],
-			[__("interior"), story.interior?.source],
-			[__("option contents"), sourcesOf(story.equipment_items || [])],
-		]
-			.filter(([, source]) => source)
-			.map(([named, source]) => `${named}: ${source}`);
-		if (sources.length) rows.push([__("Name sources"), sources.join("; ")]);
-		rows.push([__("Record"), PROVENANCE_NAMES[story.provenance] || story.provenance]);
+		rows.push(...sheetSources(story), [__("Record"), PROVENANCE_NAMES[story.provenance] || story.provenance]);
 		return rows;
 	}
 

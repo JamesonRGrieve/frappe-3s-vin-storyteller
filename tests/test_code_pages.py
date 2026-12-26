@@ -11,6 +11,7 @@ from vin_storyteller.records import add_record
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import (
 	MISSING,
+	TRIM_LETTER,
 	Coded,
 	CodePage,
 	LineCount,
@@ -31,7 +32,10 @@ def test_a_paint_page_counts_its_cars_by_model_year_and_line(records: Production
 	page = cast(CodePage, records.code_page("paint", "T87"))
 	assert (page.kind, page.code, page.model_code, page.total) == ("paint", "T87", "", 5)
 	assert page.description == "Fiji Blue"
-	assert page.names == (MakerName("Mitsubishi", "Fiji Blue"), MakerName("Dodge", "Bright Blue"))
+	assert page.names == (
+		MakerName("Mitsubishi", "Fiji Blue", "Not recorded"),
+		MakerName("Dodge", "Bright Blue", "Not recorded"),
+	)
 	assert page.by_model == (ModelCount("3000GT", 5),)
 	assert page.by_year == (YearCount("1991", 1), YearCount("1992", 4))
 	assert page.by_line == (LineCount("Mitsubishi", "3000GT", "VR-4", "Z16A", 5),)
@@ -44,7 +48,8 @@ def test_a_paint_page_counts_its_cars_by_model_year_and_line(records: Production
 
 def test_a_paint_only_dodge_named_reads_as_mitsubishis_name(records: ProductionRecords) -> None:
 	page = cast(CodePage, records.code_page("paint", "R25"))
-	assert page.description == "Morocco Red" and page.names == (MakerName("Mitsubishi", "Morocco Red"),)
+	assert page.description == "Morocco Red"
+	assert page.names == (MakerName("Mitsubishi", "Morocco Red", "Not recorded"),)
 	assert page.by_model == (ModelCount("Stealth", 2), ModelCount("3000GT", 1))
 
 
@@ -193,7 +198,32 @@ def test_a_page_as_dict_names_its_lines(records: ProductionRecords) -> None:
 	assert cast("list[dict[str, str]]", data["names"])[0] == {
 		"manufacturer": "Mitsubishi",
 		"name": "Fiji Blue",
+		"source": "Not recorded",
 	}
+
+
+def test_a_name_carries_its_source_and_an_inferred_one_reads_as_likely(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
+	story = cast(Story, records.story("JA3AM84J3NY000004"))
+	assert story.exterior == Coded("T87", "Fiji Blue", "Not recorded")
+	assert story.interior == Coded("12A", "Grey", "Not recorded")
+	stealth = cast(Story, records.story("1B3XC64B7NS000006"))  # R25, which Dodge's name is missing for
+	assert stealth.exterior == Coded("R25", MISSING)
+	connection.execute("UPDATE Exterior SET DodgeDescription = 'Covert Red', DodgeProvenance = 'A brochure'")
+	stealth = cast(Story, records.story("1B3XC64B7NS000006"))
+	assert stealth.exterior == Coded("R25", "Covert Red", "A brochure")
+	connection.execute(
+		"UPDATE Interior SET Description = 'Charcoal', Provenance = ?, Basis = 'Its letter'", (TRIM_LETTER,)
+	)
+	page = cast(CodePage, records.code_page("interior", "12A"))
+	assert (page.description, page.source, page.basis) == ("Charcoal (likely)", TRIM_LETTER, "Its letter")
+	paint = cast(CodePage, records.code_page("paint", "T87"))
+	assert paint.pairings == (Pairing("12A", "Charcoal (likely)", 5),)
+	assert {e.code: e.description for e in records.code_index("interior")}["12A"] == "Charcoal (likely)"
+	connection.execute("UPDATE Interior SET Description = ''")
+	blank = cast(CodePage, records.code_page("interior", "12A"))
+	assert (blank.description, blank.source, blank.basis) == (MISSING, "", "")
 
 
 def test_a_story_carries_its_model_code_for_option_links(

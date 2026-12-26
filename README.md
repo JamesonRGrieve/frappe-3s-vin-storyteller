@@ -279,6 +279,11 @@ The CAPS dump provides `Production` (one row per car) and the lookup tables `Mod
   items an option (equipment) code fits per model, grade and model year, and each option item's text. Loaded by
   one-off host jobs from CAPS 2004 and ASA Japan 2008 (formats: 3S Hub SOP → *Mitsubishi CAPS and ASA Data
   Formats*).
+- **Label provenance** (migration 0015): where each name in the lookup tables comes from, as `Provenance` on
+  `Interior`, `Equipment` and `Model`, and `MitsubishiProvenance` / `DodgeProvenance` on `Exterior`. A car's codes are
+  Mitsubishi's, but neither CAPS nor ASA holds a paint or trim name, so a name nobody can cite is `Not recorded`.
+  `Interior.Basis` gives the evidence for a researched colour in words. A colour known only from its trim letter
+  (`US trim letter (inferred)`) is always shown as "(likely)". The story and the code pages cite the source.
 - **Indexes** on the columns every lookup uses.
 
 Adding a history record is a plain insert, for example:

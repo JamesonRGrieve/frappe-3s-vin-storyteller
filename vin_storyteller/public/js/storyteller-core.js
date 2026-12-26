@@ -2,7 +2,7 @@
 // VIN Storyteller: pure helpers (no DOM). Loaded as a plain script before storyteller.js, and by the
 // Node unit tests; exposes globalThis.VinStorytellerCore.
 
-/** @typedef {{code: string, description: string}} Coded A factory code and what it means */
+/** @typedef {{code: string, description: string, source?: string}} Coded A factory code, what it means and where that name comes from */
 /** @typedef {{position: number, total: number}} Position */
 /** @typedef {{model: string, count: number}} ModelCount */
 /** @typedef {{scope: string, total: number, by_model: ModelCount[], description: string}} Breakdown */
@@ -19,7 +19,7 @@
  *   equipment_source: string, vehicle_name: string, rarities: Rarity[], rarest: string | null,
  * }} Story A story, as the API answers it (story.Story.as_dict)
  */
-/** @typedef {{manufacturer: string, name: string}} MakerName */
+/** @typedef {{manufacturer: string, name: string, source?: string}} MakerName */
 /** @typedef {{code: string, description: string, count: number}} Pairing */
 /** @typedef {{classification: Coded, model_year: string, items: Coded[], cars: number, source: string}} OptionFit */
 /** @typedef {{description: string, cars: number, decoded: boolean}} CatalogueItem */
@@ -30,7 +30,7 @@
  * @typedef {{
  *   kind: string, code: string, model_code: string, description: string, names: MakerName[], total: number,
  *   by_model: ModelCount[], by_year: YearCount[], by_line: LineCount[], first_built: string, last_built: string, pairings: Pairing[],
- *   fits: OptionFit[], same_paint: string[], catalogue: CatalogueOption | null,
+ *   fits: OptionFit[], same_paint: string[], catalogue: CatalogueOption | null, source?: string, basis?: string,
  * }} CodePage
  */
 /** @typedef {{code: string, model_code: string, description: string, total: number, by_model: ModelCount[], catalogue_cars: number}} CodeIndexEntry */
@@ -55,6 +55,7 @@
  *   exploreHref: (story: Story | null | undefined, kind: string) => string | null,
  *   parseCodeRoute: (pathname: unknown, search: string | undefined) => CodeRoute | null,
  *   codeTitle: (page: CodePage) => string, codeNamesText: (page: CodePage) => string,
+ *   nameSourceText: (source: string | undefined) => string, codeSourceText: (page: CodePage) => string,
  *   spanText: (page: {first_built?: string, last_built?: string}) => string,
  *   shareText: (count: number, total: number) => string, pairingText: (p: Pairing) => string,
  *   fitParts: (fit: OptionFit) => {grade: string, items: string[], cars: string},
@@ -514,6 +515,25 @@
 		if (page.description && page.description !== UNDECODED) return page.description + also;
 		if (page.catalogue?.items?.some((item) => item.decoded)) return __("Decoded from the parts catalogue, below.") + also;
 		return __("Not yet decoded. If you know what this code means, please email storyteller@3shub.com.") + also;
+	}
+
+	// Where a paint's or interior's name comes from: the codes are Mitsubishi's, the names often aren't.
+	/**
+	 * @param {string | undefined} source
+	 * @returns {string}
+	 */
+	const nameSourceText = (source) => (source ? __("Name source: {0}", [source]) : "");
+
+	// A code page's source line: one source, or each manufacturer's where they differ, and the evidence in words.
+	/**
+	 * @param {CodePage} page
+	 * @returns {string}
+	 */
+	function codeSourceText(page) {
+		const named = (page.names || []).filter((n) => n.source);
+		const same = new Set(named.map((n) => n.source)).size === 1;
+		const source = same ? named[0]?.source : named.map((n) => `${n.manufacturer}: ${n.source}`).join(" · ");
+		return [nameSourceText(source || page.source), page.basis].filter(Boolean).join(". ");
 	}
 
 	/**
@@ -981,6 +1001,8 @@
 		formatNumber,
 		positionText,
 		codedText,
+		nameSourceText,
+		codeSourceText,
 		builtText,
 		provenanceText,
 		modelCountText,

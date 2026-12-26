@@ -154,6 +154,7 @@
 			mark.dataset.swatchCode = page.code;
 		}
 		/** @type {HTMLElement} */ (section.querySelector(".vst-code-names")).textContent = core.codeNamesText(page);
+		/** @type {HTMLElement} */ (section.querySelector(".vst-code-source")).textContent = core.codeSourceText(page);
 		/** @type {HTMLElement} */ (section.querySelector('[data-field="total"]')).textContent = core.formatNumber(page.total);
 		/** @type {HTMLElement} */ (section.querySelector('[data-field="total_label"]')).textContent =
 			`${page.total === 1 ? "car" : "cars"} built with this code in the factory records`;

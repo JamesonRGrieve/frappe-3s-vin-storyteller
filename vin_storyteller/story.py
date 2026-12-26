@@ -304,12 +304,24 @@ def exterior_description(manufacturer: str, mitsubishi: str, dodge: str) -> str:
 	return MISSING
 
 
+# Migration 0015's provenance for an interior colour known only from its code's trim letter: always shown as likely.
+TRIM_LETTER = "US trim letter (inferred)"
+
+
+def label_text(description: str | None, provenance: str) -> str:
+	"""A label table's name as shown: MISSING when blank, and marked likely when it is inferred, not evidenced."""
+	if not description or description == MISSING:
+		return MISSING
+	return _("{0} (likely)").format(description) if provenance == TRIM_LETTER else description
+
+
 @dataclass(frozen=True)
 class Coded:
 	"""A factory code and what it means."""
 
 	code: str
 	description: str
+	source: str = ""  # where the name comes from (migration 0015), "" when there is none
 
 
 @dataclass(frozen=True)
@@ -686,13 +698,19 @@ def month_span(dates: Iterable[str | None]) -> tuple[str, str] | None:
 class MakerName:
 	manufacturer: str
 	name: str
+	source: str = ""  # where the name comes from (migration 0015)
 
 
-def paint_names(mitsubishi: str | None, dodge: str | None) -> tuple[str, tuple[MakerName, ...]]:
+def paint_names(
+	mitsubishi: str | None, dodge: str | None, mitsubishi_source: str = "", dodge_source: str = ""
+) -> tuple[str, tuple[MakerName, ...]]:
 	"""A paint's description (Mitsubishi's name, else Dodge's, else MISSING) and its names per manufacturer."""
 	names = tuple(
-		MakerName(maker, name)
-		for maker, name in (("Mitsubishi", mitsubishi), ("Dodge", dodge))
+		MakerName(maker, name, source)
+		for maker, name, source in (
+			("Mitsubishi", mitsubishi, mitsubishi_source),
+			("Dodge", dodge, dodge_source),
+		)
 		if name and name != MISSING
 	)
 	return (names[0].name if names else MISSING), names
@@ -718,6 +736,8 @@ class CodePage:
 	same_paint: tuple[str, ...] = ()  # paint: its other codes (an "A" form like TA7 for T87), counted with it
 	# option: its cars on record from a parts catalogue, counted apart from the factory total (card 388)
 	catalogue: CatalogueOption | None = None
+	source: str = ""  # interior and option: where the description comes from (a paint's names carry their own)
+	basis: str = ""  # the evidence for it, in words
 
 	def as_dict(self) -> dict[str, object]:
 		data: dict[str, object] = {

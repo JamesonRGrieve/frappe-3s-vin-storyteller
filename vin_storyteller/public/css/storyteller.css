@@ -214,6 +214,8 @@
 .vst-spec th, .vst-spec td { padding: 10px 12px; border-top: 1px solid var(--vst-line); text-align: left; vertical-align: top; }
 .vst-spec th { width: 38%; font-weight: 600; color: var(--vst-soft); }
 .vst-spec td { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.vst-spec-source { display: block; margin-top: 4px; font-family: inherit; font-size: 13px; color: var(--vst-soft); }
+.vst-code-source { max-width: 80ch; }
 /* Phones: a narrower label column and tighter cells, so values wrap inside the table instead of running off it. */
 @media (max-width: 480px) {
 	.vst-spec { table-layout: fixed; }

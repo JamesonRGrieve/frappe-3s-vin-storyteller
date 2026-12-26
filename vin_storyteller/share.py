@@ -69,10 +69,17 @@ class CardText:
 	description: str  # the preview's one-paragraph text
 
 
+def _name(coded: Coded, hint: str) -> str:
+	"""The record's name, or the swatch table's hint when there is none or it only adds to it (Charcoal: Charcoal
+	cloth)."""
+	name = coded.description if coded.description != MISSING else ""
+	return hint if hint.lower().startswith(name.lower()) else name
+
+
 def _named(coded: Coded, what: str, hint: str = "") -> str:
 	if not coded.code:
 		return ""
-	name = coded.description if coded.description and coded.description != MISSING else hint
+	name = _name(coded, hint)
 	if name:
 		return _("{what}: {name} ({code})").format(what=what, name=name, code=coded.code)
 	return _("{what}: code {code}").format(what=what, code=coded.code)
@@ -135,7 +142,7 @@ def interior_look(swatches: Mapping[str, object], story: Story) -> tuple[str | N
 def _chip_heading(coded: Coded, hint: str = "") -> str:
 	if not coded.code:
 		return _("Not on record")
-	name = coded.description if coded.description and coded.description != MISSING else hint
+	name = _name(coded, hint)
 	return f"{name} \u00b7 {coded.code}" if name else _("Code {0}").format(coded.code)
 
 

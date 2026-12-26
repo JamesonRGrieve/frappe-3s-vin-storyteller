@@ -75,6 +75,18 @@ test("parseCodeRoute: an index, an invalid code, and not a code page", () => {
 	assert.equal(core.parseCodeRoute("/about", "?code=T87"), null);
 });
 
+test("a name's source is cited, each manufacturer's where they differ", () => {
+	const names = [
+		{ manufacturer: "Mitsubishi", name: "Lamp Black", source: "Not recorded" },
+		{ manufacturer: "Dodge", name: "Jet Black", source: "1994 Dodge Stealth brochure" },
+	];
+	assert.equal(core.codeSourceText({ names }), "Name source: Mitsubishi: Not recorded · Dodge: 1994 Dodge Stealth brochure");
+	assert.equal(core.codeSourceText({ names: names.slice(0, 1) }), "Name source: Not recorded");
+	assert.equal(core.codeSourceText({ names: [], source: "Factory document", basis: "A window sticker" }), "Name source: Factory document. A window sticker");
+	assert.equal(core.codeSourceText({}), "");
+	assert.equal(core.nameSourceText(undefined), "");
+});
+
 test("codeTitle and codeNamesText", () => {
 	const paint = { kind: "paint", code: "T87", model_code: "", description: "Fiji Blue", names: [{ manufacturer: "Mitsubishi", name: "Fiji Blue" }, { manufacturer: "Dodge", name: "Bright Blue" }] };
 	assert.equal(core.codeTitle(paint), "Paint T87 · Fiji Blue");

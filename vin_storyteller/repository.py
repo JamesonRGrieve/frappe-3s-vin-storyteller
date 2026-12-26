@@ -63,6 +63,7 @@ from vin_storyteller.story import (
 	describe_production_date,
 	exterior_description,
 	full_year,
+	label_text,
 	market_of,
 	model_name,
 	month_span,
@@ -337,9 +338,15 @@ class ProductionRecords:
 			for kind, title, url, date, source, provenance in rows
 		)
 
-	def _description(self, table: str, key: str, code: str) -> str:
-		row = self._one(f"SELECT Description FROM {table} WHERE {key} = %s", (code,))
-		return row[0] if row else MISSING
+	def _label(self, table: str, key: str, code: str) -> tuple[str, str, str]:
+		"""A code's name, where the name comes from, and the evidence for it (migration 0015)."""
+		row = self._one(f"SELECT Description, Provenance, Basis FROM {table} WHERE {key} = %s", (code,))
+		text = label_text(row[0], row[1]) if row else MISSING
+		return (text, row[1], row[2]) if row and text != MISSING else (MISSING, "", "")
+
+	def _coded(self, kind: str, code: str) -> Coded:
+		text, source, _basis = self._label(*LABEL_TABLES[kind], code)
+		return Coded(code, text, source)
 
 	def story(self, vin: str) -> Story | None:
 		car = self.car(vin)
@@ -382,7 +389,7 @@ class ProductionRecords:
 				if car.exterior
 				else Coded("", MISSING),
 				interior=self._coded_interior(car) if car.interior else Coded("", MISSING),
-				equipment=Coded(car.equipment, self._description("Equipment", "EquipmentCode", car.equipment))
+				equipment=self._coded("option", car.equipment)
 				if car.equipment
 				else Coded("", MISSING),
 				built=describe_production_date(car.built) if car.built.strip() else "",
@@ -416,7 +423,7 @@ class ProductionRecords:
 			trim=trim or "",
 			exterior=self._coded_exterior(car, manufacturer, paint),
 			interior=self._coded_interior(car),
-			equipment=Coded(car.equipment, self._description("Equipment", "EquipmentCode", car.equipment)),
+			equipment=self._coded("option", car.equipment),
 			built=describe_production_date(car.built),
 			built_in_period=self._count("DateOfManufacture = %s", (car.built,), chassis),
 			built_in_month=self._count("SUBSTR(DateOfManufacture, 1, 4) = %s", (car.built[0:4],), chassis),
@@ -455,14 +462,15 @@ class ProductionRecords:
 		)
 
 	def _coded_exterior(self, car: Car, manufacturer: str, paint: Row | None) -> Coded:
-		return _unrecorded(car.exterior) or Coded(
-			car.exterior, exterior_description(manufacturer, *paint) if paint else MISSING
-		)
+		if unrecorded := _unrecorded(car.exterior):
+			return unrecorded
+		name = exterior_description(manufacturer, *paint[:2]) if paint else MISSING
+		if not paint or name in ("", MISSING):
+			return Coded(car.exterior, name)
+		return Coded(car.exterior, name, paint[3] if manufacturer == "Dodge" else paint[2])
 
 	def _coded_interior(self, car: Car) -> Coded:
-		return _unrecorded(car.interior) or Coded(
-			car.interior, self._description("Interior", "InteriorCode", car.interior)
-		)
+		return _unrecorded(car.interior) or self._coded("interior", car.interior)
 
 	def gap(self, vin: str) -> Gap | None:
 		"""The nearest cars on record either side of an unrecorded VIN's serial, in its model year and series."""
@@ -505,11 +513,15 @@ class ProductionRecords:
 		}
 
 	def paint_row(self, code: str) -> Row | None:
-		"""A paint's (Mitsubishi, Dodge) names: its own row, else its plain code's for a CAPS "A" form (RA5 is R25,
-		Morocco Red Mica), so a car or page with an "A" code is never shown as undecoded when its paint is named."""
-		query = "SELECT MitsubishiDescription, DodgeDescription FROM Exterior WHERE ExteriorCode = %s"
+		"""A paint's (Mitsubishi, Dodge) names, then where each comes from: its own row, else its plain code's for a
+		CAPS "A" form (RA5 is R25, Morocco Red Mica), so a car or page with an "A" code is never shown as undecoded
+		when its paint is named."""
+		query = (
+			"SELECT MitsubishiDescription, DodgeDescription, MitsubishiProvenance, DodgeProvenance "
+			"FROM Exterior WHERE ExteriorCode = %s"
+		)
 		row = self._one(query, (code,))
-		if row and any(name and name.strip() not in ("", MISSING) for name in row):
+		if row and any(name and name.strip() not in ("", MISSING) for name in row[:2]):
 			return row
 		# The A form's own row, where there is one, carries only the MISSING placeholder (RA5 in the record).
 		plain = self.paint_family(code)[0] if code and code.strip() else ""
@@ -564,12 +576,13 @@ class ProductionRecords:
 		)
 		names: tuple[MakerName, ...] = ()
 		same_paint: tuple[str, ...] = ()
+		source = basis = ""
 		if kind == "paint":
 			same_paint = tuple(c for c in params if c != code)
 			paint = self.paint_row(code)
 			description, names = paint_names(*paint) if paint else (MISSING, ())
 		else:
-			description = self._description(*LABEL_TABLES[kind], code)
+			description, source, basis = self._label(*LABEL_TABLES[kind], code)
 		return CodePage(
 			kind=kind,
 			code=code,
@@ -586,6 +599,8 @@ class ProductionRecords:
 			fits=self._fits(code, model_code, where, scoped) if kind == "option" else (),
 			same_paint=same_paint,
 			catalogue=catalogue,
+			source=source,
+			basis=basis,
 		)
 
 	def _catalogue_option(self, code: str, model_code: str) -> CatalogueOption | None:
@@ -624,12 +639,12 @@ class ProductionRecords:
 		"""A paint's interiors, or an interior's paints, most-built first."""
 		if kind == "paint":
 			rows = self._rows(
-				"SELECT p.Interior, i.Description, COUNT(*) FROM Production p "
+				"SELECT p.Interior, i.Description, i.Provenance, COUNT(*) FROM Production p "
 				f"LEFT JOIN Interior i ON i.InteriorCode = p.Interior WHERE ({where}) AND p.{FACTORY} "
-				"GROUP BY p.Interior, i.Description",
+				"GROUP BY p.Interior, i.Description, i.Provenance",
 				scoped,
 			)
-			found = [(c, d or MISSING, int(n)) for c, d, n in rows]
+			found = [(c, label_text(d, source), int(n)) for c, d, source, n in rows]
 		elif kind == "interior":
 			rows = self._rows(
 				"SELECT p.Exterior, e.MitsubishiDescription, e.DodgeDescription, COUNT(*) FROM Production p "
@@ -758,7 +773,8 @@ class ProductionRecords:
 				)
 			}
 		table, key = LABEL_TABLES[kind]
-		return {code: d for code, d in self._rows(f"SELECT {key}, Description FROM {table}", ())}
+		rows = self._rows(f"SELECT {key}, Description, Provenance FROM {table}", ())
+		return {code: label_text(d, source) for code, d, source in rows}
 
 	# The production statistics page (stats.py): factory-record cars only, every model and market.
 

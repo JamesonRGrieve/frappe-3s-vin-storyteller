@@ -99,14 +99,15 @@
 		/** @type {HTMLElement} */ (root.querySelector(`[data-field="${field}"]`)).textContent = text;
 	}
 
-	// A spec row; with an address, its value links to that code's page (card 330).
+	// A spec row; with an address, its value links to that code's page (card 330). A name's source goes under it.
 	/**
 	 * @param {string} label
 	 * @param {string} value
 	 * @param {string | null} [href]
+	 * @param {string} [source]
 	 * @returns {HTMLTableRowElement}
 	 */
-	function specRow(label, value, href = null) {
+	function specRow(label, value, href = null, source = "") {
 		const row = element("tr");
 		const th = element("th", "", label);
 		th.scope = "row";
@@ -118,6 +119,8 @@
 		} else {
 			td.textContent = value;
 		}
+		const cited = core.nameSourceText(source);
+		if (cited) td.append(element("span", "vst-spec-source", cited));
 		row.append(th, td);
 		return row;
 	}
@@ -129,7 +132,7 @@
 	 * @returns {HTMLTableRowElement}
 	 */
 	function exteriorRow(root, story) {
-		const row = specRow(__("Exterior colour"), core.codedText(story.exterior), codeLink(root, "paint", story.exterior.code));
+		const row = specRow(__("Exterior colour"), core.codedText(story.exterior), codeLink(root, "paint", story.exterior.code), story.exterior.source);
 		row.dataset.field = "exterior";
 		return row;
 	}
@@ -402,7 +405,7 @@
 			specRow(__("Trim"), story.trim || "—"),
 			...(story.classification?.code ? [specRow(__("Grade"), core.codedText(story.classification))] : []),
 			exteriorRow(root, story),
-			specRow(__("Interior colour"), core.codedText(story.interior), codeLink(root, "interior", story.interior.code)),
+			specRow(__("Interior colour"), core.codedText(story.interior), codeLink(root, "interior", story.interior.code), story.interior.source),
 			specRow(
 				__("Equipment"),
 				core.equipmentCodeText(story),

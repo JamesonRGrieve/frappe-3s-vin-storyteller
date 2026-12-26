@@ -78,6 +78,14 @@ def test_swatch_hints_give_the_paint_colour_and_an_unnamed_interiors_colour_and_
 	assert swatch_hints({}, story) == (None, "")
 
 
+def test_a_plain_colour_name_keeps_the_swatch_tables_material(records: ProductionRecords) -> None:
+	story = cast(Story, records.story("JA3AM84J3NY000001"))
+	named = replace(story, interior=Coded("31H", "Charcoal"))
+	assert card_text(named, "Charcoal cloth").interior == "Charcoal cloth \u00b7 31H"
+	likely = replace(story, interior=Coded("31H", "Charcoal (likely)"))
+	assert card_text(likely, "Charcoal cloth").interior == "Charcoal (likely) \u00b7 31H"
+
+
 def test_the_card_is_a_1200_by_630_png(records: ProductionRecords) -> None:
 	png = render_card(cast(Story, records.story("JA3AM84J3NY000001")), "#4F8EBF", "red leather")
 	image = Image.open(io.BytesIO(png))

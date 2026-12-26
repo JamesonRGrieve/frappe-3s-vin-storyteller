@@ -33,6 +33,7 @@ SHIPPED = [
 	"0012_catalogue_records",
 	"0013_japan_missing_ranges",
 	"0014_listed_australian_cars",
+	"0015_label_provenance",
 ]
 
 
@@ -77,6 +78,44 @@ def test_australian_ranges_hold_only_the_unlisted_serials(caps_connection: sqlit
 	assert len(serials) == 25
 	assert 2 not in serials and 110 not in serials
 	assert serials[:3] == [4, 6, 8] and serials[-1] == 108
+
+
+def test_every_name_says_where_it_comes_from(caps_connection: sqlite3.Connection) -> None:
+	"""0015: a researched interior colour fills only a blank or MISSING name, with its evidence; a name already there
+	stays as it is, and is never credited to a factory catalogue, which holds none."""
+	caps_connection.executemany(
+		"INSERT INTO Interior VALUES (?, ?)",
+		[("14W", "MISSING"), ("31H", ""), ("01P", "MISSING"), ("18T", "Tan Leather, Power Seats"), ("77Q", "")],
+	)
+	caps_connection.executemany(
+		"INSERT INTO Exterior VALUES (?, ?, ?)",
+		[("X94", "Lamp Black", "Jet Black"), ("W32", "MISSING", "Another White")],
+	)
+	caps_connection.execute("INSERT INTO Model VALUES ('VR', 'Mitsubishi', '3000GT', 'VR-4')")
+	migrate(caps_connection, "sqlite")
+	interiors = {
+		code: (name, source, bool(basis))
+		for code, name, source, basis in caps_connection.execute(
+			"SELECT InteriorCode, Description, Provenance, Basis FROM Interior"
+		)
+	}
+	assert interiors["14W"] == ("Gray", "Factory document", True)
+	assert interiors["31H"][0] == "Charcoal" and interiors["31H"][2]
+	assert interiors["01P"] == ("Black", "ASA Japan 2008", True)
+	assert interiors["18T"] == ("Tan Leather, Power Seats", "Not recorded", False)
+	assert interiors["14D"][1] == "ASA General 2008"  # carried by European cars, and new to the table
+	assert interiors["77Q"] == ("", "", False)  # nothing known: still undecoded, and no source claimed
+	paints = {
+		code: sources
+		for code, *sources in caps_connection.execute(
+			"SELECT ExteriorCode, MitsubishiProvenance, DodgeProvenance FROM Exterior"
+		)
+	}
+	assert paints["X94"] == ["Not recorded", "1994 Dodge Stealth brochure"]
+	assert paints["W32"] == ["", "Not recorded"]  # the brochure prints another name for it
+	models = dict(caps_connection.execute("SELECT ModelCode, Provenance FROM Model"))
+	assert models["VR"] == "Michael Reid 2001 (from the VIN)" and models["G6"] == "ASA Japan 2008"
+	assert "" not in models.values()
 
 
 def test_existing_rows_are_named_for_the_1999_caps_build(caps_connection: sqlite3.Connection) -> None:

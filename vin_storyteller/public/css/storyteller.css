@@ -362,6 +362,8 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 		scrollbar-width: none; mask-image: linear-gradient(to right, black calc(100% - 40px), transparent);
 	}
 	.vst-code-nav::-webkit-scrollbar { display: none; }
+	/* In one row a link must keep its own width: the 44 px minimum below would let it shrink under its neighbour. */
+	.vst-code-nav a { flex: none; }
 	.vst-submit { flex: 1 1 100%; }
 	.vst-field input { font-size: 17px; letter-spacing: 0.06em; padding-right: 78px; }
 	.vst-count { right: 12px; }

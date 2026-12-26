@@ -69,6 +69,13 @@ def test_a_phone_sees_the_form_without_scrolling_past_the_header() -> None:
 	assert '<span class="vst-lede-more">' in page
 
 
+def test_a_phones_page_links_never_lie_on_each_other() -> None:
+	"""The links' 44 px minimum width let them shrink in the phone's one-row menu, so their names overlapped."""
+	text = (CSS / "storyteller.css").read_text()
+	phone = text[text.index("@media (max-width: 560px) {\n\t.vst {") :]
+	assert ".vst-code-nav a { flex: none; }" in phone[: phone.index("\n}\n")]
+
+
 def test_the_lost_page_actions_are_filled_buttons() -> None:
 	"""Check and Send were outlined like Reset, so neither read as the page's action."""
 	page = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "lostvins.html").read_text()

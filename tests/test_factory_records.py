@@ -128,12 +128,22 @@ def test_classification_and_equipment_items_come_from_the_catalogue(
 	labels(connection)
 	add_gto(connection)
 	story = cast(Story, records.story(GTO))
-	assert story.classification == Coded("MNGF", "GTO TWIN-TURBO,5FM/T")
+	assert story.classification == Coded("MNGF", "GTO TWIN-TURBO,5FM/T", "ASA Japan 2008")
 	assert story.equipment_items == (
-		Coded("K03", "LEATHER SEAT & ROOM TRIM"),
-		Coded("J50", "CD AUTO CHANGER"),
+		Coded("K03", "LEATHER SEAT & ROOM TRIM", "ASA Japan 2008"),
+		Coded("J50", "CD AUTO CHANGER", "ASA Japan 2008"),
 		Coded("ZZ1", MISSING),
 	)
+
+
+def test_a_story_cites_where_its_model_and_trim_names_come_from(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
+	add_gto(connection)
+	assert cast(Story, records.story(GTO)).name_source == "ASA Japan 2008"
+	assert cast(Story, records.story("JA3AM84J3NY000004")).name_source == "Not recorded"
+	add_record(connection, "Z16A-0011452", "Mitsubishi recall 1153", "qmark")  # a partial story cites it too
+	assert cast(Story, records.story("Z16A-0011452")).name_source == "ASA Japan 2008"
 
 
 def test_a_gtos_option_contents_follow_the_catalogue_window_not_its_us_model_year(
@@ -164,7 +174,7 @@ def test_a_destination_variant_falls_back_to_its_grade(
 		"'MJGFL2M', 'XA1', 'T87', '12A', '92033', '92', 'CAPS 1999')"
 	)
 	story = cast(Story, records.story("JA3AN74K3NY004600"))
-	assert story.classification == Coded("MJGFL2M", "ULTIMATE LINE,6FM/T")
+	assert story.classification == Coded("MJGFL2M", "ULTIMATE LINE,6FM/T", "CAPS 2004")
 	assert story.equipment_items == ()
 
 

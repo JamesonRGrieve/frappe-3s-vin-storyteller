@@ -94,6 +94,14 @@ LANGUAGE = "en"
 CODE_COLUMNS = {"paint": "p.Exterior", "interior": "p.Interior"}
 INDEX_COLUMNS = {"paint": "p.Exterior", "interior": "p.Interior", "option": "p.Equipment"}
 LABEL_TABLES = {"interior": ("Interior", "InteriorCode"), "option": ("Equipment", "EquipmentCode")}
+# Where the names on the stats page come from, by what is named.
+NAME_SOURCES = {
+	"models": "SELECT DISTINCT Provenance FROM Model",
+	"grades": "SELECT DISTINCT Source FROM ClassificationLabel",
+	"paint": "SELECT MitsubishiProvenance FROM Exterior UNION SELECT DodgeProvenance FROM Exterior",
+	"interior": "SELECT DISTINCT Provenance FROM Interior",
+	"options": "SELECT DISTINCT Source FROM OptionItem",
+}
 
 
 @dataclass(frozen=True)
@@ -236,15 +244,15 @@ class ProductionRecords:
 		"""A grade code and its catalogue description, exact or by its first four characters."""
 		grade = classification.strip()
 		row = self._one(
-			"SELECT Description FROM ClassificationLabel WHERE ModelCode = %s AND Classification = %s "
+			"SELECT Description, Source FROM ClassificationLabel WHERE ModelCode = %s AND Classification = %s "
 			"AND Language = %s ORDER BY Source DESC LIMIT 1",
 			(model_code, grade, LANGUAGE),
 		) or self._one(
-			"SELECT Description FROM ClassificationLabel WHERE ModelCode = %s AND SUBSTR(Classification, 1, 4) = %s "
-			"AND Language = %s ORDER BY Source DESC, Classification LIMIT 1",
+			"SELECT Description, Source FROM ClassificationLabel WHERE ModelCode = %s "
+			"AND SUBSTR(Classification, 1, 4) = %s AND Language = %s ORDER BY Source DESC, Classification LIMIT 1",
 			(model_code, grade[0:4], LANGUAGE),
 		)
-		return Coded(grade, row[0] if row else MISSING)
+		return Coded(grade, row[0], row[1]) if row else Coded(grade, MISSING)
 
 	def equipment_items(self, car: Car) -> tuple[Coded, ...]:
 		"""What the car's option code fits, from the catalogue entry whose production window holds the car's build
@@ -268,10 +276,11 @@ class ProductionRecords:
 		items: list[Coded] = []
 		for code in row[0].split(","):
 			label = self._one(
-				"SELECT Description FROM OptionItem WHERE ItemCode = %s AND Language = %s ORDER BY Source DESC LIMIT 1",
+				"SELECT Description, Source FROM OptionItem WHERE ItemCode = %s AND Language = %s "
+				"ORDER BY Source DESC LIMIT 1",
 				(code, LANGUAGE),
 			)
-			items.append(Coded(code, label[0] if label else MISSING))
+			items.append(Coded(code, label[0], label[1]) if label else Coded(code, MISSING))
 		return tuple(items)
 
 	def own_options(self, vin: str) -> tuple[str, str, tuple[str, ...]] | None:
@@ -352,8 +361,10 @@ class ProductionRecords:
 		car = self.car(vin)
 		if car is None:
 			return None
-		model = self._one("SELECT Manufacturer, Model, Trim FROM Model WHERE ModelCode = %s", (car.model,))
-		manufacturer, model_name, trim = model if model else (MISSING, MISSING, "")
+		model = self._one(
+			"SELECT Manufacturer, Model, Trim, Provenance FROM Model WHERE ModelCode = %s", (car.model,)
+		)
+		manufacturer, model_name, trim, name_source = model if model else (MISSING, MISSING, "", "")
 		paint = self.paint_row(car.exterior)
 
 		same_line = "ModelYear = %s AND Model = %s AND ModelCode = %s"
@@ -409,6 +420,7 @@ class ProductionRecords:
 				series=chassis,
 				equipment_items=(own := self.option_contents(car, vin))[0],
 				equipment_source=own[1],
+				name_source=name_source,
 			)
 
 		return Story(
@@ -455,6 +467,7 @@ class ProductionRecords:
 			series=chassis,
 			equipment_items=(contents := self.option_contents(car, vin))[0],
 			equipment_source=contents[1],
+			name_source=name_source,
 			features=self.features(car, contents[0]),
 			breakdowns=self.breakdowns(car),
 		)
@@ -547,11 +560,12 @@ class ProductionRecords:
 
 	def _line_tally(self, where: str, scoped: tuple[object, ...]) -> Tally:
 		return tally(
-			LineRow(year, manufacturer, model, trim, line_code, int(n))
-			for year, manufacturer, model, trim, line_code, n in self._rows(
-				"SELECT p.ModelYear, m.Manufacturer, m.Model, m.Trim, p.ModelCode, COUNT(*) FROM Production p "
+			LineRow(year, manufacturer, model, trim, line_code, int(n), source)
+			for year, manufacturer, model, trim, line_code, source, n in self._rows(
+				"SELECT p.ModelYear, m.Manufacturer, m.Model, m.Trim, p.ModelCode, m.Provenance, COUNT(*) "
+				"FROM Production p "
 				f"LEFT JOIN Model m ON m.ModelCode = p.Model WHERE {where} "
-				"GROUP BY p.ModelYear, p.Model, p.ModelCode, m.Manufacturer, m.Model, m.Trim",
+				"GROUP BY p.ModelYear, p.Model, p.ModelCode, m.Manufacturer, m.Model, m.Trim, m.Provenance",
 				scoped,
 			)
 		)
@@ -874,7 +888,11 @@ class ProductionRecords:
 			paint_aliases=self._paint_aliases(),
 			paint_names={c.strip(): d for c, d in self._descriptions("paint").items()},
 			interior_names={c.strip(): d for c, d in self._descriptions("interior").items()},
+			name_sources={kind: self._sources(query) for kind, query in NAME_SOURCES.items()},
 		)
+
+	def _sources(self, query: str) -> tuple[str, ...]:
+		return tuple(sorted(source for (source,) in self._rows(query, ()) if source))
 
 	# Car search on the stats page (search.py): every provenance, full VINs, region named as the charts name it.
 

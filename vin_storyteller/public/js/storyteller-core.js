@@ -16,14 +16,14 @@
  *   in_year: Position, in_model: Position, in_colour: Position, among_identical: Position, partial: boolean,
  *   classification: Coded, model_code: string, in_interior: Position, in_colours: Position, line_code: string,
  *   built_code: string, series: string, equipment_items: Coded[], features: string[], breakdowns: Breakdown[],
- *   equipment_source: string, vehicle_name: string, rarities: Rarity[], rarest: string | null,
+ *   equipment_source: string, name_source?: string, vehicle_name: string, rarities: Rarity[], rarest: string | null,
  * }} Story A story, as the API answers it (story.Story.as_dict)
  */
 /** @typedef {{manufacturer: string, name: string, source?: string}} MakerName */
 /** @typedef {{code: string, description: string, count: number}} Pairing */
 /** @typedef {{classification: Coded, model_year: string, items: Coded[], cars: number, source: string}} OptionFit */
 /** @typedef {{description: string, cars: number, decoded: boolean}} CatalogueItem */
-/** @typedef {{name: string, model_code: string, count: number}} LineCount */
+/** @typedef {{name: string, model_code: string, count: number, source?: string}} LineCount */
 /** @typedef {{model_year: string, count: number}} YearCount */
 /** @typedef {{source: string, cars: number, listed: number, by_line: LineCount[], first_built: string, last_built: string, items: CatalogueItem[]}} CatalogueOption */
 /**
@@ -55,12 +55,12 @@
  *   exploreHref: (story: Story | null | undefined, kind: string) => string | null,
  *   parseCodeRoute: (pathname: unknown, search: string | undefined) => CodeRoute | null,
  *   codeTitle: (page: CodePage) => string, codeNamesText: (page: CodePage) => string,
- *   nameSourceText: (source: string | undefined) => string, codeSourceText: (page: CodePage) => string,
+ *   nameSourceText: (source: string | undefined) => string, namesSourceText: (names: Coded[]) => string, codeSourceText: (page: CodePage) => string,
  *   spanText: (page: {first_built?: string, last_built?: string}) => string,
  *   shareText: (count: number, total: number) => string, pairingText: (p: Pairing) => string,
  *   fitParts: (fit: OptionFit) => {grade: string, items: string[], cars: string},
  *   indexEntryParts: (entry: CodeIndexEntry) => {code: string, description: string, total: string, models: string},
- *   catalogueParts: (catalogue: CatalogueOption) => {total: string, label: string, span: string, lines: [string, string][], rule: string, items: string[], some: string[], source: string},
+ *   catalogueParts: (catalogue: CatalogueOption) => {total: string, label: string, span: string, lines: [string, string, string][], rule: string, items: string[], some: string[], source: string},
  *   equipmentHeading: (story: Story) => string, equipmentCodeText: (story: Story) => string,
  *   normalizeVin: (raw: unknown) => string, normalizeName: (raw: unknown) => string,
  *   isValidVin: (vin: string) => boolean, isChassisNumber: (raw: unknown) => boolean, isFrameNumber: (raw: unknown) => boolean,
@@ -523,6 +523,12 @@
 	 * @returns {string}
 	 */
 	const nameSourceText = (source) => (source ? __("Name source: {0}", [source]) : "");
+	// The same for several names listed together: each source once.
+	/**
+	 * @param {Coded[]} names
+	 * @returns {string}
+	 */
+	const namesSourceText = (names) => nameSourceText([...new Set(names.map((n) => n.source).filter(Boolean))].join(", "));
 
 	// A code page's source line: one source, or each manufacturer's where they differ, and the evidence in words.
 	/**
@@ -611,7 +617,7 @@
 	};
 	/**
 	 * @param {CatalogueOption} catalogue
-	 * @returns {{total: string, label: string, span: string, lines: [string, string][], rule: string, items: string[], some: string[], source: string}}
+	 * @returns {{total: string, label: string, span: string, lines: [string, string, string][], rule: string, items: string[], some: string[], source: string}}
 	 */
 	function catalogueParts(catalogue) {
 		const listed = catalogue.listed;
@@ -645,7 +651,7 @@
 					? __("car with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records")
 					: __("cars with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records"),
 			span,
-			lines: catalogue.by_line.map((line) => [`${line.name} (${line.model_code})`, formatNumber(line.count)]),
+			lines: catalogue.by_line.map((line) => [`${line.name} (${line.model_code})`, formatNumber(line.count), line.source || ""]),
 			rule,
 			items: decoded.map(itemText),
 			some: catalogue.items.filter((item) => !item.decoded).map(itemText),
@@ -1002,6 +1008,7 @@
 		positionText,
 		codedText,
 		nameSourceText,
+		namesSourceText,
 		codeSourceText,
 		builtText,
 		provenanceText,

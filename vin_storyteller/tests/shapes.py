@@ -69,6 +69,7 @@ class StatsBody(TypedDict):
 	models: list[str]
 	regions: list[RegionBody]
 	facets: dict[str, FacetBody]
+	name_sources: dict[str, list[str]]
 
 
 def stats_of(body: dict[str, object]) -> StatsBody:

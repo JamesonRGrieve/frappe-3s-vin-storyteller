@@ -44,6 +44,20 @@
 		return node;
 	}
 
+	// A name with its source under it, or the name alone when no source is known.
+	/**
+	 * @param {string} name
+	 * @param {string | undefined} source
+	 * @returns {string | Node}
+	 */
+	function sourced(name, source) {
+		const cited = core.nameSourceText(source);
+		if (!cited) return name;
+		const cell = element("span", "", name);
+		cell.append(element("span", "vst-spec-source", cited));
+		return cell;
+	}
+
 	// A link when there is an address, else plain text.
 	/**
 	 * @param {string | null} href
@@ -168,7 +182,7 @@
 		);
 		/** @type {HTMLElement} */ (section.querySelector(".vst-code-lines tbody")).replaceChildren(
 			...page.by_line.map((l) =>
-				row([`${l.name} (${l.model_code})`, core.formatNumber(l.count), core.shareText(l.count, page.total)]),
+				row([sourced(`${l.name} (${l.model_code})`, l.source), core.formatNumber(l.count), core.shareText(l.count, page.total)]),
 			),
 		);
 
@@ -197,6 +211,8 @@
 				const items = element("ul", "vst-equipment-list");
 				items.append(...parts.items.map((text) => element("li", "", text)));
 				item.append(items);
+				const cited = [core.nameSourceText(fit.classification.source), core.equipmentSourceText(fit.source)].filter(Boolean);
+				item.append(...cited.map((text) => element("span", "vst-spec-source", text)));
 				return item;
 			}),
 		);
@@ -224,7 +240,9 @@
 		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-total")).textContent = parts.total;
 		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-label")).textContent = parts.label;
 		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-span")).textContent = parts.span;
-		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-lines tbody")).replaceChildren(...parts.lines.map(row));
+		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-lines tbody")).replaceChildren(
+			...parts.lines.map(([name, count, source]) => row([sourced(name, source), count])),
+		);
 		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-rule")).textContent = parts.rule;
 		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-items")).replaceChildren(...parts.items.map((text) => element("li", "", text)));
 		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-some")).replaceChildren(...parts.some.map((text) => element("li", "", text)));

@@ -401,9 +401,9 @@
 		/** @type {HTMLElement} */ (result.querySelector(".vst-spec tbody")).replaceChildren(
 			specRow(__("Model year"), story.model_year || __("Not known")),
 			specRow(__("Manufacturer"), story.manufacturer),
-			specRow(__("Model"), story.model),
-			specRow(__("Trim"), story.trim || "—"),
-			...(story.classification?.code ? [specRow(__("Grade"), core.codedText(story.classification))] : []),
+			specRow(__("Model"), story.model, null, story.name_source),
+			specRow(__("Trim"), story.trim || "—", null, story.trim ? story.name_source : ""),
+			...(story.classification?.code ? [specRow(__("Grade"), core.codedText(story.classification), null, story.classification.source)] : []),
 			exteriorRow(root, story),
 			specRow(__("Interior colour"), core.codedText(story.interior), codeLink(root, "interior", story.interior.code), story.interior.source),
 			specRow(
@@ -415,7 +415,7 @@
 		);
 		const items = [...core.equipmentItemsText(story.equipment_items || []), ...core.featuresText(story.features)];
 		const fitted = /** @type {HTMLElement} */ (result.querySelector(".vst-equipment"));
-		const source = core.equipmentSourceText(story.equipment_source);
+		const source = core.equipmentSourceText(story.equipment_source) || core.namesSourceText(story.equipment_items || []);
 		/** @type {HTMLElement} */ (fitted.querySelector(".vst-equipment-list")).replaceChildren(
 			...items.map((text) => element("li", "", text)),
 			...(source && items.length ? [element("li", "vst-equipment-source", source)] : []),

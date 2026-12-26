@@ -22,7 +22,7 @@
  *   option_records: Facet<CodedValue>, rarity: Facet<RarityValue>, colours: Facet<ColourValue>,
  * }} StatsFacets
  */
-/** @typedef {{total: number, years: string[], models: string[], regions: StatsRegion[], facets: StatsFacets}} Stats The stats API's answer */
+/** @typedef {{total: number, years: string[], models: string[], regions: StatsRegion[], facets: StatsFacets, name_sources?: Record<string, string[]>}} Stats The stats API's answer */
 /** @typedef {{model: string[], market: string[], region: string[], from: string, to: string}} Filter */
 /**
  * @template V
@@ -56,7 +56,7 @@
 /** @typedef {{market: string, model_year: string}} MarketYear */
 /**
  * @typedef {{
- *   MODEL_ORDER: readonly string[], OTHER: string, formatNumber: (n: number | string) => string,
+ *   nameSourcesText: (stats: Stats) => string, MODEL_ORDER: readonly string[], OTHER: string, formatNumber: (n: number | string) => string,
  *   percent: (count: number, total: number) => string, modelSlot: (model: string) => number,
  *   orderedModels: (models: Iterable<string>) => string[], emptyFilter: () => Filter,
  *   rowTest: (stats: Stats, filter: Filter) => (row: FacetRow) => boolean | undefined,
@@ -1061,7 +1061,28 @@
 		};
 	}
 
+	// Where the names on the page come from, by what is named.
+	/** @type {Record<string, string>} */
+	const NAMED = {
+		models: __("models and trims"),
+		grades: __("grades"),
+		paint: __("paints"),
+		interior: __("interiors"),
+		options: __("options"),
+	};
+	/**
+	 * @param {Stats} stats
+	 * @returns {string}
+	 */
+	function nameSourcesText(stats) {
+		const cited = Object.entries(stats.name_sources || {})
+			.filter(([kind, sources]) => NAMED[kind] && sources.length)
+			.map(([kind, sources]) => `${NAMED[kind]}: ${sources.join(", ")}`);
+		return cited.length ? __("Name sources: {0}.", [cited.join("; ")]) : "";
+	}
+
 	/** @type {typeof globalThis & {VinStatsCore: StatsCoreApi}} */ (globalThis).VinStatsCore = Object.freeze({
+		nameSourcesText,
 		MODEL_ORDER,
 		OTHER,
 		formatNumber,

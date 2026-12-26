@@ -13,6 +13,12 @@ vm.runInContext(source, sandbox);
 const core = sandbox.VinStatsCore;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
+test("the page says where its names come from, by what is named", () => {
+	const name_sources = { models: ["ASA Japan 2008", "Owner listings"], grades: [], interior: ["Factory document"], other: ["x"] };
+	assert.equal(core.nameSourcesText({ name_sources }), "Name sources: models and trims: ASA Japan 2008, Owner listings; interiors: Factory document.");
+	assert.equal(core.nameSourcesText({}), "");
+});
+
 // The API's shape (stats.build_stats): rows are [year, model, region, value, cars].
 const STATS = {
 	total: 100,

@@ -85,6 +85,9 @@ test("a name's source is cited, each manufacturer's where they differ", () => {
 	assert.equal(core.codeSourceText({ names: [], source: "Factory document", basis: "A window sticker" }), "Name source: Factory document. A window sticker");
 	assert.equal(core.codeSourceText({}), "");
 	assert.equal(core.nameSourceText(undefined), "");
+	const items = [{ source: "CAPS 2004" }, { source: "CAPS 2004" }, {}, { source: "ASA Japan 2008" }];
+	assert.equal(core.namesSourceText(items), "Name source: CAPS 2004, ASA Japan 2008");
+	assert.equal(core.namesSourceText([{ code: "ZZ1", description: "MISSING" }]), "");
 });
 
 test("codeTitle and codeNamesText", () => {
@@ -148,7 +151,7 @@ test("an index row counts catalogue cars apart from the factory total", () => {
 test("catalogueParts decodes by the 3-cars rule and says where the cars came from", () => {
 	const catalogue = {
 		source: "PartsSouq 2026-11", cars: 658, listed: 658, first_built: "June 1992", last_built: "March 1998",
-		by_line: [{ manufacturer: "Mitsubishi", model: "3000GT", trim: "Twin Turbo (LHD)", model_code: "Z16A", count: 658, name: "Mitsubishi 3000GT Twin Turbo (LHD)" }],
+		by_line: [{ manufacturer: "Mitsubishi", model: "3000GT", trim: "Twin Turbo (LHD)", model_code: "Z16A", count: 658, source: "ASA General 2008", name: "Mitsubishi 3000GT Twin Turbo (LHD)" }],
 		items: [
 			{ description: "GERMANY SPEC", cars: 658, decoded: true },
 			{ description: "SEAT HEATER", cars: 65, decoded: false },
@@ -158,7 +161,7 @@ test("catalogueParts decodes by the 3-cars rule and says where the cars came fro
 	assert.equal(parts.total, "658");
 	assert.match(parts.label, /^cars with this code on record from Mitsubishi's online parts catalogue, counted apart/);
 	assert.equal(parts.span, "The first was built in June 1992, and the last in March 1998.");
-	assert.deepEqual(parts.lines, [["Mitsubishi 3000GT Twin Turbo (LHD) (Z16A)", "658"]]);
+	assert.deepEqual(parts.lines, [["Mitsubishi 3000GT Twin Turbo (LHD) (Z16A)", "658", "ASA General 2008"]]);
 	assert.deepEqual(parts.items, ["GERMANY SPEC"]);
 	assert.deepEqual(parts.some, ["SEAT HEATER · 65 of 658 cars"]);
 	assert.match(parts.rule, /658 cars' own option lists: each item at least 3 of them, and at least half, list/);

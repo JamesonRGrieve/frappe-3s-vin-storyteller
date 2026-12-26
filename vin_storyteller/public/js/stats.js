@@ -440,6 +440,7 @@
 			this.buildSearch();
 			/** @type {FiltersForm} */ (this.root.querySelector(".vst-stats-filters")).hidden = false;
 			/** @type {HTMLElement} */ (this.root.querySelector(".vst-stats-body")).hidden = false;
+			/** @type {HTMLElement} */ (this.root.querySelector(".vst-stats-names")).textContent = core.nameSourcesText(this.stats);
 			this.render();
 			this.followSize();
 			globalThis.addEventListener("popstate", () => {

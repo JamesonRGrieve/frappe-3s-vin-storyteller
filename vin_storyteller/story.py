@@ -470,6 +470,8 @@ class Story:
 	# Where equipment_items came from: '' for Mitsubishi's catalogue entry for the code, else the source of the
 	# car's own option list (e.g. 'PartsSouq 2026-11'), whose items carry no item codes.
 	equipment_source: str = ""
+	# Where the maker, model and trim names come from (Model.Provenance, migration 0015).
+	name_source: str = ""
 
 	@property
 	def vehicle_name(self) -> str:
@@ -567,6 +569,7 @@ class LineCount:
 	trim: str
 	model_code: str
 	count: int
+	source: str = ""  # where the maker, model and trim names come from
 
 	@property
 	def name(self) -> str:
@@ -586,6 +589,7 @@ class LineRow:
 	trim: str | None
 	model_code: str
 	count: int
+	source: str | None = None  # of its names
 
 
 @dataclass(frozen=True)
@@ -601,12 +605,14 @@ def tally(rows: Iterable[LineRow]) -> Tally:
 	models: dict[str, int] = {}
 	years: dict[str, int] = {}
 	lines: dict[tuple[str, str, str, str], int] = {}
+	sources: dict[tuple[str, str, str, str], str] = {}
 	for row in rows:
 		models[model_name(row.model)] = models.get(model_name(row.model), 0) + row.count
 		year = full_year(row.model_year) if row.model_year else ""
 		years[year] = years.get(year, 0) + row.count
 		line = (row.manufacturer or "", row.model or "", row.trim or "", row.model_code)
 		lines[line] = lines.get(line, 0) + row.count
+		sources.setdefault(line, row.source or "")
 	return Tally(
 		total=sum(models.values()),
 		by_model=tuple(
@@ -615,7 +621,7 @@ def tally(rows: Iterable[LineRow]) -> Tally:
 		by_year=tuple(YearCount(y, n) for y, n in sorted(years.items())),
 		by_line=tuple(
 			sorted(
-				(LineCount(*line, n) for line, n in lines.items()),
+				(LineCount(*line, n, sources[line]) for line, n in lines.items()),
 				key=lambda c: (-c.count, c.name, c.model_code),
 			)
 		),

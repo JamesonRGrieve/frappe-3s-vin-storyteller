@@ -38,7 +38,7 @@ def test_a_paint_page_counts_its_cars_by_model_year_and_line(records: Production
 	)
 	assert page.by_model == (ModelCount("3000GT", 5),)
 	assert page.by_year == (YearCount("1991", 1), YearCount("1992", 4))
-	assert page.by_line == (LineCount("Mitsubishi", "3000GT", "VR-4", "Z16A", 5),)
+	assert page.by_line == (LineCount("Mitsubishi", "3000GT", "VR-4", "Z16A", 5, "Not recorded"),)
 	assert page.by_line[0].name == "Mitsubishi 3000GT VR-4"
 	assert page.first_built == "the 1st production period of October, 1990"
 	assert page.last_built == "the 2nd production period of March, 1992"
@@ -93,7 +93,7 @@ def test_an_option_page_says_what_the_code_fits_per_grade_and_year(
 	assert page.description == MISSING
 	assert page.fits == (
 		OptionFit(
-			classification=Coded("MNGF", "GTO TWIN-TURBO,5FM/T"),
+			classification=Coded("MNGF", "GTO TWIN-TURBO,5FM/T", "ASA Japan 2008"),
 			model_year="1992",
 			items=(
 				Coded("K03", "LEATHER SEAT & ROOM TRIM"),
@@ -192,6 +192,7 @@ def test_a_page_as_dict_names_its_lines(records: ProductionRecords) -> None:
 			"trim": "VR-4",
 			"model_code": "Z16A",
 			"count": 5,
+			"source": "Not recorded",
 			"name": "Mitsubishi 3000GT VR-4",
 		}
 	]

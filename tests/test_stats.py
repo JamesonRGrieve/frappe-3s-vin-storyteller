@@ -251,6 +251,17 @@ def test_facets_name_their_values(connection: sqlite3.Connection, records: Produ
 	assert set(by(stats, "models")) == {"3000GT", "Stealth", "GTO", "Other"}
 
 
+def test_the_stats_say_where_their_names_come_from(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
+	catalogue(connection)
+	sources = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))["name_sources"]
+	assert sources["grades"] == ["ASA General 2008", "ASA Japan 2008", "CAPS 2004"]
+	assert "ASA Japan 2008" in sources["models"] and "Not recorded" in sources["paint"]
+	assert sources["options"] == ["ASA General 2008"]
+	assert "" not in sources["interior"]  # a code without a name has no source to give
+
+
 def test_rarity_counts_cars_by_their_exact_specs_run(
 	connection: sqlite3.Connection, records: ProductionRecords
 ) -> None:

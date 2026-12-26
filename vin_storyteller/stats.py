@@ -288,6 +288,7 @@ class Catalogue:
 		None  # (model code, option, grade, year)
 	)
 	item_names: dict[str, str] | None = None
+	name_sources: dict[str, tuple[str, ...]] | None = None  # what is named -> where its names come from
 
 	def items(
 		self,
@@ -440,6 +441,7 @@ def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue) -> dict[str, obj
 			}
 			for facet in FACETS
 		},
+		"name_sources": {kind: list(found) for kind, found in (catalogue.name_sources or {}).items()},
 	}
 
 

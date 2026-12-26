@@ -163,7 +163,9 @@ def test_a_european_option_page_counts_its_catalogue_cars_apart(records: Product
 	assert page.total == 0 and page.by_model == () and page.by_line == () and page.fits == ()
 	catalogue = cast(CatalogueOption, page.catalogue)
 	assert (catalogue.source, catalogue.cars, catalogue.listed) == (SOURCE, 293, 293)
-	assert catalogue.by_line == (LineCount("Mitsubishi", "3000GT", "Twin Turbo (RHD)", "Z16A", 293),)
+	assert catalogue.by_line == (
+		LineCount("Mitsubishi", "3000GT", "Twin Turbo (RHD)", "Z16A", 293, "ASA General 2008"),
+	)
 	assert [y.model_year for y in catalogue.by_year] == ["1993", "1994", "1995"]
 	assert sum(y.count for y in catalogue.by_year) == 293
 	assert (catalogue.first_built, catalogue.last_built) == ("June 1992", "December 1994")

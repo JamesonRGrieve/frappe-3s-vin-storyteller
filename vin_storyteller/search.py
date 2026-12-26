@@ -30,7 +30,6 @@ LIST_MAX = 20  # values of one repeated filter
 LINE_PATTERN = re.compile(r"^[A-Z0-9]{2}$")  # a Model key: 'VR', 'TT', 'G6', 'AU'
 # A build month 'YYMM' or production period 'YYMMP'.
 BUILT_PATTERN = re.compile(r"^[0-9]{2}(0[1-9]|1[0-2])[1-3]?$")
-SERIES = ("us", "jdm", "export", "au")  # story.MARKET_MODELS's numbering series, plus North America ('us')
 SORTS = ("", "vin", "built", "paint", "interior", "option", "grade")  # '' = model year, then VIN
 BREAKDOWN_TOP = 12  # values a breakdown names; the rest are summed as 'other'
 
@@ -144,8 +143,9 @@ def parse_query(params: Mapping[str, object], platform: Platform) -> SearchQuery
 	if params.get("built"):
 		built_from = built_to = _built(params, "built")
 	series = str(params.get("series") or "").strip().lower()
-	if series and series not in SERIES:
-		raise InvalidSearch(_("series must be one of {0}").format(", ".join(SERIES)))
+	known = (platform.home_market, *platform.markets)
+	if series and series not in known:
+		raise InvalidSearch(_("series must be one of {0}").format(", ".join(known)))
 	sort = str(params.get("sort") or "").strip().lower()
 	if sort not in SORTS:
 		raise InvalidSearch(_("sort must be one of {0}").format(", ".join(s for s in SORTS if s)))
@@ -228,9 +228,6 @@ def found_car(row: Row, region: Region) -> FoundCar:
 
 
 MISSING_MAX = 500  # missing ranges one answer lists
-NORTH_AMERICAN_REGIONS = {"Federal (49-state)", "California", "Canada"}
-AUSTRALIAN_YEARS = {"92", "93", "94", "95"}  # the 117 Australian cars' year letters N, P, R, S
-FULL_VIN = re.compile(r"^[A-HJ-NPR-Z0-9]{17}$")
 
 
 @dataclass(frozen=True)
@@ -244,52 +241,6 @@ class MissingEntry:
 	last: str
 	count: int
 	note: str
-
-
-MISSING_MARKET_NAMES = (("us", "North America"), ("au", "Australia"), ("jp", "Japan"))
-CHASSIS_NUMBER = re.compile(r"^(Z1[56]A)-?0([0-9]{6})$")  # a Japanese GTO's: Z16A-0011338
-
-
-def missing_markets(query: SearchQuery) -> tuple[str, ...]:
-	"""Which missing-range markets ('us', 'au', 'jp') the query's model, market and region filters can cover."""
-	markets = {"us", "au", "jp"}
-	if query.models:
-		if "Stealth" not in query.models and "3000GT" not in query.models:
-			markets &= {"jp"}
-		if "3000GT" not in query.models:
-			markets.discard("au")  # the Australian cars are 3000GTs
-		if "GTO" not in query.models:
-			markets.discard("jp")  # the Japanese cars are GTOs
-	chosen = set(query.markets) | {
-		"North America" if r in NORTH_AMERICAN_REGIONS or r.startswith("North America") else r
-		for r in query.regions
-	}
-	if chosen:
-		markets &= {m for m, name in MISSING_MARKET_NAMES if name in chosen}
-	return tuple(sorted(markets))
-
-
-def searched_serial(text: str) -> tuple[str, str, str] | None:
-	"""(market or '', year letter or chassis model or '', serial) a search text names: a full US/Australian VIN, a
-	Japanese chassis number ('jp', 'Z16A', '011338'), or a 6-digit serial."""
-	if FULL_VIN.match(text):
-		if text.startswith(("JA3", "JB3")):
-			return "us", text[9], text[11:]
-		if text.startswith("JMF"):
-			return "au", text[9], text[11:]
-		return None
-	chassis = CHASSIS_NUMBER.match(text)
-	if chassis:
-		return "jp", chassis[1], chassis[2]
-	if re.fullmatch(r"[0-9]{6}", text):
-		return "", "", text
-	return None
-
-
-def chassis_on_record_key(text: str) -> str:
-	"""A Japanese chassis number as the record stores it ('Z16A-0011338'), or "" for any other text."""
-	chassis = CHASSIS_NUMBER.match(text)
-	return f"{chassis[1]}-0{chassis[2]}" if chassis else ""
 
 
 def missing_entry(row: Row, vin: str = "") -> MissingEntry:

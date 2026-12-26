@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+	from vin_storyteller.search import SearchQuery
 	from vin_storyteller.stats import Region
 	from vin_storyteller.story import Gap
 
@@ -41,6 +42,26 @@ class RegionOf(Protocol):
 
 
 @dataclass(frozen=True)
+class SearchedNumber:
+	"""The car a search text names, as the known missing ranges (table MissingRange) are kept."""
+
+	market: str  # the ranges' market, or "" for a serial alone
+	serial: str
+	key: str = ""  # the whole number as the record stores it, "" for a serial alone
+	model_year: str | None = None  # only ranges of this model year; None for any
+	pattern: str | None = None  # only ranges with this VinPattern; None for any
+
+
+@dataclass(frozen=True)
+class MissingNumbers:
+	"""How a search finds the platform's known missing ranges."""
+
+	markets: Callable[[SearchQuery], tuple[str, ...]]  # the ranges' markets its filters can cover
+	searched: Callable[[str], SearchedNumber | None]
+	undated_years: frozenset[str]  # 'YY': the model years that ranges with no year of their own may be
+
+
+@dataclass(frozen=True)
 class Platform:
 	numbers: tuple[NumberKind, ...]  # tried in order
 	invalid_number: str  # marked with _lt: what to say to text that is none of them
@@ -55,6 +76,7 @@ class Platform:
 	region_note: Callable[[Region], str]  # what a region means, for the statistics page's explanations
 	names_a_market: Callable[[str], bool]  # whether an option item's text names a market, not equipment
 	generation: Callable[[str], str]  # a full model year's generation
+	missing: MissingNumbers
 
 	def market_of(self, model: str) -> str:
 		"""Which market's numbering a car's positions and totals count within, from its Model key."""

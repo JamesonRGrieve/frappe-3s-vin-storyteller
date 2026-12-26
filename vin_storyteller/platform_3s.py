@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from vin_storyteller.messages import _, _lt
+from vin_storyteller.missing_3s import MISSING_NUMBERS
 from vin_storyteller.platform import NumberKind, Platform
 from vin_storyteller.regions_3s import generation, region_note, region_of, spec_market
 from vin_storyteller.story import (
@@ -86,4 +87,5 @@ THREE_S = Platform(
 	region_note=region_note,
 	names_a_market=_names_a_market,
 	generation=generation,
+	missing=MISSING_NUMBERS,
 )

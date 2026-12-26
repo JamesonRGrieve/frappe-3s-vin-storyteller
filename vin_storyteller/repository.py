@@ -16,7 +16,6 @@ from typing import cast
 from vin_storyteller.dbapi import Connection, Row
 from vin_storyteller.platform import Platform
 from vin_storyteller.search import (
-	AUSTRALIAN_YEARS,
 	MAX_SCAN,
 	MISSING_MAX,
 	PAGE_SIZE,
@@ -24,13 +23,10 @@ from vin_storyteller.search import (
 	MissingEntry,
 	MissingGroup,
 	SearchQuery,
-	chassis_on_record_key,
 	found_car,
 	in_built_range,
 	missing_entry,
 	missing_groups,
-	missing_markets,
-	searched_serial,
 	sorted_cars,
 )
 from vin_storyteller.stats import Catalogue, StatsRow, destination_code, destination_digits
@@ -40,7 +36,6 @@ from vin_storyteller.story import (
 	GROUP_MARKER,
 	MISSING,
 	PLACEHOLDER_CODES,
-	YEAR_CODES,
 	Breakdown,
 	CatalogueOption,
 	Coded,
@@ -1000,15 +995,16 @@ class ProductionRecords:
 		return missing_groups(list(self._missing(query)))
 
 	def _missing(self, query: SearchQuery) -> tuple[MissingEntry, ...]:
-		named = searched_serial(query.text) if query.text else None
+		rules = self.platform.missing
+		named = rules.searched(query.text) if query.text else None
 		if not named and not query.missing_only:
 			return ()
-		markets = missing_markets(query)
-		if named and named[0]:
-			markets = tuple(m for m in markets if m == named[0])
+		markets = rules.markets(query)
+		if named and named.market:
+			markets = tuple(m for m in markets if m == named.market)
 		if not markets:
 			return ()
-		whole = query.text if named and len(query.text) == 17 else chassis_on_record_key(query.text)
+		whole = named.key if named else ""
 		if whole and self._one("SELECT 1 FROM Production WHERE VIN = %s", (whole,)):
 			return ()  # on record: not missing
 		where: list[str] = ["Market IN (" + ", ".join(["%s"] * len(markets)) + ")"]
@@ -1017,19 +1013,18 @@ class ProductionRecords:
 			years = list(query.model_years())
 			if not years:
 				return ()
-			australian = bool(set(years) & AUSTRALIAN_YEARS)
+			undated = not rules.undated_years.isdisjoint(years)
 			where.append("(ModelYear IN (" + ", ".join(["%s"] * len(years)) + ") OR ModelYear = %s)")
-			params += [*years, "" if australian else "-"]
+			params += [*years, "" if undated else "-"]
 		if named:
-			market, letter, serial = named
 			where.append("FirstSerial <= %s AND LastSerial >= %s")
-			params += [serial, serial]
-			if letter and market == "us":
+			params += [named.serial, named.serial]
+			if named.model_year is not None:
 				where.append("ModelYear = %s")
-				params.append(YEAR_CODES.get(letter, ""))
-			if market == "jp":
+				params.append(named.model_year)
+			if named.pattern is not None:
 				where.append("VinPattern = %s")
-				params.append(f"{letter}-0")  # Z16A's numbers, not Z15A's
+				params.append(named.pattern)
 		rows = self._rows(
 			"SELECT Market, ModelYear, VinPattern, FirstSerial, LastSerial, Note FROM MissingRange "
 			f"WHERE {' AND '.join(where)} ORDER BY Market DESC, ModelYear, FirstSerial",

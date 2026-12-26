@@ -13,6 +13,8 @@ import pytest
 
 from vin_storyteller.answer import RecordsUnavailable, answer, share_story
 from vin_storyteller.assets import git_commit
+from vin_storyteller.missing_3s import missing_markets, searched_number
+from vin_storyteller.platform import SearchedNumber
 from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import Listed, RecordRefused, add_listed_record
 from vin_storyteller.regions_3s import AUSTRALIA, _title, region_note, region_of
@@ -22,10 +24,7 @@ from vin_storyteller.search import (
 	FoundCar,
 	InvalidSearch,
 	breakdown,
-	chassis_on_record_key,
-	missing_markets,
 	parse_query,
-	searched_serial,
 )
 from vin_storyteller.stats import Region, _month
 from vin_storyteller.story import (
@@ -166,15 +165,17 @@ def test_the_stealth_alone_has_no_australian_missing_ranges() -> None:
 
 
 def test_an_export_vin_names_no_missing_range() -> None:
-	assert searched_serial("JMAXXXXXXXXXXXXXX") is None
+	assert searched_number("JMAXXXXXXXXXXXXXX") is None
 
 
 def test_a_japanese_chassis_number_names_its_model_and_serial() -> None:
-	assert searched_serial("Z16A-0011338") == ("jp", "Z16A", "011338")
-	assert searched_serial("Z15A0300002") == ("jp", "Z15A", "300002")
-	assert searched_serial("Z16A-1011338") is None  # the ranges hold numbers below a million
-	assert chassis_on_record_key("Z16A0011338") == "Z16A-0011338"
-	assert chassis_on_record_key("JA3AM84J3NY000001") == ""
+	found = SearchedNumber("jp", "011338", key="Z16A-0011338", pattern="Z16A-0")
+	assert searched_number("Z16A-0011338") == searched_number("Z16A0011338") == found
+	found = SearchedNumber("jp", "300002", key="Z15A-0300002", pattern="Z15A-0")
+	assert searched_number("Z15A0300002") == found
+	assert searched_number("Z16A-1011338") is None  # the ranges hold numbers below a million
+	vin = "JA3AM84J3NY000001"
+	assert searched_number(vin) == SearchedNumber("us", "000001", key=vin, model_year="92")
 
 
 def test_a_breakdown_names_its_top_values_and_sums_the_rest() -> None:

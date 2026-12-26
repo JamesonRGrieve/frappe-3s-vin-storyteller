@@ -159,7 +159,8 @@ def code(kind: str = "", code: str = "", model: str = "") -> dict[str, object]:
 	"""A paint, interior or option code's page: its production stats from the factory records."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	return _cached(
-		page_key(kind, code, model), lambda: code_answer(kind, code, model, _records, (pymysql.MySQLError,))
+		page_key(kind, code, model),
+		lambda: code_answer(kind, code, model, THREE_S, _records, (pymysql.MySQLError,)),
 	)
 
 
@@ -256,7 +257,7 @@ def share(vin: str = "") -> Response:
 		return Response(_(NOT_ON_RECORD), status=404, mimetype="text/plain")
 	story, (_paint, hint), _interior = found
 	page, image = _share_urls(story.vin)
-	return Response(preview_html(story, page, image, hint), mimetype="text/html")
+	return Response(preview_html(story, THREE_S, page, image, hint), mimetype="text/html")
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -275,7 +276,7 @@ def share_image(vin: str = "") -> Response:
 		if found is None:
 			return Response(_(NOT_ON_RECORD), status=404, mimetype="text/plain")
 		story, (paint, hint), interior = found
-		png = render_card(story, paint, hint, interior)
+		png = render_card(story, THREE_S, paint, hint, interior)
 		frappe.cache.set_value(key, png, expires_in_sec=SHARE_CACHE_S)
 	response = Response(png, mimetype="image/png")
 	response.headers["Cache-Control"] = f"public, max-age={SHARE_CACHE_S}"

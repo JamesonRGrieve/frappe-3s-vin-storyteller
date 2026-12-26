@@ -47,18 +47,19 @@ def test_a_partial_story_has_no_places_or_badge_and_says_what_isnt_recorded(part
 	assert (text.built, text.position, text.positions, text.rarity, text.tier) == ("", "", (), "", None)
 	assert (text.paint, text.interior) == ("Not on record", "Not on record")
 	assert "Paint:" not in text.description and "Interior:" not in text.description
-	assert drawn(render_card(partial, None)) == (WIDTH, HEIGHT)
+	assert drawn(render_card(partial, THREE_S, None)) == (WIDTH, HEIGHT)
 
 
 def test_a_partial_storys_options_fill_one_column_then_two_with_a_count_of_the_rest(partial: Story) -> None:
 	few = replace(partial, equipment_items=(Coded("K03", "LEATHER SEAT & ROOM TRIM"), Coded("J50", MISSING)))
 	assert card_text(few).options == ("LEATHER SEAT & ROOM TRIM", "Item J50")
-	assert drawn(render_card(few, "#4F8EBF")) == (WIDTH, HEIGHT)  # one column: every item fits on a line
+	# One column: every item fits on a line.
+	assert drawn(render_card(few, THREE_S, "#4F8EBF")) == (WIDTH, HEIGHT)
 	long = "A FACTORY OPTION ITEM WHOSE CATALOGUE TEXT RUNS FAR PAST WHAT ONE COLUMN OF THE CARD CAN HOLD"
 	many = replace(partial, equipment_items=tuple(Coded(f"X{i:02}", f"{long} {i}") for i in range(40)))
-	assert drawn(render_card(many, "#4F8EBF")) == (WIDTH, HEIGHT)  # two columns, wrapped, '+N more'
+	assert drawn(render_card(many, THREE_S, "#4F8EBF")) == (WIDTH, HEIGHT)  # two columns, wrapped, '+N more'
 	wrapped = replace(partial, equipment_items=tuple(Coded(f"X{i:02}", f"{long} {i}") for i in range(3)))
-	assert drawn(render_card(wrapped, "#4F8EBF")) == (WIDTH, HEIGHT)  # two columns, all of it shown
+	assert drawn(render_card(wrapped, THREE_S, "#4F8EBF")) == (WIDTH, HEIGHT)  # two columns, all of it shown
 
 
 def test_a_code_the_record_doesnt_name_is_described_by_its_hint_or_its_code(
@@ -76,7 +77,8 @@ def test_the_rarest_badges_are_iridescent(records: ProductionRecords, total: int
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	rare = replace(story, among_identical=Position(1, total))
 	assert card_text(rare).tier == ("one_of_one" if total == 1 else "one_of_two")
-	assert drawn(render_card(rare, "#4F8EBF", "Red leather", ("#7E1F24", "leather"))) == (WIDTH, HEIGHT)
+	card = render_card(rare, THREE_S, "#4F8EBF", "Red leather", ("#7E1F24", "leather"))
+	assert drawn(card) == (WIDTH, HEIGHT)
 
 
 @pytest.mark.parametrize(
@@ -92,14 +94,15 @@ def test_the_interior_material_comes_from_its_description_first(
 
 def test_a_cloth_interior_is_drawn_woven(records: ProductionRecords) -> None:
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
-	assert drawn(render_card(story, "#4F8EBF", "Blue cloth", ("#33415C", "cloth"))) == (WIDTH, HEIGHT)
+	card = render_card(story, THREE_S, "#4F8EBF", "Blue cloth", ("#33415C", "cloth"))
+	assert drawn(card) == (WIDTH, HEIGHT)
 
 
 def test_a_colour_that_isnt_hex_draws_as_no_colour(records: ProductionRecords) -> None:
 	assert share._hex("#12345G") is None and share._hex("#123") is None and share._hex(None) is None
 	assert share._hex("#4f8ebf") == (79, 142, 191)
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
-	assert drawn(render_card(story, "#ZZZZZZ", "", ("#QQQQQQ", "leather"))) == (WIDTH, HEIGHT)
+	assert drawn(render_card(story, THREE_S, "#ZZZZZZ", "", ("#QQQQQQ", "leather"))) == (WIDTH, HEIGHT)
 
 
 def test_text_too_wide_is_cut_with_an_ellipsis() -> None:

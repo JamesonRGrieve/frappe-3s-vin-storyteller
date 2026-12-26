@@ -88,11 +88,11 @@ def test_a_plain_colour_name_keeps_the_swatch_tables_material(records: Productio
 
 
 def test_the_card_is_a_1200_by_630_png(records: ProductionRecords) -> None:
-	png = render_card(cast(Story, records.story("JA3AM84J3NY000001")), "#4F8EBF", "red leather")
+	png = render_card(cast(Story, records.story("JA3AM84J3NY000001")), THREE_S, "#4F8EBF", "red leather")
 	image = Image.open(io.BytesIO(png))
 	assert image.format == "PNG" and image.size == (WIDTH, HEIGHT)
 	# no colour on file: a neutral panel
-	assert render_card(cast(Story, records.story("JA3AM84J3NY000001")), None)
+	assert render_card(cast(Story, records.story("JA3AM84J3NY000001")), THREE_S, None)
 
 
 def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(
@@ -100,7 +100,11 @@ def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(
 ) -> None:
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	html = preview_html(
-		story, 'https://3shub.ca/storyteller?vin=X"><script>', "https://3shub.ca/i.png?a=1&b=2", "<b>"
+		story,
+		THREE_S,
+		'https://3shub.ca/storyteller?vin=X"><script>',
+		"https://3shub.ca/i.png?a=1&b=2",
+		"<b>",
 	)
 	assert "<script>" not in html and "<b>" not in html
 	assert 'og:image" content="https://3shub.ca/i.png?a=1&amp;b=2"' in html
@@ -127,7 +131,7 @@ def test_the_interior_tile_is_resolved_as_the_animated_swatch_resolves_it(record
 		None,
 		"unknown",
 	)  # nothing on file
-	png = render_card(story, "#4F8EBF", "Red leather", interior_look(named, story))
+	png = render_card(story, THREE_S, "#4F8EBF", "Red leather", interior_look(named, story))
 	assert Image.open(io.BytesIO(png)).size == (WIDTH, HEIGHT)
 
 
@@ -160,7 +164,8 @@ def test_the_card_lists_the_factory_options_and_keeps_the_rarity_to_one_line(
 	many = replace(
 		story, equipment_items=tuple(Coded(f"X{i:02}", f"OPTION ITEM NUMBER {i}") for i in range(30))
 	)
-	png = render_card(many, "#4F8EBF", "Red leather", ("#7E1F24", "leather"))  # overflow: '+N more', no error
+	# Overflow: '+N more', no error.
+	png = render_card(many, THREE_S, "#4F8EBF", "Red leather", ("#7E1F24", "leather"))
 	assert Image.open(io.BytesIO(png)).size == (WIDTH, HEIGHT)
 
 

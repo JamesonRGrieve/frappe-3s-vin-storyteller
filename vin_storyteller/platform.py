@@ -63,8 +63,12 @@ class MissingNumbers:
 
 @dataclass(frozen=True)
 class Platform:
+	site_name: str  # the site its pages belong to, on share cards and link previews
+	site_address: str  # the storyteller's address, as a share card prints it
 	numbers: tuple[NumberKind, ...]  # tried in order
 	invalid_number: str  # marked with _lt: what to say to text that is none of them
+	invalid_code: str  # marked with _lt: what to say to text that is no paint, interior or option code
+	code_not_found: str  # marked with _lt: what to say to a code no factory record carries
 	models: tuple[str, ...]  # the model names a search can ask for, as the Model table writes them
 	unknown_model: str  # marked with _lt: what to say to any other
 	search_file: str  # the file name of a search's CSV

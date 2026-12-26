@@ -77,10 +77,6 @@ def answer(
 
 
 # Per-code pages (card 330).
-CODE_INVALID = _lt(
-	"That isn't a paint, interior or option code: codes are two to four letters and digits, and an option code goes with its chassis model code (e.g. Z16A)."
-)
-CODE_NOT_FOUND = _lt("No car in Mitsubishi's factory records carries that code.")
 KINDS_INVALID = _lt("There are code pages for paint, interior and option codes only.")
 
 
@@ -106,6 +102,7 @@ def code_answer(
 	kind: str | None,
 	raw_code: str | None,
 	raw_model: str | None,
+	platform: Platform,
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
 ) -> dict[str, object]:
@@ -113,14 +110,14 @@ def code_answer(
 	try:
 		kind, code, model_code = code_request(kind, raw_code, raw_model)
 	except InvalidCode:
-		return {"status": "invalid", "message": _(CODE_INVALID)}
+		return {"status": "invalid", "message": _(platform.invalid_code)}
 	try:
 		with open_records() as records:
 			page = records.code_page(kind, code, model_code)
 	except database_errors as error:
 		raise RecordsUnavailable from error
 	if page is None:
-		return {"status": "not_found", "message": _(CODE_NOT_FOUND)}
+		return {"status": "not_found", "message": _(platform.code_not_found)}
 	return {"status": "found", "page": page.as_dict()}
 
 

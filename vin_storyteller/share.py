@@ -20,6 +20,7 @@ from typing import cast
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from vin_storyteller.messages import _
+from vin_storyteller.platform import Platform
 from vin_storyteller.story import COMMON_TIER, MISSING, TIER_NAMES, Coded, Position, Story, rarity_tier
 from vin_storyteller.swatches import Entry
 
@@ -465,6 +466,7 @@ def _colour_block(
 
 def render_card(
 	story: Story,
+	platform: Platform,
 	paint_hex: str | None,
 	interior_hint: str = "",
 	interior: tuple[str | None, str] | None = None,
@@ -478,9 +480,8 @@ def render_card(
 	)
 	draw = ImageDraw.Draw(image)
 
-	draw.text(
-		(LEFT, 52), "3S HUB  \u00b7  VIN STORYTELLER", font=_font("Barlow-SemiBold.ttf", 20), fill=KICKER
-	)
+	kicker = f"{platform.site_name.upper()}  \u00b7  VIN STORYTELLER"
+	draw.text((LEFT, 52), kicker, font=_font("Barlow-SemiBold.ttf", 20), fill=KICKER)
 	title = text.title.upper()
 	title_font = _fit(draw, title, "BarlowCondensed-Bold.ttf", 64, LEFT_WIDTH, 44)
 	y = 86
@@ -510,7 +511,7 @@ def render_card(
 	else:
 		y += 8
 	_options(draw, text, y)
-	draw.text((LEFT, HEIGHT - 50), "3shub.ca/storyteller", font=_font("Barlow-SemiBold.ttf", 20), fill=SOFT)
+	draw.text((LEFT, HEIGHT - 50), platform.site_address, font=_font("Barlow-SemiBold.ttf", 20), fill=SOFT)
 
 	chip_size = (RIGHT_WIDTH, 168)
 	bottom = _colour_block(
@@ -544,18 +545,21 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, wi
 	return [*lines, current] if current else lines
 
 
-def preview_html(story: Story, page_url: str, image_url: str, interior_hint: str = "") -> str:
+def preview_html(
+	story: Story, platform: Platform, page_url: str, image_url: str, interior_hint: str = ""
+) -> str:
 	"""The page a shared link opens: Open Graph and Twitter card tags for link previews (crawlers read these and run
 	no script), and a redirect that takes a person to the story page with the VIN filled in. Every value is escaped."""
 	text = card_text(story, interior_hint)
-	title = escape(f"{text.title} | 3S Hub VIN Storyteller")
+	site = escape(platform.site_name)
+	title = escape(f"{text.title} | {platform.site_name} VIN Storyteller")
 	description = escape(text.description)
 	page, image = escape(page_url), escape(image_url)
 	return (
 		"<!doctype html><html lang=en><head><meta charset=utf-8>"
 		f"<title>{title}</title>"
 		f'<meta name="description" content="{description}">'
-		f'<meta property="og:type" content="website"><meta property="og:site_name" content="3S Hub">'
+		f'<meta property="og:type" content="website"><meta property="og:site_name" content="{site}">'
 		f'<meta property="og:title" content="{title}"><meta property="og:description" content="{description}">'
 		f'<meta property="og:url" content="{page}"><meta property="og:image" content="{image}">'
 		f'<meta property="og:image:width" content="{WIDTH}"><meta property="og:image:height" content="{HEIGHT}">'
@@ -564,5 +568,5 @@ def preview_html(story: Story, page_url: str, image_url: str, interior_hint: str
 		f'<meta name="twitter:title" content="{title}"><meta name="twitter:description" content="{description}">'
 		f'<meta name="twitter:image" content="{image}">'
 		f'<link rel="canonical" href="{page}"><meta http-equiv="refresh" content="0; url={page}">'
-		f'</head><body><p><a href="{page}">{escape(text.title)}: open its story on 3S Hub</a></p></body></html>'
+		f'</head><body><p><a href="{page}">{escape(text.title)}: open its story on {site}</a></p></body></html>'
 	)

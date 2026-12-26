@@ -37,6 +37,10 @@ INVALID = _lt(
 NOT_FOUND = _lt(
 	"According to our records, that VIN does not belong to a Mitsubishi 3000GT or Dodge Stealth. Please check your input (remember, VINs never have O's, Q's or I's because they look like 0's and 1's). If you're sure it is correct, your vehicle may be a 'lost VIN', please email storyteller@3shub.com with your VIN."
 )
+CODE_INVALID = _lt(
+	"That isn't a paint, interior or option code: codes are two to four letters and digits, and an option code goes with its chassis model code (e.g. Z16A)."
+)
+CODE_NOT_FOUND = _lt("No car in Mitsubishi's factory records carries that code.")
 
 
 def _chassis(raw: str | None) -> str | None:
@@ -71,12 +75,16 @@ def _names_a_market(item: str) -> bool:
 
 
 THREE_S = Platform(
+	site_name="3S Hub",
+	site_address="3shub.ca/storyteller",
 	numbers=(
 		NumberKind(_chassis, _chassis_not_on_record),  # a Japanese GTO's: Z16A-0011452
 		NumberKind(_frame, _frame_not_on_record),  # an early export 3000GT's: DMNZ16APY00001
 		NumberKind(_vin, _vin_not_on_record, neighbours=True),
 	),
 	invalid_number=INVALID,
+	invalid_code=CODE_INVALID,
+	code_not_found=CODE_NOT_FOUND,
 	models=("3000GT", "Stealth", "GTO"),
 	unknown_model=_lt("model must be 3000GT, Stealth or GTO"),
 	search_file="3shub-storyteller-search.csv",

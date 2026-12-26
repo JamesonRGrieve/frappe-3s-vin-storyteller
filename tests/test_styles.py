@@ -4,6 +4,7 @@
 import re
 
 from vin_storyteller.assets import APP_ROOT
+from vin_storyteller.tests.pages import page_source
 
 CSS = APP_ROOT / "vin_storyteller" / "public" / "css"
 
@@ -65,13 +66,13 @@ def test_a_phone_sees_the_form_without_scrolling_past_the_header() -> None:
 	assert ".vst-lede-more { display: none; }" in phone
 	nav = re.search(r"\.vst-code-nav \{([^}]*)\}", phone)
 	assert nav and "flex-wrap: nowrap" in nav.group(1) and "overflow-x: auto" in nav.group(1)
-	page = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "storyteller.html").read_text()
+	page = page_source("storyteller.html")
 	assert '<span class="vst-lede-more">' in page
 
 
 def test_the_lost_page_actions_are_filled_buttons() -> None:
 	"""Check and Send were outlined like Reset, so neither read as the page's action."""
-	page = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "lostvins.html").read_text()
+	page = page_source("lostvins.html")
 	buttons = re.findall(r'<button type="submit" class="([^"]+)">\{\{ _\("(\w+)"\) \}\}</button>', page)
 	assert buttons == [("vst-lost-primary", "Check"), ("vst-lost-primary", "Send")]
 	primary = dict(rules("stats.css"))[".vst-lost-primary"]
@@ -115,7 +116,7 @@ def test_a_wide_screen_puts_the_car_beside_its_specification() -> None:
 	wide = wide[: wide.index("\n}\n")]
 	assert ".vst:has(> .vst-result) { max-width: 1240px; }" in wide
 	assert "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)" in wide
-	page = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "storyteller.html").read_text()
+	page = page_source("storyteller.html")
 	car = page.index('<div class="vst-result-car">')
 	spec = page.index('<div class="vst-result-spec">')
 	assert page.index('<div class="vst-result-cols">') < car < spec < page.index('<table class="vst-spec">')

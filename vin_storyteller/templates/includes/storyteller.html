@@ -1,138 +1,16 @@
-<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
-<!-- Visitor-facing text goes through _() so the page can be translated later (no translation is built). -->
-<link rel="stylesheet" href="/assets/vin_storyteller/css/storyteller.css?v={{ vin_storyteller_asset_version() | e }}">
-<link rel="stylesheet" href="/assets/vin_storyteller/css/swatch.css?v={{ vin_storyteller_asset_version() | e }}">
-<div class="vst" data-endpoint="/api/method/vin_storyteller.api.tell" data-limit="3" data-code-routes="path">
-	<header class="vst-head">
-		<p class="vst-kicker">3000GT &middot; Stealth &middot; GTO</p>
-		<h2 class="vst-title">{{ _("VIN Storyteller") }}</h2>
-		<p class="vst-lede">{{ _("Learn the story of your vehicle: what number off the line it was, its original colour, interior and more, straight from the factory production record.") }}<span class="vst-lede-more"> {{ _("Enter a 17-character VIN, a Japanese-market GTO's chassis number (Z15A- or Z16A-), or an export car's frame number.") }}</span></p>
-		<nav class="vst-code-nav" aria-label="{{ _('Storyteller') }}">
-			<a href="/storyteller" aria-current="page">{{ _("VIN Storyteller") }}</a>
-			<a href="/storyteller/stats">{{ _("Production statistics") }}</a>
-			<a href="/storyteller/lost">{{ _("Lost VINs") }}</a>
-			<a href="/storyteller/paint" data-kind="paint">{{ _("Paint codes") }}</a>
-			<a href="/storyteller/interior" data-kind="interior">{{ _("Interior codes") }}</a>
-			<a href="/storyteller/option" data-kind="option">{{ _("Option codes") }}</a>
-		</nav>
-	</header>
-
-	<form class="vst-form" novalidate>
-		<label class="vst-label" for="vst-visitor">{{ _("Your name") }}</label>
-		<input id="vst-visitor" class="vst-visitor" name="name" type="text" autocomplete="name" maxlength="100" required>
-		<label class="vst-label" for="vst-vin">{{ _("Your vehicle's VIN or chassis number") }}</label>
-		<div class="vst-row">
-			<div class="vst-field">
-				<input id="vst-vin" name="vin" type="text" inputmode="text" autocomplete="off" autocapitalize="characters"
-					spellcheck="false" maxlength="32" aria-describedby="vst-check vst-hint" required>
-				<span class="vst-count" data-state="empty" aria-hidden="true">0 / 17</span>
-			</div>
-			<button class="vst-submit" type="submit"><span class="vst-spinner" aria-hidden="true"></span><span class="vst-submit-label">{{ _("Tell its story") }}</span></button>
-		</div>
-		<p id="vst-check" class="vst-check" aria-live="polite"></p>
-		<p id="vst-hint" class="vst-hint">{{ _("A VIN is 17 characters, on the plate at the base of the windshield (driver's side) or on your registration; a GTO's chassis number is on the firewall plate. Up to 3 lookups an hour; each is logged with your name and audited for errors.") }}</p>
-	</form>
-
-	<p class="vst-status" role="status" aria-live="polite" hidden></p>
-
-	<section class="vst-result" tabindex="-1" aria-labelledby="vst-name" hidden>
-		<!-- Two columns from 1280 px (storyteller.css): the car and its swatches beside the factory specification. -->
-		<div class="vst-result-cols">
-		<div class="vst-result-car">
-		<p class="vst-kicker">{{ _("Your car") }}</p>
-		<h3 id="vst-name" class="vst-name"></h3>
-		<p class="vst-built"></p>
-		<p class="vst-vin"><span class="vst-vin-label">{{ _("VIN") }}</span> <span class="vst-vin-value"></span></p>
-		<p class="vst-actions"><button type="button" class="vst-print">{{ _("Print build sheet") }}</button>
-			<button type="button" class="vst-print vst-share">{{ _("Share") }}</button>
-			<span class="vst-share-status" role="status" aria-live="polite"></span>
-			<span class="vst-reference" hidden>{{ _("Build sheet reference") }} <span class="vst-reference-value"></span></span></p>
-		<ul class="vst-badges" aria-label="{{ _('Rarity') }}" hidden></ul>
-
-		<div class="vst-swatches" hidden>
-			<figure class="vst-swatch">
-				<div class="vst-swatch-chip" data-kind="paint"></div>
-				<figcaption><span class="vst-swatch-kind">{{ _("Paint") }}</span><span class="vst-swatch-title"></span><span class="vst-swatch-detail"></span></figcaption>
-			</figure>
-			<figure class="vst-swatch">
-				<div class="vst-swatch-chip" data-kind="interior"></div>
-				<figcaption><span class="vst-swatch-kind">{{ _("Interior") }}</span><span class="vst-swatch-title"></span><span class="vst-swatch-detail"></span></figcaption>
-			</figure>
-		</div>
-		</div>
-
-		<div class="vst-result-spec">
-		<table class="vst-spec">
-			<caption>{{ _("Factory specification") }}</caption>
-			<tbody></tbody>
-		</table>
-		<section class="vst-equipment" aria-labelledby="vst-equipment-h" hidden>
-			<h4 id="vst-equipment-h">{{ _("Equipment from the factory") }}</h4>
-			<ul class="vst-equipment-list"></ul>
-		</section>
-		</div>
-		</div>
-
-		<!-- The counts: full width under both columns on a wide screen, between the car and its specification on a
-		     narrower one (storyteller.css orders them). -->
-		<ul class="vst-stats">
-			<li><span class="vst-n" data-field="in_year"></span><span class="vst-l" data-field="in_year_label"></span></li>
-			<li><span class="vst-n" data-field="in_model"></span><span class="vst-l" data-field="in_model_label"></span></li>
-			<li><span class="vst-n" data-field="in_colour"></span><span class="vst-l" data-field="in_colour_label"></span></li>
-			<li><span class="vst-n" data-field="among_identical"></span><span class="vst-l">{{ _("among identical cars (same year, model, colours and equipment)") }}</span><a class="vst-explore" data-explore="twins" hidden>{{ _("See them") }}</a></li>
-			<li><span class="vst-n" data-field="built_in_period"></span><span class="vst-l">{{ _("built in the same production period") }}</span><a class="vst-explore" data-explore="period" hidden>{{ _("See them") }}</a></li>
-			<li><span class="vst-n" data-field="built_in_month"></span><span class="vst-l">{{ _("built in the same production month") }}</span><a class="vst-explore" data-explore="month" hidden>{{ _("See them") }}</a></li>
-		</ul>
-
-		<p class="vst-timeline"></p>
-
-		<section class="vst-shared" aria-labelledby="vst-shared-h" hidden>
-			<h4 id="vst-shared-h">{{ _("Across every 3000GT, Stealth and GTO") }}</h4>
-			<ul class="vst-breakdowns"></ul>
-		</section>
-		<p class="vst-provenance"></p>
-
-		<section class="vst-history" aria-labelledby="vst-history-h" hidden>
-			<h4 id="vst-history-h">{{ _("History") }}</h4>
-			<ol class="vst-history-list"></ol>
-		</section>
-
-		<p class="vst-note">{{ _("Mitsubishi appears to have used multiple codes for the same colours / equipment, so until we define all of these codes, the identical-car count may show as lower than it really is. If any field shows as not yet decoded, please email {0} with your VIN and the code so you can help us decode Mitsubishi's codes.").format('<a href="mailto:storyteller@3shub.com">storyteller@3shub.com</a>') }}</p>
-	</section>
-
-	<details class="vst-disclaimer">
-		<summary>{{ _("Disclaimer") }}</summary>
-		<p>{{ _("The following information is based entirely on the production database exported from CAPS.") }}</p>
+{% extends "vin_storyteller/templates/pages/storyteller.html" %}
+{#- SPDX-License-Identifier: AGPL-3.0-or-later. The story page's wording for the 3000GT, Stealth and
+    GTO; its layout is the page it extends. Text goes through _() so it can be translated later. -#}
+{% block kicker %}3000GT &middot; Stealth &middot; GTO{% endblock %}
+{% block lede %}{{ _("Learn the story of your vehicle: what number off the line it was, its original colour, interior and more, straight from the factory production record.") }}<span class="vst-lede-more"> {{ _("Enter a 17-character VIN, a Japanese-market GTO's chassis number (Z15A- or Z16A-), or an export car's frame number.") }}</span>{% endblock %}
+{% block hint %}{{ _("A VIN is 17 characters, on the plate at the base of the windshield (driver's side) or on your registration; a GTO's chassis number is on the firewall plate. Up to 3 lookups an hour; each is logged with your name and audited for errors.") }}{% endblock %}
+{% block shared_heading %}{{ _("Across every 3000GT, Stealth and GTO") }}{% endblock %}
+{% block codes_note %}{{ _("Mitsubishi appears to have used multiple codes for the same colours / equipment, so until we define all of these codes, the identical-car count may show as lower than it really is. If any field shows as not yet decoded, please email {0} with your VIN and the code so you can help us decode Mitsubishi's codes.").format('<a href="mailto:storyteller@3shub.com">storyteller@3shub.com</a>') }}{% endblock %}
+{% block disclaimer %}<p>{{ _("The following information is based entirely on the production database exported from CAPS.") }}</p>
 		<p>{{ _("Up to approximately 3500 vehicles appear to be missing from the 1991 model years, mostly before September of 1991 with serial numbers under 004400. It is unknown whether data for these vehicles was lost, or if the vehicles were never produced.") }}</p>
 		<p>{{ _("Approximately 550 vehicles appear to be missing from the 1995 model year, which are all presumed to be Stealth R/T Twin Turbo's, since no data for any 1995 R/T Twin Turbo's is present.") }}</p>
 		<p>{{ _("In 1997 it appears that approximately 550 vehicles are missing which would've likely been produced between the first production period of November in 1996 and the third production period of January 1997, but no assumptions can be made as to what trim levels they are.") }}</p>
 		<p>{{ _("Serial numbers 000001 thru 000100 are typically reserved for vehicles which were crash tested or used for promotional purposes.") }}</p>
-		<p>{{ _("This missing information means that while the data provided here is very accurate, it may not be perfect.") }}</p>
-	</details>
-
-	<!-- The printable build sheet (card 391): filled from the story when printed; only it prints. -->
-	<section class="vst-sheet" aria-hidden="true" data-qr-src="/assets/vin_storyteller/js/vendor/qrcode-generator.js?v={{ vin_storyteller_asset_version() | e }}">
-		<header class="vst-sheet-head">
-			<p class="vst-sheet-brand">3S Hub &middot; {{ _("VIN Storyteller") }}</p>
-			<h2 class="vst-sheet-title">{{ _("Factory build sheet") }}</h2>
-			<p class="vst-sheet-name"></p>
-		</header>
-		<table class="vst-sheet-table"><tbody></tbody></table>
-		<footer class="vst-sheet-foot">
-			<div class="vst-sheet-qr"></div>
-			<div class="vst-sheet-check">
-				<p>{{ _("Reference") }} <strong class="vst-sheet-reference"></strong></p>
-				<p>{{ _("To check this sheet, scan the code or open {0}: the story there shows the same reference while the factory record is unchanged.").format('<span class="vst-sheet-address"></span>') }}</p>
-				<p class="vst-sheet-printed"></p>
-			</div>
-		</footer>
-	</section>
-
-	<p class="vst-source">{{ _("The VIN Storyteller is open source under the AGPL-3.0: {0}.").format('<a href="https://github.com/JamesonRGrieve/frappe-3s-vin-storyteller" rel="noopener">' + _("source on GitHub") + '</a>') }}</p>
-</div>
-<script src="/assets/vin_storyteller/js/translate.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>
-<script src="/assets/vin_storyteller/js/platform-3s.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>
-<script src="/assets/vin_storyteller/js/swatch-core.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>
-<script src="/assets/vin_storyteller/js/swatch.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>
-<script src="/assets/vin_storyteller/js/storyteller-core.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>
-<script src="/assets/vin_storyteller/js/storyteller.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>
+		<p>{{ _("This missing information means that while the data provided here is very accurate, it may not be perfect.") }}</p>{% endblock %}
+{% block sheet_brand %}3S Hub{% endblock %}
+{% block platform_script %}<script src="/assets/vin_storyteller/js/platform-3s.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>{% endblock %}

@@ -9,6 +9,7 @@ from typing import cast
 import pytest
 
 from vin_storyteller.answer import answer
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import Listed, RecordRefused, add_listed_record, parse_listing
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import AUSTRALIAN_NOT_ON_RECORD, Story, market_of
@@ -91,5 +92,5 @@ def test_an_unlisted_australian_vin_gets_the_australian_answer(
 	def session():
 		yield records
 
-	body = answer("JMFJF5S24NJ000009", session, ())
+	body = answer("JMFJF5S24NJ000009", THREE_S, session, ())
 	assert body == {"status": "not_found", "message": AUSTRALIAN_NOT_ON_RECORD}

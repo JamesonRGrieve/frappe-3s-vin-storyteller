@@ -40,6 +40,7 @@ from vin_storyteller.answer import (
 from vin_storyteller.client import client_address
 from vin_storyteller.lost_reports import PHOTO_MAX_BYTES, InvalidReport, clean_photo, report_fields
 from vin_storyteller.messages import _, _lt
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.search import InvalidSearch, parse_query
 from vin_storyteller.share import interior_look, preview_html, render_card, swatch_hints
@@ -47,15 +48,9 @@ from vin_storyteller.story import (
 	CODE_KINDS,
 	CODE_PAGE_ROUTES,
 	InvalidName,
-	InvalidVin,
 	Story,
 	code_page_endpoints,
-	is_chassis_number,
-	is_frame_number,
-	normalize_chassis,
-	normalize_frame,
 	normalize_name,
-	normalize_vin,
 )
 
 LOOKUPS_PER_WINDOW = 3
@@ -128,25 +123,16 @@ NOT_ON_RECORD = _lt("That isn't a VIN on record.")
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def tell(vin: str = "", name: str = "") -> dict[str, object]:
-	try:
-		normalized = (
-			normalize_chassis(vin)
-			if is_chassis_number(vin)
-			else normalize_frame(vin)
-			if is_frame_number(vin)
-			else normalize_vin(vin)
-		)
-	except InvalidVin:
-		normalized = None  # answered as invalid below, without touching the database or the client's lookups
-	if normalized:
+	read = THREE_S.read_number(vin)  # None is answered as invalid below, without the database or a counted lookup
+	if read:
 		try:
 			visitor = normalize_name(name)
 		except InvalidName:
 			return {"status": "invalid", "message": _(NAME_REQUIRED)}
 		_count_lookup()
-		_record_story(normalized, visitor)
+		_record_story(read[1], visitor)
 	try:
-		return answer(vin, _records, (pymysql.MySQLError,))
+		return answer(vin, THREE_S, _records, (pymysql.MySQLError,))
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
 		return {"status": "error", "message": _(UNAVAILABLE)}
@@ -238,7 +224,7 @@ def _share_inputs(vin: str) -> ShareInputs | None:
 	"""The story a share link shows, its swatch hints and its interior's look, or None (not a key on record)."""
 	import json
 
-	story = share_story(vin, _records, (pymysql.MySQLError,))
+	story = share_story(vin, THREE_S, _records, (pymysql.MySQLError,))
 	if story is None:
 		return None
 	path = frappe.get_app_path("vin_storyteller", "public", "data", "swatches.json")

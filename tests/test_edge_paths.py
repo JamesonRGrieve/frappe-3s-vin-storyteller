@@ -13,6 +13,7 @@ import pytest
 
 from vin_storyteller.answer import RecordsUnavailable, answer, share_story
 from vin_storyteller.assets import git_commit
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import Listed, RecordRefused, add_listed_record
 from vin_storyteller.repository import Car, ProductionRecords
 from vin_storyteller.search import (
@@ -64,14 +65,14 @@ def test_a_share_takes_a_chassis_or_a_frame_number(
 	connection: sqlite3.Connection, records: ProductionRecords
 ) -> None:
 	add_gto(connection)
-	shared = cast(Story, share_story(GTO.replace("-", " "), session_of(records), (sqlite3.Error,)))
+	shared = cast(Story, share_story(GTO.replace("-", " "), THREE_S, session_of(records), (sqlite3.Error,)))
 	assert shared.vin == GTO
-	assert share_story("DMN-Z16APY00001", session_of(records), (sqlite3.Error,)) is None  # not on record
+	assert share_story("DMN-Z16APY00001", THREE_S, session_of(records), (sqlite3.Error,)) is None  # not on record
 
 
 def test_a_chassis_number_on_an_unreadable_record_is_unavailable() -> None:
 	with pytest.raises(RecordsUnavailable):
-		answer(GTO, broken, (sqlite3.Error,))
+		answer(GTO, THREE_S, broken, (sqlite3.Error,))
 
 
 # assets.py

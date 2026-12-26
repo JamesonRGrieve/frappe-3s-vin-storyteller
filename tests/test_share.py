@@ -11,6 +11,7 @@ import pytest
 from PIL import Image
 
 from vin_storyteller.answer import RecordsUnavailable, share_story
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.share import (
 	HEIGHT,
@@ -39,16 +40,16 @@ def session_of(records: ProductionRecords):
 
 
 def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records: ProductionRecords) -> None:
-	story = cast(Story, share_story(" ja3am84j3ny000001 ", session_of(records), (sqlite3.Error,)))
+	story = cast(Story, share_story(" ja3am84j3ny000001 ", THREE_S, session_of(records), (sqlite3.Error,)))
 	assert story.vin == "JA3AM84J3NY000001"
-	assert share_story("not a vin", session_of(records), (sqlite3.Error,)) is None
-	assert share_story("JA3AM84J3NY999999", session_of(records), (sqlite3.Error,)) is None
+	assert share_story("not a vin", THREE_S, session_of(records), (sqlite3.Error,)) is None
+	assert share_story("JA3AM84J3NY999999", THREE_S, session_of(records), (sqlite3.Error,)) is None
 
 	def broken() -> AbstractContextManager[ProductionRecords]:
 		raise sqlite3.OperationalError("down")
 
 	with pytest.raises(RecordsUnavailable):
-		share_story("JA3AM84J3NY000001", broken, (sqlite3.Error,))
+		share_story("JA3AM84J3NY000001", THREE_S, broken, (sqlite3.Error,))
 
 
 def test_the_card_says_what_the_storys_headline_says(records: ProductionRecords) -> None:

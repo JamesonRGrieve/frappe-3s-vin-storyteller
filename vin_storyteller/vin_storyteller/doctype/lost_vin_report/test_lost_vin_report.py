@@ -70,6 +70,14 @@ class TestLostVINReport(ProductionRecordTestCase):
 			close_finished_to_dos.execute()
 			left = [frappe.db.get_value("ToDo", name, "status") for name in made]
 			self.assertEqual(left, ["Open", "Closed"])
+		# The one the update closed says so, once; the other is untouched.
+		on_to_dos = {"reference_doctype": "ToDo", "comment_type": "Comment"}
+		untouched, closed = (
+			frappe.get_all("Comment", filters={**on_to_dos, "reference_name": name}, pluck="content")
+			for name in made
+		)
+		self.assertEqual((len(untouched), len(closed)), (0, 1))
+		self.assertIn("This to-do was open.", str(closed[0]))
 
 	def test_other_histories_are_left_alone(self) -> None:
 		for doctype, data in (

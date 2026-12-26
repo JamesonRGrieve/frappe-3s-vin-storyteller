@@ -154,7 +154,8 @@ def test_export_cars_take_their_paint_code_for_the_placeholder(connection: sqlit
 	assert migrate(connection, "sqlite") == ["0016_export_paint_codes"]
 	query = "SELECT Exterior FROM Production WHERE VIN = ? AND Interior = '87J'"
 	assert connection.execute(query, ("JMAMJZ16AWY000170",)).fetchone() == ("B34",)
-	assert connection.execute(query, ("JMAMJZ16AWY000999",)).fetchone() == ("ZZZ",)  # another source's own code
+	# Another source's own code stays.
+	assert connection.execute(query, ("JMAMJZ16AWY000999",)).fetchone() == ("ZZZ",)
 
 
 def test_new_rows_can_carry_other_provenance(caps_connection: sqlite3.Connection) -> None:

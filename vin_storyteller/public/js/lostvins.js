@@ -21,7 +21,6 @@
 	};
 	const HTTP_TOO_MANY_REQUESTS = 429;
 	const SEARCH_TEXT = /^[A-Z0-9]{6,17}$/;
-	const CHASSIS_NUMBER = /^Z1[56]A0[0-9]{6}$/; // a Japanese GTO's, typed without its hyphen
 
 	/**
 	 * @template {keyof HTMLElementTagNameMap} K
@@ -285,7 +284,7 @@
 	 * @param {string} text
 	 * @returns {boolean}
 	 */
-	const isFullVin = (text) => text.length === 17 || CHASSIS_NUMBER.test(text);
+	const isFullVin = (text) => text.length === 17 || /** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform.missingNumber.test(text);
 
 	// Whether a found car is exactly the one typed. A chassis number is typed without its hyphen (Z16A0011338); the
 	// record has it (Z16A-0011338).

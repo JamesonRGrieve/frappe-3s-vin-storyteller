@@ -490,7 +490,7 @@
 			const vin = core.normalizeVin(input.value);
 			input.value = vin;
 			showCheck(root, input);
-			if (!core.isValidVin(vin) && !core.isChassisNumber(vin) && !core.isFrameNumber(vin)) {
+			if (!core.isCarNumber(vin)) {
 				input.setAttribute("aria-invalid", "true");
 				setStatus(root, MESSAGES.invalid, "error");
 				input.focus();

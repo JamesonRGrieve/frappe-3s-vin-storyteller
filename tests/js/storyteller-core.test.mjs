@@ -9,6 +9,7 @@ const source = readFileSync(new URL("../../vin_storyteller/public/js/storyteller
 const sandbox = { URLSearchParams };
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(new URL("../../vin_storyteller/public/js/translate.js", import.meta.url), "utf8"), sandbox);
+vm.runInContext(readFileSync(new URL("../../vin_storyteller/public/js/platform-3s.js", import.meta.url), "utf8"), sandbox);
 vm.runInContext(source, sandbox);
 const core = sandbox.VinStorytellerCore;
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -120,9 +121,9 @@ test("normalizeName collapses whitespace and refuses blank or overlong names", (
 });
 
 test("JDM GTO chassis numbers are recognised, partial ones are left alone", () => {
-	assert.ok(core.isChassisNumber("Z16A-0011452"));
-	assert.ok(core.isChassisNumber(" z15a0200248 "));
-	assert.equal(core.isChassisNumber("Z17A-0011452"), false);
+	assert.ok(core.isCarNumber("Z16A-0011452"));
+	assert.ok(core.isCarNumber(" z15a0200248 "));
+	assert.equal(core.isCarNumber("Z17A-0011452"), false);
 	assert.deepEqual({ ...core.vinCheck("Z16A-0011452") }, { count: "JDM chassis", state: "ready", ready: true, message: "" });
 	assert.equal(core.vinCheck("Z16A-00").state, "typing");
 	assert.equal(core.vinCheck("Z16A-00").message, "");
@@ -185,11 +186,12 @@ test("equipmentItemsText lists what an option code fits", () => {
 });
 
 test("export frame numbers are accepted and named", () => {
-	assert.ok(core.isFrameNumber("DMNZ16APY00001"));
-	assert.ok(core.isFrameNumber("dmnz16a-py00001"));
-	assert.ok(core.isFrameNumber("MNZ16AVY000101"));
-	assert.equal(core.isFrameNumber("DMNZ16APY0000"), false);
-	assert.equal(core.isFrameNumber("JA3AM84J3NY012345"), false);
+	assert.ok(core.isCarNumber("DMNZ16APY00001"));
+	assert.ok(core.isCarNumber("dmnz16a-py00001"));
+	assert.ok(core.isCarNumber("MNZ16AVY000101"));
+	assert.equal(core.isCarNumber("DMNZ16APY0000"), false);
+	assert.ok(core.isCarNumber("JA3AM84J3NY012345")); // a VIN needs no platform's own format
+	assert.equal(core.isCarNumber("JA3AM84J3NY01234O"), false);
 	assert.equal(core.vinCheck("DMNZ16APY00001").ready, true);
 	assert.equal(core.keyLabel("JMAMJZ16AVY000101"), "VIN");
 	assert.equal(core.keyLabel("Z16A-0300250"), "Chassis number");

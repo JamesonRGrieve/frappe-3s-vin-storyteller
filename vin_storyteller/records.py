@@ -14,17 +14,18 @@ import re
 from dataclasses import dataclass
 
 from vin_storyteller.dbapi import Connection
-from vin_storyteller.numbers_3s import (
+from vin_storyteller.repository import PARAMSTYLES
+from vin_storyteller.story import (
 	AUSTRALIAN_MODEL,
 	AUSTRALIAN_VIN_PREFIX,
 	CHASSIS_MODELS,
 	FACTORY_PROVENANCES,
+	has_valid_check_digit,
 	is_chassis_number,
 	normalize_chassis,
+	normalize_vin,
 	year_code,
 )
-from vin_storyteller.repository import PARAMSTYLES
-from vin_storyteller.story import has_valid_check_digit, normalize_vin
 
 PROVENANCE_MAX = 30  # Production.Provenance
 FACTORY_NAMES = {p.upper() for p in FACTORY_PROVENANCES} | {"CAPS", "ASA"}  # reserved for the factory records

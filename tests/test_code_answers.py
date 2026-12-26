@@ -10,6 +10,8 @@ from typing import NoReturn
 import pytest
 
 from vin_storyteller.answer import (
+	CODE_INVALID,
+	CODE_NOT_FOUND,
 	KINDS_INVALID,
 	RecordsUnavailable,
 	code_answer,
@@ -17,7 +19,6 @@ from vin_storyteller.answer import (
 	index_answer,
 	page_key,
 )
-from vin_storyteller.platform_3s import CODE_INVALID, CODE_NOT_FOUND, THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import (
 	MISSING,
@@ -43,7 +44,7 @@ def open_records(
 ) -> Callable[[], AbstractContextManager[ProductionRecords]]:
 	@contextmanager
 	def opener() -> Generator[ProductionRecords]:
-		yield ProductionRecords(connection, THREE_S, paramstyle="qmark")
+		yield ProductionRecords(connection, paramstyle="qmark")
 
 	return opener
 
@@ -53,7 +54,7 @@ def never_opened() -> NoReturn:
 
 
 def test_a_paint_page(open_records: Callable[[], AbstractContextManager[ProductionRecords]]) -> None:
-	body = code_answer("paint", " t87 ", None, THREE_S, open_records, DB_ERRORS)
+	body = code_answer("paint", " t87 ", None, open_records, DB_ERRORS)
 	assert body["status"] == "found"
 	page = page_of(body)
 	assert (page["kind"], page["code"], page["total"], page["description"]) == (
@@ -69,9 +70,8 @@ def test_a_paint_page(open_records: Callable[[], AbstractContextManager[Producti
 def test_an_option_page_needs_its_model_code(
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 ) -> None:
-	body = code_answer("option", "XA1", "z16a", THREE_S, open_records, DB_ERRORS)
-	assert page_of(body)["model_code"] == "Z16A"
-	assert code_answer("option", "XA1", None, THREE_S, never_opened, DB_ERRORS) == {
+	assert page_of(code_answer("option", "XA1", "z16a", open_records, DB_ERRORS))["model_code"] == "Z16A"
+	assert code_answer("option", "XA1", None, never_opened, DB_ERRORS) == {
 		"status": "invalid",
 		"message": CODE_INVALID,
 	}
@@ -80,7 +80,7 @@ def test_an_option_page_needs_its_model_code(
 def test_a_paint_page_ignores_a_model_code(
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 ) -> None:
-	assert page_of(code_answer("paint", "T87", "Z16A", THREE_S, open_records, DB_ERRORS))["model_code"] == ""
+	assert page_of(code_answer("paint", "T87", "Z16A", open_records, DB_ERRORS))["model_code"] == ""
 
 
 @pytest.mark.parametrize(
@@ -95,7 +95,7 @@ def test_a_paint_page_ignores_a_model_code(
 	],
 )
 def test_an_invalid_request_never_touches_the_database(kind: str | None, code: str | None) -> None:
-	assert code_answer(kind, code, None, THREE_S, never_opened, DB_ERRORS) == {
+	assert code_answer(kind, code, None, never_opened, DB_ERRORS) == {
 		"status": "invalid",
 		"message": CODE_INVALID,
 	}
@@ -103,11 +103,11 @@ def test_an_invalid_request_never_touches_the_database(kind: str | None, code: s
 
 @pytest.mark.parametrize(("kind", "placeholder"), [("paint", "EXT"), ("interior", "INT"), ("option", "EQU")])
 def test_a_not_recorded_placeholder_is_no_code(kind: str, placeholder: str) -> None:
-	assert code_answer(kind, placeholder, "Z16A", THREE_S, never_opened, DB_ERRORS)["status"] == "invalid"
+	assert code_answer(kind, placeholder, "Z16A", never_opened, DB_ERRORS)["status"] == "invalid"
 
 
 def test_a_code_nobody_carries(open_records: Callable[[], AbstractContextManager[ProductionRecords]]) -> None:
-	assert code_answer("interior", "77Q", None, THREE_S, open_records, DB_ERRORS) == {
+	assert code_answer("interior", "77Q", None, open_records, DB_ERRORS) == {
 		"status": "not_found",
 		"message": CODE_NOT_FOUND,
 	}
@@ -132,7 +132,7 @@ def test_database_failures_surface_as_unavailable() -> None:
 		raise sqlite3.OperationalError("down")
 
 	with pytest.raises(RecordsUnavailable):
-		code_answer("paint", "T87", None, THREE_S, broken, DB_ERRORS)
+		code_answer("paint", "T87", None, broken, DB_ERRORS)
 	with pytest.raises(RecordsUnavailable):
 		index_answer("paint", broken, DB_ERRORS)
 
@@ -199,10 +199,10 @@ def test_tally() -> None:
 
 
 def test_paint_names() -> None:
-	makers = ("Mitsubishi", "Dodge")
-	mitsubishi, dodge = ("Mitsubishi", "Fiji Blue", "A"), ("Dodge", "Bright Blue", "B")
-	assert paint_names([dodge, mitsubishi], makers) == (MakerName(*mitsubishi), MakerName(*dodge))
-	# A maker the platform doesn't list comes last, and a placeholder is no name.
-	other = ("Other", "Blue", "C")
-	assert paint_names([other, dodge], makers) == (MakerName(*dodge), MakerName(*other))
-	assert paint_names([("Mitsubishi", MISSING, ""), ("Dodge", "", "")], makers) == ()
+	assert paint_names("Fiji Blue", "Bright Blue") == (
+		"Fiji Blue",
+		(MakerName("Mitsubishi", "Fiji Blue"), MakerName("Dodge", "Bright Blue")),
+	)
+	assert paint_names(MISSING, "Fire Storm") == ("Fire Storm", (MakerName("Dodge", "Fire Storm"),))
+	assert paint_names(MISSING, MISSING) == (MISSING, ())
+	assert paint_names(None, None) == (MISSING, ())

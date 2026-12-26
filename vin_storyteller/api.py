@@ -40,7 +40,6 @@ from vin_storyteller.answer import (
 from vin_storyteller.client import client_address
 from vin_storyteller.lost_reports import PHOTO_MAX_BYTES, InvalidReport, clean_photo, report_fields
 from vin_storyteller.messages import _, _lt
-from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.search import InvalidSearch, parse_query
 from vin_storyteller.share import interior_look, preview_html, render_card, swatch_hints
@@ -48,9 +47,15 @@ from vin_storyteller.story import (
 	CODE_KINDS,
 	CODE_PAGE_ROUTES,
 	InvalidName,
+	InvalidVin,
 	Story,
 	code_page_endpoints,
+	is_chassis_number,
+	is_frame_number,
+	normalize_chassis,
+	normalize_frame,
 	normalize_name,
+	normalize_vin,
 )
 
 LOOKUPS_PER_WINDOW = 3
@@ -82,14 +87,14 @@ def _connect(init_command: str | None = None) -> Connection:
 def _records() -> Generator[ProductionRecords]:
 	"""A read-only session on the production record, configured in site_config.json."""
 	with closing(_connect(init_command="SET SESSION TRANSACTION READ ONLY")) as connection:
-		yield ProductionRecords(connection, THREE_S)
+		yield ProductionRecords(connection)
 
 
 def _record_story(vin: str, name: str) -> None:
 	"""Log the story told; a failure is logged and never costs the visitor their story."""
 	try:
 		with closing(_connect()) as connection:
-			ProductionRecords(connection, THREE_S).record_story(vin, name, frappe.utils.now_datetime())
+			ProductionRecords(connection).record_story(vin, name, frappe.utils.now_datetime())
 	except pymysql.MySQLError:
 		frappe.log_error(title="VIN Storyteller: could not log a story told")
 
@@ -123,16 +128,25 @@ NOT_ON_RECORD = _lt("That isn't a VIN on record.")
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def tell(vin: str = "", name: str = "") -> dict[str, object]:
-	read = THREE_S.read_number(vin)  # None is answered as invalid below, without the database or a counted lookup
-	if read:
+	try:
+		normalized = (
+			normalize_chassis(vin)
+			if is_chassis_number(vin)
+			else normalize_frame(vin)
+			if is_frame_number(vin)
+			else normalize_vin(vin)
+		)
+	except InvalidVin:
+		normalized = None  # answered as invalid below, without touching the database or the client's lookups
+	if normalized:
 		try:
 			visitor = normalize_name(name)
 		except InvalidName:
 			return {"status": "invalid", "message": _(NAME_REQUIRED)}
 		_count_lookup()
-		_record_story(read[1], visitor)
+		_record_story(normalized, visitor)
 	try:
-		return answer(vin, THREE_S, _records, (pymysql.MySQLError,))
+		return answer(vin, _records, (pymysql.MySQLError,))
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
 		return {"status": "error", "message": _(UNAVAILABLE)}
@@ -159,8 +173,7 @@ def code(kind: str = "", code: str = "", model: str = "") -> dict[str, object]:
 	"""A paint, interior or option code's page: its production stats from the factory records."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	return _cached(
-		page_key(kind, code, model),
-		lambda: code_answer(kind, code, model, THREE_S, _records, (pymysql.MySQLError,)),
+		page_key(kind, code, model), lambda: code_answer(kind, code, model, _records, (pymysql.MySQLError,))
 	)
 
 
@@ -177,7 +190,7 @@ def stats() -> dict[str, object]:
 	"""The production statistics page's data: every factory-record car, counted by model year, model, region,
 	paint, interior, model line, transmission, build month, colour pair and exact-spec rarity."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
-	return _cached("stats", lambda: stats_answer(THREE_S, _records, (pymysql.MySQLError,)))
+	return _cached("stats", lambda: stats_answer(_records, (pymysql.MySQLError,)))
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -187,10 +200,10 @@ def search(**params: str) -> dict[str, object]:
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	params = {k: v for k, v in params.items() if k != "cmd"}
 	try:
-		key = f"search:{parse_query(params, THREE_S).key()}"
+		key = f"search:{parse_query(params).key()}"
 	except InvalidSearch:
 		key = None
-	return _cached(key, lambda: search_answer(params, THREE_S, _records, (pymysql.MySQLError,)))
+	return _cached(key, lambda: search_answer(params, _records, (pymysql.MySQLError,)))
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -200,7 +213,7 @@ def search_export(**params: str) -> dict[str, object] | None:
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	params = {k: v for k, v in params.items() if k != "cmd"}
 	try:
-		result = search_csv(params, THREE_S, _records, (pymysql.MySQLError,))
+		result = search_csv(params, _records, (pymysql.MySQLError,))
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
 		return {"status": "error", "message": _(RECORD_UNAVAILABLE)}
@@ -225,7 +238,7 @@ def _share_inputs(vin: str) -> ShareInputs | None:
 	"""The story a share link shows, its swatch hints and its interior's look, or None (not a key on record)."""
 	import json
 
-	story = share_story(vin, THREE_S, _records, (pymysql.MySQLError,))
+	story = share_story(vin, _records, (pymysql.MySQLError,))
 	if story is None:
 		return None
 	path = frappe.get_app_path("vin_storyteller", "public", "data", "swatches.json")
@@ -257,7 +270,7 @@ def share(vin: str = "") -> Response:
 		return Response(_(NOT_ON_RECORD), status=404, mimetype="text/plain")
 	story, (_paint, hint), _interior = found
 	page, image = _share_urls(story.vin)
-	return Response(preview_html(story, THREE_S, page, image, hint), mimetype="text/html")
+	return Response(preview_html(story, page, image, hint), mimetype="text/html")
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -276,7 +289,7 @@ def share_image(vin: str = "") -> Response:
 		if found is None:
 			return Response(_(NOT_ON_RECORD), status=404, mimetype="text/plain")
 		story, (paint, hint), interior = found
-		png = render_card(story, THREE_S, paint, hint, interior)
+		png = render_card(story, paint, hint, interior)
 		frappe.cache.set_value(key, png, expires_in_sec=SHARE_CACHE_S)
 	response = Response(png, mimetype="image/png")
 	response.headers["Cache-Control"] = f"public, max-age={SHARE_CACHE_S}"
@@ -291,7 +304,7 @@ def _missing_range(vin: str) -> str:
 	"""The known missing range a reported VIN falls in, as 'year first-last', or "" (none, or the record is down)."""
 	try:
 		with _records() as records:
-			missing, _total = records.missing_ranges(parse_query({"q": vin}, THREE_S))
+			missing, _total = records.missing_ranges(parse_query({"q": vin}))
 	except pymysql.MySQLError:
 		return ""
 	if not missing:

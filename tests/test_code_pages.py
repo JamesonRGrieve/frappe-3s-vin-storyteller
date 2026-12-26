@@ -210,7 +210,7 @@ def test_a_name_carries_its_source_and_an_inferred_one_reads_as_likely(
 	assert story.interior == Coded("12A", "Grey", "Not recorded")
 	stealth = cast(Story, records.story("1B3XC64B7NS000006"))  # R25, which Dodge's name is missing for
 	assert stealth.exterior == Coded("R25", MISSING)
-	connection.execute("INSERT INTO PaintName VALUES ('R25', 'Dodge', 'Covert Red', 'A brochure', '')")
+	connection.execute("UPDATE Exterior SET DodgeDescription = 'Covert Red', DodgeProvenance = 'A brochure'")
 	stealth = cast(Story, records.story("1B3XC64B7NS000006"))
 	assert stealth.exterior == Coded("R25", "Covert Red", "A brochure")
 	connection.execute(

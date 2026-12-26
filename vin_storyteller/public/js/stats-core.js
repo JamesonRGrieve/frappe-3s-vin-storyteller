@@ -99,15 +99,14 @@
 (() => {
 	"use strict";
 
-	const platform = /** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform;
 	const YEAR = 0;
 	const MODEL = 1;
 	const REGION = 2;
 	const VALUE = 3;
 	const CARS = 4;
 	// Fixed model order: a model keeps its colour slot whatever the filter (colour follows the entity).
+	const MODEL_ORDER = Object.freeze(["3000GT", "Stealth", "GTO", "Other"]);
 	const OTHER = "Other";
-	const MODEL_ORDER = Object.freeze([...platform.models, OTHER]);
 	const LOCALE = "en-CA";
 	const FORMULA_START = /^[=+\-@\t\r]/; // a CSV cell a spreadsheet would run as a formula
 	const YEAR_PATTERN = /^(19|20)[0-9]{2}$/;
@@ -715,7 +714,12 @@
 		/** @type {const} */ (["q", "paint", "interior", "option", "line", "built_from", "built_to", "series", "sort"]),
 	);
 	// A numbering series (the scope a story's counts run in), as the narrowed-by chip names it.
-	const SERIES_NAMES = platform.seriesNames;
+	const SERIES_NAMES = Object.freeze({
+		us: __("North American cars"),
+		jdm: __("Japanese-market GTOs"),
+		export: __("Export cars"),
+		au: __("Australian-delivered cars"),
+	});
 	const FIELD_PATTERN = /^[A-Za-z0-9-]{1,17}$/;
 	const SORT_TITLES = Object.freeze({
 		"": __("Model year"),
@@ -860,8 +864,9 @@
 		];
 	}
 
-	const TAG_ADDRESS = platform.lostVinAddress; // lost-VIN reports
-	const MARKET_NAMES = platform.missingMarkets;
+	const TAG_ADDRESS = "lostvin@3shub.ca"; // lost-VIN reports (operator, 2026-11-12)
+	/** @type {Record<string, string>} */
+	const MARKET_NAMES = { us: __("North America"), au: __("Australia"), jp: __("Japan") };
 
 	// A missing range's table cells, in SEARCH_COLUMNS order: the VIN or range, its year, what is missing.
 	/**

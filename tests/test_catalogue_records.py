@@ -9,11 +9,10 @@ from typing import cast
 
 import pytest
 
-from vin_storyteller.numbers_3s import PARTSOUQ_EU
-from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import (
 	MISSING,
+	PARTSOUQ_EU,
 	CatalogueItem,
 	CatalogueOption,
 	Coded,
@@ -32,7 +31,7 @@ SOURCE = "PartsSouq 2026-11"
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, THREE_S, "qmark")
+	return ProductionRecords(connection, "qmark")
 
 
 def own_list(connection: sqlite3.Connection, vin: str, code: str, features: Sequence[str]) -> None:

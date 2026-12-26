@@ -13,8 +13,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from vin_storyteller.migrations import PARAMS, statements
-from vin_storyteller.numbers_3s import ASA_JAPAN
-from vin_storyteller.story import MISSING
+from vin_storyteller.story import ASA_JAPAN, MISSING
 
 if TYPE_CHECKING:
 	from pymysql.connections import Connection as MySQLConnection

@@ -8,8 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from vin_storyteller.answer import RecordsUnavailable, answer
-from vin_storyteller.platform_3s import INVALID, NOT_FOUND, THREE_S
+from vin_storyteller.answer import INVALID, NOT_FOUND, RecordsUnavailable, answer
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.tests.shapes import story_of, text_of
 
@@ -20,13 +19,13 @@ DB_ERRORS = (sqlite3.Error,)
 def open_records(connection: sqlite3.Connection):
 	@contextmanager
 	def opener():
-		yield ProductionRecords(connection, THREE_S, paramstyle="qmark")
+		yield ProductionRecords(connection, paramstyle="qmark")
 
 	return opener
 
 
 def test_found(open_records: Callable[[], AbstractContextManager[ProductionRecords]]) -> None:
-	body = answer(" ja3am84j3ny000004 ", THREE_S, open_records, DB_ERRORS)
+	body = answer(" ja3am84j3ny000004 ", open_records, DB_ERRORS)
 	assert body["status"] == "found"
 	story = story_of(body)
 	assert story["vin"] == "JA3AM84J3NY000004"
@@ -41,11 +40,11 @@ def test_invalid_vin_never_touches_the_database(vin: str | None) -> None:
 	def opener():
 		raise AssertionError("the database must not be opened for an invalid VIN")
 
-	assert answer(vin, THREE_S, opener, DB_ERRORS) == {"status": "invalid", "message": INVALID}
+	assert answer(vin, opener, DB_ERRORS) == {"status": "invalid", "message": INVALID}
 
 
 def test_not_found(open_records: Callable[[], AbstractContextManager[ProductionRecords]]) -> None:
-	assert answer(valid("JA3AM84J3NY999999"), THREE_S, open_records, DB_ERRORS) == {
+	assert answer(valid("JA3AM84J3NY999999"), open_records, DB_ERRORS) == {
 		"status": "not_found",
 		"message": NOT_FOUND,
 	}
@@ -56,10 +55,10 @@ def test_database_failure_is_raised_as_unavailable(tmp_path: Path) -> None:
 
 	@contextmanager
 	def opener():
-		yield ProductionRecords(empty, THREE_S, paramstyle="qmark")
+		yield ProductionRecords(empty, paramstyle="qmark")
 
 	with pytest.raises(RecordsUnavailable) as raised:
-		answer("JA3AM84J3NY000004", THREE_S, opener, DB_ERRORS)
+		answer("JA3AM84J3NY000004", opener, DB_ERRORS)
 	assert isinstance(raised.value.__cause__, sqlite3.OperationalError)
 	empty.close()
 
@@ -71,7 +70,7 @@ def test_other_errors_are_not_swallowed(
 		raise RuntimeError("bug")
 
 	with pytest.raises(RuntimeError):
-		answer("JA3AM84J3NY000004", THREE_S, opener, DB_ERRORS)
+		answer("JA3AM84J3NY000004", opener, DB_ERRORS)
 
 
 def test_not_found_message_keeps_the_original_wording() -> None:
@@ -80,14 +79,13 @@ def test_not_found_message_keeps_the_original_wording() -> None:
 
 def valid(vin: str) -> str:
 	"""`vin` with its correct check digit (the fixture's VINs are made up)."""
-	from vin_storyteller.numbers_3s import CHASSIS_NOT_ON_RECORD
 	from vin_storyteller.story import check_digit
 
 	return vin[:8] + check_digit(vin) + vin[9:]
 
 
 def message(open_records: Callable[[], AbstractContextManager[ProductionRecords]], vin: str) -> str:
-	reply = answer(valid(vin), THREE_S, open_records, DB_ERRORS)
+	reply = answer(valid(vin), open_records, DB_ERRORS)
 	assert reply["status"] == "not_found"
 	return text_of(reply)
 
@@ -141,15 +139,16 @@ def test_a_wrong_check_digit_is_called_a_typo(
 ) -> None:
 	vin = valid("JA3AM84J3NY000008")
 	typo = vin[:8] + ("0" if vin[8] != "0" else "1") + vin[9:]
-	text = text_of(answer(typo, THREE_S, open_records, DB_ERRORS))
+	text = text_of(answer(typo, open_records, DB_ERRORS))
 	assert "almost certainly mistyped" in text
 
 
 def test_jdm_chassis_number_not_on_record(
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 ) -> None:
+	from vin_storyteller.story import CHASSIS_NOT_ON_RECORD
 
-	assert answer("Z16A-0011452", THREE_S, open_records, DB_ERRORS) == {
+	assert answer("Z16A-0011452", open_records, DB_ERRORS) == {
 		"status": "not_found",
 		"message": CHASSIS_NOT_ON_RECORD,
 	}
@@ -165,9 +164,9 @@ def test_jdm_chassis_number_on_record_tells_a_partial_gto_story(
 
 	@contextmanager
 	def opener():
-		yield ProductionRecords(connection, THREE_S, paramstyle="qmark")
+		yield ProductionRecords(connection, paramstyle="qmark")
 
-	reply = answer(typed, THREE_S, opener, DB_ERRORS)
+	reply = answer(typed, opener, DB_ERRORS)
 	assert reply["status"] == "found"
 	story = story_of(reply)
 	assert story["vin"] == "Z16A-0011452" and story["partial"] and story["vehicle_name"] == "Mitsubishi GTO"
@@ -179,7 +178,7 @@ def test_near_miss_chassis_numbers_stay_invalid(not_chassis: str) -> None:
 	def opener():
 		raise AssertionError("an invalid identifier never opens the production record")
 
-	assert answer(not_chassis, THREE_S, opener, DB_ERRORS) == {"status": "invalid", "message": INVALID}
+	assert answer(not_chassis, opener, DB_ERRORS) == {"status": "invalid", "message": INVALID}
 
 
 def test_the_invalid_answer_names_every_kind_of_number() -> None:

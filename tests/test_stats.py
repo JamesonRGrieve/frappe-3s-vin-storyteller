@@ -10,13 +10,21 @@ from typing import cast
 import pytest
 
 from vin_storyteller.answer import RecordsUnavailable, stats_answer
-from vin_storyteller.numbers_3s import ASA_GENERAL, ASA_JAPAN
-from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import add_record
-from vin_storyteller.regions_3s import generation, grade_market, region_note, region_of, spec_market
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.stats import NOT_RECORDED, Region, destination_code, destination_digits, transmission
-from vin_storyteller.story import MISSING
+from vin_storyteller.stats import (
+	NOT_RECORDED,
+	Region,
+	destination_code,
+	destination_digits,
+	generation,
+	grade_market,
+	region_note,
+	region_of,
+	spec_market,
+	transmission,
+)
+from vin_storyteller.story import ASA_GENERAL, ASA_JAPAN, MISSING
 from vin_storyteller.tests.shapes import StatsBody, dimension_of, stats_of
 
 # --- pure ---------------------------------------------------------------------------------------------------------
@@ -106,7 +114,7 @@ def test_every_region_explains_itself() -> None:
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, THREE_S, "qmark")
+	return ProductionRecords(connection, "qmark")
 
 
 def add_car(
@@ -190,7 +198,7 @@ def test_every_factory_car_counts_once_in_every_facet(
 ) -> None:
 	catalogue(connection)
 	add_record(connection, "Z16A-0011452", "Mitsubishi recall 1153", "qmark")  # another source: never counted
-	stats = stats_of(stats_answer(THREE_S, lambda: _session(records), (sqlite3.Error,)))
+	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
 	factory = connection.execute(
 		"SELECT COUNT(*) FROM Production WHERE Provenance IN "
 		"('CAPS 1999', 'CAPS 2004', 'ASA Japan 2008', 'ASA General 2008', 'ASA USA 2007')"
@@ -203,7 +211,7 @@ def test_every_factory_car_counts_once_in_every_facet(
 
 def test_regions_split_the_cars(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	catalogue(connection)
-	stats = stats_of(stats_answer(THREE_S, lambda: _session(records), (sqlite3.Error,)))
+	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
 	regions = by(stats, "regions")
 	assert regions["England"] == 1
 	assert regions["Gulf states (GCC)"] == 1
@@ -220,13 +228,13 @@ def test_a_grade_missing_from_the_table_takes_its_destination_digit(
 ) -> None:
 	catalogue(connection)
 	add_car(connection, "JA3AM84J3NY900003", "M1", "MNGFL2X", "XA1", "T87", "12A", "92032", "92", "CAPS 1999")
-	regions = by(stats_of(stats_answer(THREE_S, lambda: _session(records), (sqlite3.Error,))), "regions")
+	regions = by(stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,))), "regions")
 	assert regions["Federal (49-state)"] == 1
 
 
 def test_facets_name_their_values(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	catalogue(connection)
-	stats = stats_of(stats_answer(THREE_S, lambda: _session(records), (sqlite3.Error,)))
+	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
 	paints = facet(stats, "paint")
 	assert paints["T87"] == 9  # the "A" form TA7 counts under T87
 	assert "TA7" not in paints
@@ -246,7 +254,7 @@ def test_facets_name_their_values(connection: sqlite3.Connection, records: Produ
 def test_rarity_counts_cars_by_their_exact_specs_run(
 	connection: sqlite3.Connection, records: ProductionRecords
 ) -> None:
-	stats = stats_of(stats_answer(THREE_S, lambda: _session(records), (sqlite3.Error,)))
+	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
 	rarity = {cast("tuple[str, str, int]", key)[1]: n for key, n in facet(stats, "rarity").items()}
 	# MY92 3000GT T87/12A/XA1 is four cars (five or fewer); the R25 3000GT, both Stealths, the 1991 car and the
 	# unknown codes are each one of one.
@@ -258,12 +266,12 @@ def test_the_stats_answer_reports_an_unreadable_record(records: ProductionRecord
 		raise sqlite3.OperationalError("down")
 
 	with pytest.raises(RecordsUnavailable):
-		stats_answer(THREE_S, broken, (sqlite3.Error,))
+		stats_answer(broken, (sqlite3.Error,))
 
 
 def test_no_factory_cars_is_not_found(connection: sqlite3.Connection, records: ProductionRecords) -> None:
 	connection.execute("DELETE FROM Production")
-	assert stats_answer(THREE_S, lambda: _session(records), (sqlite3.Error,))["status"] == "not_found"
+	assert stats_answer(lambda: _session(records), (sqlite3.Error,))["status"] == "not_found"
 
 
 @contextmanager
@@ -275,7 +283,7 @@ def test_option_items_count_per_region_against_the_cars_with_records(
 	connection: sqlite3.Connection, records: ProductionRecords
 ) -> None:
 	catalogue(connection)
-	stats = stats_of(stats_answer(THREE_S, lambda: _session(records), (sqlite3.Error,)))
+	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
 	options = facet(stats, "options")
 	# The English export car's D01 fits XA3 ENGLAND SPEC (its region, so left out) and J50.
 	assert options == {"J50": 1}
@@ -291,7 +299,7 @@ def test_destination_digit_3_is_canada(connection: sqlite3.Connection, records: 
 	catalogue(connection)
 	add_car(connection, "JB3XE74C5MY000002", "M1", "MNGFL3D", "XA1", "T87", "12A", "90041", "91", "CAPS 1999")
 	add_car(connection, "JB3XE74C5MY000003", "M1", "MNGFL4D", "XA1", "T87", "12A", "90041", "91", "CAPS 1999")
-	stats = stats_of(stats_answer(THREE_S, lambda: _session(records), (sqlite3.Error,)))
+	stats = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))
 	regions = by(stats, "regions")
 	assert regions["Canada"] == 1
 	assert regions["North America, destination digit 4"] == 1

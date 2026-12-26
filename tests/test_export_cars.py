@@ -10,16 +10,15 @@ from typing import cast
 import pytest
 
 from vin_storyteller.answer import answer
-from vin_storyteller.numbers_3s import (
+from vin_storyteller.repository import ProductionRecords
+from vin_storyteller.story import (
 	ASA_GENERAL,
+	Story,
 	is_frame_number,
 	market_of,
 	normalize_frame,
 	not_found_message,
 )
-from vin_storyteller.platform_3s import THREE_S
-from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.story import Story
 from vin_storyteller.tests.shapes import story_of, text_of
 
 EXPORT_VIN = "JMAMJZ16AVY000101"
@@ -44,7 +43,7 @@ def add_export(
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, THREE_S, "qmark")
+	return ProductionRecords(connection, "qmark")
 
 
 def test_an_export_car_tells_a_full_story(connection: sqlite3.Connection, records: ProductionRecords) -> None:
@@ -104,19 +103,19 @@ def opener(
 
 	@contextmanager
 	def open_records() -> Generator[ProductionRecords]:
-		yield ProductionRecords(connection, THREE_S, "qmark")
+		yield ProductionRecords(connection, "qmark")
 
 	return open_records
 
 
 def test_answer_finds_a_frame_number(connection: sqlite3.Connection) -> None:
 	add_export(connection, FRAME, "PY00001", model="EL")
-	body = answer(" dmnz16a-py00001 ", THREE_S, opener(connection), (sqlite3.Error,))
+	body = answer(" dmnz16a-py00001 ", opener(connection), (sqlite3.Error,))
 	assert body["status"] == "found" and story_of(body)["vin"] == normalize_frame(FRAME)
 
 
 def test_answer_explains_an_export_key_not_on_record(connection: sqlite3.Connection) -> None:
-	body = answer("DMNZ16APY09999", THREE_S, opener(connection), (sqlite3.Error,))
+	body = answer("DMNZ16APY09999", opener(connection), (sqlite3.Error,))
 	assert (
 		body["status"] == "not_found" and "export-market" in text_of(body) and "frame number" in text_of(body)
 	)

@@ -8,7 +8,6 @@ from typing import cast
 import pytest
 
 from vin_storyteller.dbapi import Connection
-from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import PARAMSTYLES, Car, ProductionRecords
 from vin_storyteller.story import MISSING, Position, Story
 
@@ -156,7 +155,7 @@ def test_paramstyles() -> None:
 	assert PARAMSTYLES == {"format": "%s", "qmark": "?"}
 	with pytest.raises(KeyError):
 		no_connection: Connection = cast("Connection", None)
-		ProductionRecords(no_connection, THREE_S, paramstyle="named")
+		ProductionRecords(no_connection, paramstyle="named")
 
 
 def test_record_story_logs_vin_name_hour_and_time(connection: sqlite3.Connection) -> None:
@@ -164,7 +163,7 @@ def test_record_story_logs_vin_name_hour_and_time(connection: sqlite3.Connection
 
 	from vin_storyteller.repository import ProductionRecords
 
-	ProductionRecords(connection, THREE_S, "qmark").record_story(
+	ProductionRecords(connection, "qmark").record_story(
 		"JA3AM84J3NY000004", "Trevor Macken", datetime(2026, 10, 26, 15, 42, 7, 123456)
 	)
 	rows = connection.execute("SELECT VIN, Name, DateHour, Time FROM StoriesTold").fetchall()

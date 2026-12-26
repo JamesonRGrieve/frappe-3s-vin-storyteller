@@ -9,11 +9,9 @@ from typing import cast
 import pytest
 
 from vin_storyteller.answer import answer
-from vin_storyteller.numbers_3s import AUSTRALIAN_NOT_ON_RECORD, market_of
-from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import Listed, RecordRefused, add_listed_record, parse_listing
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.story import Story
+from vin_storyteller.story import AUSTRALIAN_NOT_ON_RECORD, Story, market_of
 
 PAGE = "https://www.3si.org/threads/aus-delivered-3000gt-database.775802/page-2"
 POST = """I'm trying to compile a database on all 117 of the Aussie delivered 3000GTs.
@@ -43,7 +41,7 @@ def test_the_listing_table_parses_once_per_vin_and_skips_malformed_vins() -> Non
 
 @pytest.fixture
 def records(connection: sqlite3.Connection):
-	return ProductionRecords(connection, THREE_S, "qmark")
+	return ProductionRecords(connection, "qmark")
 
 
 def test_a_listed_car_is_a_partial_story_citing_its_listing(
@@ -93,5 +91,5 @@ def test_an_unlisted_australian_vin_gets_the_australian_answer(
 	def session():
 		yield records
 
-	body = answer("JMFJF5S24NJ000009", THREE_S, session, ())
+	body = answer("JMFJF5S24NJ000009", session, ())
 	assert body == {"status": "not_found", "message": AUSTRALIAN_NOT_ON_RECORD}

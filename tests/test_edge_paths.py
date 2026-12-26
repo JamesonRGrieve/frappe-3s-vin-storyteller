@@ -13,22 +13,28 @@ import pytest
 
 from vin_storyteller.answer import RecordsUnavailable, answer, share_story
 from vin_storyteller.assets import git_commit
-from vin_storyteller.missing_3s import missing_markets, searched_number
-from vin_storyteller.numbers_3s import normalize_chassis, not_found_message
-from vin_storyteller.platform import SearchedNumber
-from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import Listed, RecordRefused, add_listed_record
-from vin_storyteller.regions_3s import AUSTRALIA, _title, region_note, region_of
 from vin_storyteller.repository import Car, ProductionRecords
 from vin_storyteller.search import (
 	BREAKDOWN_TOP,
 	FoundCar,
 	InvalidSearch,
 	breakdown,
+	chassis_on_record_key,
+	missing_markets,
 	parse_query,
+	searched_serial,
 )
-from vin_storyteller.stats import Region, _month
-from vin_storyteller.story import CodePage, Gap, InvalidVin, Story, check_digit
+from vin_storyteller.stats import AUSTRALIA, Region, _month, _title, region_note, region_of
+from vin_storyteller.story import (
+	CodePage,
+	Gap,
+	InvalidVin,
+	Story,
+	check_digit,
+	normalize_chassis,
+	not_found_message,
+)
 from vin_storyteller.tests.production_record import GTO, add_gto
 
 VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test
@@ -36,7 +42,7 @@ VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test
 
 @pytest.fixture
 def records(connection: sqlite3.Connection):
-	return ProductionRecords(connection, THREE_S, "qmark")
+	return ProductionRecords(connection, "qmark")
 
 
 def session_of(records: ProductionRecords):
@@ -58,14 +64,14 @@ def test_a_share_takes_a_chassis_or_a_frame_number(
 	connection: sqlite3.Connection, records: ProductionRecords
 ) -> None:
 	add_gto(connection)
-	shared = cast(Story, share_story(GTO.replace("-", " "), THREE_S, session_of(records), (sqlite3.Error,)))
+	shared = cast(Story, share_story(GTO.replace("-", " "), session_of(records), (sqlite3.Error,)))
 	assert shared.vin == GTO
-	assert share_story("DMN-Z16APY00001", THREE_S, session_of(records), (sqlite3.Error,)) is None  # not on record
+	assert share_story("DMN-Z16APY00001", session_of(records), (sqlite3.Error,)) is None  # not on record
 
 
 def test_a_chassis_number_on_an_unreadable_record_is_unavailable() -> None:
 	with pytest.raises(RecordsUnavailable):
-		answer(GTO, THREE_S, broken, (sqlite3.Error,))
+		answer(GTO, broken, (sqlite3.Error,))
 
 
 # assets.py
@@ -147,28 +153,26 @@ def test_a_build_month_that_isnt_one_has_no_calendar_month() -> None:
 
 def test_a_filter_takes_at_most_twenty_values() -> None:
 	with pytest.raises(InvalidSearch, match="too many values for region"):
-		parse_query({"region": ",".join(f"Region {i}" for i in range(21))}, THREE_S)
+		parse_query({"region": ",".join(f"Region {i}" for i in range(21))})
 
 
 def test_the_stealth_alone_has_no_australian_missing_ranges() -> None:
-	assert missing_markets(parse_query({"model": "Stealth"}, THREE_S)) == ("us",)
-	assert missing_markets(parse_query({"model": "3000GT,Stealth"}, THREE_S)) == ("au", "us")
-	assert missing_markets(parse_query({"model": "GTO,Stealth"}, THREE_S)) == ("jp", "us")
-	assert missing_markets(parse_query({}, THREE_S)) == ("au", "jp", "us")
+	assert missing_markets(parse_query({"model": "Stealth"})) == ("us",)
+	assert missing_markets(parse_query({"model": "3000GT,Stealth"})) == ("au", "us")
+	assert missing_markets(parse_query({"model": "GTO,Stealth"})) == ("jp", "us")
+	assert missing_markets(parse_query({})) == ("au", "jp", "us")
 
 
 def test_an_export_vin_names_no_missing_range() -> None:
-	assert searched_number("JMAXXXXXXXXXXXXXX") is None
+	assert searched_serial("JMAXXXXXXXXXXXXXX") is None
 
 
 def test_a_japanese_chassis_number_names_its_model_and_serial() -> None:
-	found = SearchedNumber("jp", "011338", key="Z16A-0011338", pattern="Z16A-0")
-	assert searched_number("Z16A-0011338") == searched_number("Z16A0011338") == found
-	found = SearchedNumber("jp", "300002", key="Z15A-0300002", pattern="Z15A-0")
-	assert searched_number("Z15A0300002") == found
-	assert searched_number("Z16A-1011338") is None  # the ranges hold numbers below a million
-	vin = "JA3AM84J3NY000001"
-	assert searched_number(vin) == SearchedNumber("us", "000001", key=vin, model_year="92")
+	assert searched_serial("Z16A-0011338") == ("jp", "Z16A", "011338")
+	assert searched_serial("Z15A0300002") == ("jp", "Z15A", "300002")
+	assert searched_serial("Z16A-1011338") is None  # the ranges hold numbers below a million
+	assert chassis_on_record_key("Z16A0011338") == "Z16A-0011338"
+	assert chassis_on_record_key("JA3AM84J3NY000001") == ""
 
 
 def test_a_breakdown_names_its_top_values_and_sums_the_rest() -> None:
@@ -233,28 +237,24 @@ def test_an_option_whose_catalogue_entry_lists_no_items_still_fits(
 
 
 def test_a_backwards_year_range_matches_nothing(records: ProductionRecords) -> None:
-	query = parse_query({"q": "JA3AM84J3", "from": "1995", "to": "1993"}, THREE_S)
+	query = parse_query({"q": "JA3AM84J3", "from": "1995", "to": "1993"})
 	assert records.matching_cars(query) == ([], False)
-	query = parse_query({"missing": "1", "from": "1995", "to": "1993"}, THREE_S)
-	assert records.missing_ranges(query) == ((), 0)
+	assert records.missing_ranges(parse_query({"missing": "1", "from": "1995", "to": "1993"})) == ((), 0)
 
 
 def test_a_build_range_within_one_century_is_narrowed_and_applied_exactly(records: ProductionRecords) -> None:
-	query = parse_query({"q": "JA3AM84J3", "built_from": "9202", "built_to": "9203"}, THREE_S)
-	cars, _ = records.matching_cars(query)
+	cars, _ = records.matching_cars(parse_query({"q": "JA3AM84J3", "built_from": "9202", "built_to": "9203"}))
 	vins = {car.vin for car in cars}
 	assert {"JA3AM84J3NY000003", VIN, "JA3AM84J3NY000005"} <= vins  # built in March 1992
 	assert "JA3AM84J3NY000001" not in vins and "JA3AM84J3MY000008" not in vins  # 1991 and 1990 builds
-	query = parse_query({"q": "JA3AM84J3", "built_from": "9110", "built_to": "9202"}, THREE_S)
-	cars, _ = records.matching_cars(query)
+	cars, _ = records.matching_cars(parse_query({"q": "JA3AM84J3", "built_from": "9110", "built_to": "9202"}))
 	assert cars == []
 
 
 def test_a_build_range_across_2000_leaves_out_every_earlier_car(records: ProductionRecords) -> None:
-	query = parse_query({"q": "JA3AM84J3", "built_from": "9912", "built_to": "0001"}, THREE_S)
-	cars, _ = records.matching_cars(query)
+	cars, _ = records.matching_cars(parse_query({"q": "JA3AM84J3", "built_from": "9912", "built_to": "0001"}))
 	assert cars == []
 
 
 def test_a_region_filter_leaves_out_cars_built_for_other_regions(records: ProductionRecords) -> None:
-	assert records.matching_cars(parse_query({"q": "JA3AM84J3NY", "region": "Japan"}, THREE_S)) == ([], False)
+	assert records.matching_cars(parse_query({"q": "JA3AM84J3NY", "region": "Japan"})) == ([], False)

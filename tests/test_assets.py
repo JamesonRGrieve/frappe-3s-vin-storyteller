@@ -7,7 +7,6 @@ from types import FunctionType
 
 from vin_storyteller import __version__
 from vin_storyteller.assets import APP_ROOT, git_commit, vin_storyteller_asset_version
-from vin_storyteller.tests.pages import page_source
 
 
 def init(path: Path) -> str:
@@ -52,7 +51,7 @@ def test_every_template_asset_carries_the_version() -> None:
 	import re
 
 	for name in ("codes.html", "storyteller.html", "stats.html", "lostvins.html"):
-		text = page_source(name)
+		text = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / name).read_text()
 		urls = re.findall(r'"(/assets/vin_storyteller/[^"]+)"', text)
 		assert urls and all(u.endswith("?v={{ vin_storyteller_asset_version() | e }}") for u in urls), name
 
@@ -66,7 +65,7 @@ def test_every_page_links_every_page_and_marks_its_own() -> None:
 		"lostvins.html": "/storyteller/lost",
 	}
 	for name, own in pages.items():
-		text = page_source(name)
+		text = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / name).read_text()
 		nav = re.search(r'<nav class="vst-code-nav".*?</nav>', text, re.S)
 		assert nav, name
 		links = re.findall(r'<a href="([^"]+)"', nav.group(0))
@@ -79,5 +78,5 @@ def test_every_page_links_every_page_and_marks_its_own() -> None:
 			"/storyteller/option",
 		], name
 		assert re.findall(r'<a href="([^"]+)" aria-current="page"', nav.group(0)) == [own], name
-	codes = page_source("codes.html")
+	codes = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "codes.html").read_text()
 	assert '<a href="/storyteller/lost">{{ _("Lost VINs") }}</a>' in codes

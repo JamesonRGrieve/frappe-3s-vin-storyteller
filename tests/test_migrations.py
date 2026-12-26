@@ -2,7 +2,6 @@
 """Schema migrations: parsing, ordering, recording, idempotence and the credential rule."""
 
 import sqlite3
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -16,10 +15,8 @@ from vin_storyteller.migrations import (
 	applied,
 	available,
 	migrate,
-	migrate_platform,
 	statements,
 )
-from vin_storyteller.platform_3s import THREE_S
 
 SHIPPED = [
 	"0001_indexes",
@@ -38,7 +35,6 @@ SHIPPED = [
 	"0014_listed_australian_cars",
 	"0015_label_provenance",
 	"0016_export_paint_codes",
-	"0017_paint_names",
 ]
 
 
@@ -193,40 +189,6 @@ def test_pending_only(tmp_path: Path, caps_connection: sqlite3.Connection) -> No
 	(tmp_path / "0002_b.sql").write_text("CREATE TABLE B (X INTEGER);")
 	(tmp_path / "notes.sql").write_text("this is not a migration")
 	assert migrate(caps_connection, "sqlite", tmp_path) == ["0002_b"]
-
-
-def columns(connection: sqlite3.Connection) -> dict[str, list[str]]:
-	tables = [row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
-	return {t: [row[1] for row in connection.execute(f"PRAGMA table_info({t})")] for t in tables}
-
-
-def test_a_new_platforms_record_has_the_tables_3s_has(
-	tmp_path: Path, caps_connection: sqlite3.Connection
-) -> None:
-	(tmp_path / "0001_cars.sql").write_text("INSERT INTO Model (ModelCode, Model) VALUES ('X', 'Example')")
-	new = replace(THREE_S, migrations=tmp_path, builds_shared_tables=False)
-	fresh = sqlite3.connect(":memory:")
-	assert migrate_platform(fresh, "sqlite", new) == ["shared/0001_shared_tables", "0001_cars"]
-	assert migrate_platform(fresh, "sqlite", new) == []
-	assert migrate_platform(caps_connection, "sqlite", THREE_S) == SHIPPED
-	assert migrate_platform(caps_connection, "sqlite", THREE_S) == []
-	assert "shared/0001_shared_tables" in applied(caps_connection)  # recorded, never run on 3S
-	shared, ours = columns(fresh), columns(caps_connection)
-	assert set(ours) - set(shared) == {"Exterior"}  # the two makers' names before PaintName
-	assert {t: sorted(c) for t, c in shared.items()} == {t: sorted(ours[t]) for t in shared}
-	fresh.close()
-
-
-def test_every_name_the_two_columns_held_is_in_paint_name(caps_connection: sqlite3.Connection) -> None:
-	migrate(caps_connection, "sqlite")
-	found = caps_connection.execute(
-		"SELECT ExteriorCode, Manufacturer, Description FROM PaintName ORDER BY ExteriorCode, Manufacturer"
-	).fetchall()
-	assert found == [
-		("R25", "Mitsubishi", "Morocco Red"),
-		("T87", "Dodge", "Bright Blue"),
-		("T87", "Mitsubishi", "Fiji Blue"),
-	]
 
 
 def test_failing_migration_is_not_recorded(tmp_path: Path) -> None:

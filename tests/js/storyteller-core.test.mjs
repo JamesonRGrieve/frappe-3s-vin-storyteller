@@ -340,6 +340,16 @@ test("a build sheet prints the factory record's rows", () => {
 	assert.deepEqual(rows.find((r) => r[0] === "Option contents"), ["Option contents", "LEATHER SEAT & ROOM TRIM · K03"]);
 	assert.deepEqual(rows.find((r) => r[0] === "Among identical cars"), ["Among identical cars", "#1 of 20"]);
 	assert.ok(!plain(core.sheetRows({ ...story, partial: true })).some((r) => r[0] === "In the model year"));
+	assert.ok(!rows.some((r) => r[0] === "Name sources"));
+	const cited = plain(
+		core.sheetRows({
+			...story,
+			name_source: "Michael Reid 2001 (from the VIN)",
+			classification: { ...story.classification, source: "CAPS 2004" },
+			equipment_items: [{ code: "K03", description: "LEATHER SEAT & ROOM TRIM", source: "CAPS 2004" }],
+		}),
+	);
+	assert.deepEqual(cited.at(-2), ["Name sources", "model and trim: Michael Reid 2001 (from the VIN); grade: CAPS 2004; option contents: CAPS 2004"]);
 });
 
 test("a story's share link is its link-preview page", () => {

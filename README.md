@@ -284,7 +284,7 @@ The CAPS dump provides `Production` (one row per car) and the lookup tables `Mod
   Mitsubishi's, but neither CAPS nor ASA holds a paint or trim name, so a name nobody can cite is `Not recorded`.
   `Interior.Basis` gives the evidence for a researched colour in words. A colour known only from its trim letter
   (`US trim letter (inferred)`) is always shown as "(likely)". The story and the code pages cite the source of every
-  model, trim, grade, paint, interior and option item name; the stats page lists the sources in one note.
+  model, trim, grade, paint, interior and option item name; the build sheet and the stats page list the sources in one place.
 - **Indexes** on the columns every lookup uses.
 
 Adding a history record is a plain insert, for example:

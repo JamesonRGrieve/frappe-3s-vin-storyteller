@@ -523,12 +523,17 @@
 	 * @returns {string}
 	 */
 	const nameSourceText = (source) => (source ? __("Name source: {0}", [source]) : "");
-	// The same for several names listed together: each source once.
+	// The sources of several names listed together, each once.
 	/**
 	 * @param {Coded[]} names
 	 * @returns {string}
 	 */
-	const namesSourceText = (names) => nameSourceText([...new Set(names.map((n) => n.source).filter(Boolean))].join(", "));
+	const sourcesOf = (names) => [...new Set(names.map((n) => n.source).filter(Boolean))].join(", ");
+	/**
+	 * @param {Coded[]} names
+	 * @returns {string}
+	 */
+	const namesSourceText = (names) => nameSourceText(sourcesOf(names));
 
 	// A code page's source line: one source, or each manufacturer's where they differ, and the evidence in words.
 	/**
@@ -770,6 +775,16 @@
 				[__("Among identical cars"), positionText(story.among_identical)],
 			);
 		}
+		const sources = [
+			[__("model and trim"), story.name_source],
+			[__("grade"), story.classification?.source],
+			[__("exterior colour"), story.exterior?.source],
+			[__("interior"), story.interior?.source],
+			[__("option contents"), sourcesOf(story.equipment_items || [])],
+		]
+			.filter(([, source]) => source)
+			.map(([named, source]) => `${named}: ${source}`);
+		if (sources.length) rows.push([__("Name sources"), sources.join("; ")]);
 		rows.push([__("Record"), PROVENANCE_NAMES[story.provenance] || story.provenance]);
 		return rows;
 	}

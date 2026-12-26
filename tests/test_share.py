@@ -28,7 +28,7 @@ from vin_storyteller.swatches import INTERIOR_TONES
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, "qmark")
+	return ProductionRecords(connection, THREE_S, "qmark")
 
 
 def session_of(records: ProductionRecords):

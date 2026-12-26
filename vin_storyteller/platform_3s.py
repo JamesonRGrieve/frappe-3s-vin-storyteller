@@ -8,8 +8,11 @@ from typing import TYPE_CHECKING
 from vin_storyteller.messages import _, _lt
 from vin_storyteller.platform import NumberKind, Platform
 from vin_storyteller.story import (
+	CATALOGUE_PROVENANCES,
 	CHASSIS_NOT_ON_RECORD,
 	EXPORT_NOT_ON_RECORD,
+	FACTORY_PROVENANCES,
+	MARKET_MODELS,
 	InvalidVin,
 	is_chassis_number,
 	is_frame_number,
@@ -70,4 +73,8 @@ THREE_S = Platform(
 	models=("3000GT", "Stealth", "GTO"),
 	unknown_model=_lt("model must be 3000GT, Stealth or GTO"),
 	search_file="3shub-storyteller-search.csv",
+	factory_sources=FACTORY_PROVENANCES,
+	catalogue_sources=CATALOGUE_PROVENANCES,
+	home_market="us",
+	markets=MARKET_MODELS,
 )

@@ -8,7 +8,7 @@ a number's length, letters or meaning.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -32,6 +32,14 @@ class Platform:
 	models: tuple[str, ...]  # the model names a search can ask for, as the Model table writes them
 	unknown_model: str  # marked with _lt: what to say to any other
 	search_file: str  # the file name of a search's CSV
+	factory_sources: tuple[str, ...]  # the provenances that are factory records: only these count
+	catalogue_sources: tuple[str, ...]  # provenances of cars on record that never count
+	home_market: str  # the market of every Model key that `markets` doesn't name
+	markets: Mapping[str, tuple[str, ...]]  # each other market's Model keys; positions stay within a market
+
+	def market_of(self, model: str) -> str:
+		"""Which market's numbering a car's positions and totals count within, from its Model key."""
+		return next((market for market, models in self.markets.items() if model in models), self.home_market)
 
 	def read_number(self, raw: str | None) -> tuple[NumberKind, str] | None:
 		"""Which kind of number the visitor typed, and the number as the record stores it; None for neither."""

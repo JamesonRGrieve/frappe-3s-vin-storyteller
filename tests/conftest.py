@@ -12,6 +12,7 @@ from collections.abc import Generator
 import pytest
 
 from vin_storyteller.migrations import migrate
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.tests.production_record import add_history, load_caps
 
@@ -33,4 +34,4 @@ def connection(caps_connection: sqlite3.Connection) -> sqlite3.Connection:
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, paramstyle="qmark")
+	return ProductionRecords(connection, THREE_S, paramstyle="qmark")

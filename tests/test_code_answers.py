@@ -19,6 +19,7 @@ from vin_storyteller.answer import (
 	index_answer,
 	page_key,
 )
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import (
 	MISSING,
@@ -44,7 +45,7 @@ def open_records(
 ) -> Callable[[], AbstractContextManager[ProductionRecords]]:
 	@contextmanager
 	def opener() -> Generator[ProductionRecords]:
-		yield ProductionRecords(connection, paramstyle="qmark")
+		yield ProductionRecords(connection, THREE_S, paramstyle="qmark")
 
 	return opener
 

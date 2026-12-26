@@ -20,7 +20,7 @@ from vin_storyteller.tests.shapes import SearchBody, search_of
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, "qmark")
+	return ProductionRecords(connection, THREE_S, "qmark")
 
 
 def run(records: ProductionRecords, **params: str) -> SearchBody:

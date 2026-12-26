@@ -10,6 +10,7 @@ from typing import cast
 import pytest
 
 from vin_storyteller.answer import RecordsUnavailable, stats_answer
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import add_record
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.stats import (
@@ -114,7 +115,7 @@ def test_every_region_explains_itself() -> None:
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, "qmark")
+	return ProductionRecords(connection, THREE_S, "qmark")
 
 
 def add_car(

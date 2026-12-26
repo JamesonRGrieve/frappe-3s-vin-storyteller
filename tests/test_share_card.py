@@ -12,6 +12,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from vin_storyteller import share
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import add_record
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.share import HEIGHT, WIDTH, card_text, interior_look, render_card
@@ -31,7 +32,7 @@ def drawn(png: bytes) -> tuple[int, int]:
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, "qmark")
+	return ProductionRecords(connection, THREE_S, "qmark")
 
 
 @pytest.fixture

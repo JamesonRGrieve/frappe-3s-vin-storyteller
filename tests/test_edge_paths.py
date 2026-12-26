@@ -43,7 +43,7 @@ VIN = "JA3AM84J3NY000004"  # production_record.py's main car under test
 
 @pytest.fixture
 def records(connection: sqlite3.Connection):
-	return ProductionRecords(connection, "qmark")
+	return ProductionRecords(connection, THREE_S, "qmark")
 
 
 def session_of(records: ProductionRecords):

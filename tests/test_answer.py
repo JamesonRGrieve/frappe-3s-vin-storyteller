@@ -20,7 +20,7 @@ DB_ERRORS = (sqlite3.Error,)
 def open_records(connection: sqlite3.Connection):
 	@contextmanager
 	def opener():
-		yield ProductionRecords(connection, paramstyle="qmark")
+		yield ProductionRecords(connection, THREE_S, paramstyle="qmark")
 
 	return opener
 
@@ -56,7 +56,7 @@ def test_database_failure_is_raised_as_unavailable(tmp_path: Path) -> None:
 
 	@contextmanager
 	def opener():
-		yield ProductionRecords(empty, paramstyle="qmark")
+		yield ProductionRecords(empty, THREE_S, paramstyle="qmark")
 
 	with pytest.raises(RecordsUnavailable) as raised:
 		answer("JA3AM84J3NY000004", THREE_S, opener, DB_ERRORS)
@@ -165,7 +165,7 @@ def test_jdm_chassis_number_on_record_tells_a_partial_gto_story(
 
 	@contextmanager
 	def opener():
-		yield ProductionRecords(connection, paramstyle="qmark")
+		yield ProductionRecords(connection, THREE_S, paramstyle="qmark")
 
 	reply = answer(typed, THREE_S, opener, DB_ERRORS)
 	assert reply["status"] == "found"

@@ -42,7 +42,7 @@ def test_the_listing_table_parses_once_per_vin_and_skips_malformed_vins() -> Non
 
 @pytest.fixture
 def records(connection: sqlite3.Connection):
-	return ProductionRecords(connection, "qmark")
+	return ProductionRecords(connection, THREE_S, "qmark")
 
 
 def test_a_listed_car_is_a_partial_story_citing_its_listing(

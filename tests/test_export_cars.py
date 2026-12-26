@@ -44,7 +44,7 @@ def add_export(
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, "qmark")
+	return ProductionRecords(connection, THREE_S, "qmark")
 
 
 def test_an_export_car_tells_a_full_story(connection: sqlite3.Connection, records: ProductionRecords) -> None:
@@ -104,7 +104,7 @@ def opener(
 
 	@contextmanager
 	def open_records() -> Generator[ProductionRecords]:
-		yield ProductionRecords(connection, "qmark")
+		yield ProductionRecords(connection, THREE_S, "qmark")
 
 	return open_records
 

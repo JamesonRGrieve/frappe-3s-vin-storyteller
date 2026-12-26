@@ -82,14 +82,14 @@ def _connect(init_command: str | None = None) -> Connection:
 def _records() -> Generator[ProductionRecords]:
 	"""A read-only session on the production record, configured in site_config.json."""
 	with closing(_connect(init_command="SET SESSION TRANSACTION READ ONLY")) as connection:
-		yield ProductionRecords(connection)
+		yield ProductionRecords(connection, THREE_S)
 
 
 def _record_story(vin: str, name: str) -> None:
 	"""Log the story told; a failure is logged and never costs the visitor their story."""
 	try:
 		with closing(_connect()) as connection:
-			ProductionRecords(connection).record_story(vin, name, frappe.utils.now_datetime())
+			ProductionRecords(connection, THREE_S).record_story(vin, name, frappe.utils.now_datetime())
 	except pymysql.MySQLError:
 		frappe.log_error(title="VIN Storyteller: could not log a story told")
 

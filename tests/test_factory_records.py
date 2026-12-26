@@ -7,6 +7,7 @@ from typing import cast
 
 import pytest
 
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import RecordRefused, add_record
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import (
@@ -27,7 +28,7 @@ from vin_storyteller.tests.shapes import story_of
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, "qmark")
+	return ProductionRecords(connection, THREE_S, "qmark")
 
 
 def test_an_asa_gto_tells_a_full_story(connection: sqlite3.Connection, records: ProductionRecords) -> None:

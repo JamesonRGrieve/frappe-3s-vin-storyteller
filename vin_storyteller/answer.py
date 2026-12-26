@@ -145,6 +145,7 @@ STATS_EMPTY = _lt("There are no factory records to count yet.")
 
 
 def stats_answer(
+	platform: Platform,
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
 ) -> dict[str, object]:
@@ -157,7 +158,7 @@ def stats_answer(
 		raise RecordsUnavailable from error
 	if not rows:
 		return {"status": "not_found", "message": _(STATS_EMPTY)}
-	return {"status": "found", "stats": build_stats(rows, catalogue)}
+	return {"status": "found", "stats": build_stats(rows, catalogue, platform)}
 
 
 # Car search on the stats page.

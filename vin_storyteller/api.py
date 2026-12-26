@@ -176,7 +176,7 @@ def stats() -> dict[str, object]:
 	"""The production statistics page's data: every factory-record car, counted by model year, model, region,
 	paint, interior, model line, transmission, build month, colour pair and exact-spec rarity."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
-	return _cached("stats", lambda: stats_answer(_records, (pymysql.MySQLError,)))
+	return _cached("stats", lambda: stats_answer(THREE_S, _records, (pymysql.MySQLError,)))
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])

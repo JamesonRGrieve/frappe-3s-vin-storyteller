@@ -33,7 +33,7 @@ from vin_storyteller.search import (
 	searched_serial,
 	sorted_cars,
 )
-from vin_storyteller.stats import Catalogue, StatsRow, destination_code, destination_digits, region_of
+from vin_storyteller.stats import Catalogue, StatsRow, destination_code, destination_digits
 from vin_storyteller.story import (
 	ASA_GENERAL,
 	CODE_KINDS,
@@ -971,7 +971,7 @@ class ProductionRecords:
 				(row[7] or "").strip(),
 				(row[8] or "").strip(),
 			)
-			region = region_of(
+			region = self.platform.region_of(
 				key,
 				row[0][:1],
 				catalogue.destination(model_code, grade, digits),

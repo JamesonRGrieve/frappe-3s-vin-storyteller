@@ -15,6 +15,7 @@ from vin_storyteller.answer import RecordsUnavailable, answer, share_story
 from vin_storyteller.assets import git_commit
 from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.records import Listed, RecordRefused, add_listed_record
+from vin_storyteller.regions_3s import AUSTRALIA, _title, region_note, region_of
 from vin_storyteller.repository import Car, ProductionRecords
 from vin_storyteller.search import (
 	BREAKDOWN_TOP,
@@ -26,7 +27,7 @@ from vin_storyteller.search import (
 	parse_query,
 	searched_serial,
 )
-from vin_storyteller.stats import AUSTRALIA, Region, _month, _title, region_note, region_of
+from vin_storyteller.stats import Region, _month
 from vin_storyteller.story import (
 	CodePage,
 	Gap,

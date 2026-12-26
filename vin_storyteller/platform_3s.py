@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from vin_storyteller.messages import _, _lt
 from vin_storyteller.platform import NumberKind, Platform
+from vin_storyteller.regions_3s import generation, region_note, region_of, spec_market
 from vin_storyteller.story import (
 	CATALOGUE_PROVENANCES,
 	CHASSIS_NOT_ON_RECORD,
@@ -63,6 +64,10 @@ def _vin_not_on_record(key: str, gap: Gap | None) -> str:
 	return not_found_message(key, gap) or _(NOT_FOUND)
 
 
+def _names_a_market(item: str) -> bool:
+	return spec_market([item]) is not None
+
+
 THREE_S = Platform(
 	numbers=(
 		NumberKind(_chassis, _chassis_not_on_record),  # a Japanese GTO's: Z16A-0011452
@@ -77,4 +82,8 @@ THREE_S = Platform(
 	catalogue_sources=CATALOGUE_PROVENANCES,
 	home_market="us",
 	markets=MARKET_MODELS,
+	region_of=region_of,
+	region_note=region_note,
+	names_a_market=_names_a_market,
+	generation=generation,
 )

@@ -8,11 +8,12 @@ a number's length, letters or meaning.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+	from vin_storyteller.stats import Region
 	from vin_storyteller.story import Gap
 
 
@@ -23,6 +24,20 @@ class NumberKind:
 	parse: Callable[[str | None], str | None]  # the number as the record stores it, or None when it isn't this kind
 	not_on_record: Callable[[str, Gap | None], str]  # what to say when the record has no such car
 	neighbours: bool = False  # whether the cars either side of a missing number help to explain it
+
+
+class RegionOf(Protocol):
+	"""Where a car was built for, from its Model key, its number's first character, its grade's destination, the
+	option items that name a market, and its grade's text."""
+
+	def __call__(
+		self,
+		model_key: str,
+		vin_region: str,
+		destination: str,
+		market_items: Iterable[str] = ...,
+		grade_label: str | None = ...,
+	) -> Region: ...
 
 
 @dataclass(frozen=True)
@@ -36,6 +51,10 @@ class Platform:
 	catalogue_sources: tuple[str, ...]  # provenances of cars on record that never count
 	home_market: str  # the market of every Model key that `markets` doesn't name
 	markets: Mapping[str, tuple[str, ...]]  # each other market's Model keys; positions stay within a market
+	region_of: RegionOf
+	region_note: Callable[[Region], str]  # what a region means, for the statistics page's explanations
+	names_a_market: Callable[[str], bool]  # whether an option item's text names a market, not equipment
+	generation: Callable[[str], str]  # a full model year's generation
 
 	def market_of(self, model: str) -> str:
 		"""Which market's numbering a car's positions and totals count within, from its Model key."""

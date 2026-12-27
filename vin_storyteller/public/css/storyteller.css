@@ -221,6 +221,9 @@
 	.vst-spec { table-layout: fixed; }
 	.vst-spec th, .vst-spec td { padding: 9px 8px; }
 	.vst-spec th { width: 34%; }
+	/* The found cars' table scrolls sideways in its box, so its columns stay as wide as their text. */
+	.vst-spec.vst-stats-results { table-layout: auto; }
+	.vst-spec.vst-stats-results th { width: auto; }
 }
 .vst-note { margin: 0; font-size: 14px; color: var(--vst-soft); }
 

@@ -76,6 +76,15 @@ def test_a_phones_page_links_never_lie_on_each_other() -> None:
 	assert ".vst-code-nav a { flex: none; }" in phone[: phone.index("\n}\n")]
 
 
+def test_a_phones_found_cars_keep_their_columns_apart() -> None:
+	"""Phone tables have fixed columns, but this one never wraps its cells, so the VIN ran into the year and on."""
+	text = (CSS / "storyteller.css").read_text()
+	phone = text[text.index("@media (max-width: 480px) {") :]
+	phone = phone[: phone.index("\n}\n")]
+	assert "table-layout: fixed" in phone
+	assert ".vst-spec.vst-stats-results { table-layout: auto; }" in phone
+
+
 def test_the_lost_page_actions_are_filled_buttons() -> None:
 	"""Check and Send were outlined like Reset, so neither read as the page's action."""
 	page = (APP_ROOT / "vin_storyteller" / "templates" / "includes" / "lostvins.html").read_text()

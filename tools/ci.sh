@@ -5,8 +5,9 @@
 # (.forgejo/workflows/ci.yml), and tools/runner-ci.sh runs the same script in a podman container on a build runner
 # while iterating. Runs as root inside the official ERPNext image the workflow pins. Steps, each stopping the gate:
 #   1. lint: the gate's files against frappe-devtools at DEVTOOLS_REF (sync_app check), ruff format --check and ruff
-#      check (pyproject.toml's settings), the ratchet's own tests, and its source scans (suppressions, unlinked
-#      TODOs, TODO(dry), doctypes without tests, !important, raw stylesheet colours);
+#      check (pyproject.toml's settings), the ratchet's own tests, its source scans (suppressions, unlinked
+#      TODOs, TODO(dry), doctypes without tests, !important, raw stylesheet colours), and the checks that read the
+#      source, each with its own file in tools/ that says what it looks for and what to write;
 #   2. services: MariaDB and Redis inside the container (the runners have no service containers);
 #   3. apps: frappe, erpnext and payments at their newest releases' commits, the app's required apps (DEPS) at their
 #      pinned commits, this checkout;
@@ -22,7 +23,9 @@
 #      its host_name (http://<SITE>:<SITE_PORT>, the name in /etc/hosts) for PDF renders. The gate fails unless tests
 #      ran, every `def test_…` in the tree is in the JUnit report, and coverage is 100% (a line may be excluded
 #      only with `# pragma: no cover` and the reason beside it). Patches and doctype dashboards are outside
-#      coverage, as frappe's own run omits them; each patch module must be imported by its dotted name in a test;
+#      coverage, as frappe's own run omits them; each patch module must be imported by name in a test.
+#      Where hooks.py has zc_company_verdicts, it must name every DocType of the app that isn't a table, or
+#      say under "*" that none of them has a company;
 #   8. uninstall: the app comes off the site and leaves none of its doctypes, prefixed fields or their stored settings values behind.
 # Every slow command runs under a time limit and prints its own timestamped line first, so a stalled run ends in
 # minutes with `STEP_TIMEOUT <step>:<command>` (rc 10) and the log names where it stopped.
@@ -31,9 +34,10 @@
 # set at about twice the slowest run seen there.
 # Copied from frappe-payment-moneris's tools/ci.sh (b29b9b5) and extended for the App Map's rule 20.
 #
-# A copy sets only the knobs below (APP, MODULE, PREFIX, SITE, DEPS, RUNTIME_PIP, TEST_PIP, PURE_TESTS, SETUP_HOOK,
-# FIXTURE_GEN, DEVTOOLS_REF, and the soft-fork knobs UPSTREAM_BASE, LINT_PATHS, FRONTEND_DIR, KNOWN_UPSTREAM_FAILURES)
-# and changes nothing else; lint holds every other line to frappe-devtools' copy at DEVTOOLS_REF.
+# A copy sets only the knobs below (APP, MODULE, PREFIX, SITE, DEPS, RUNTIME_PIP, TEST_PIP, PURE_TESTS,
+# PURE_TESTS_SECONDS, SETUP_HOOK, FIXTURE_GEN, DEVTOOLS_REF, and the soft-fork knobs UPSTREAM_BASE, LINT_PATHS,
+# FRONTEND_DIR, KNOWN_UPSTREAM_FAILURES) and changes nothing else; lint holds every other line to frappe-devtools' copy
+# at DEVTOOLS_REF.
 #
 # usage (in the job container, from the checkout): bash tools/ci.sh
 {
@@ -97,7 +101,7 @@ KNOWN_UPSTREAM_FAILURES=()
 # app itself before devtools holds its files. Lint fetches it over https and runs `sync_app check` on the checkout:
 # any file that differs from the reference outside this knob block fails the gate (REFERENCE_DRIFT, rc 2). The fix is
 # `python3 -m devtools.sync_app sync <checkout>` at that commit, never a hand edit.
-DEVTOOLS_REF=4065a15cdca4fb9012ac6ae56c2756533083c38a
+DEVTOOLS_REF=72eadc1ed6d58cb1456184767018bb596e17a6e8
 # --------------------------------------------------------------------------------------------------------------------
 BENCH_DIR=/home/frappe/frappe-bench
 DB_ROOT_PASSWORD=ci-root
@@ -164,9 +168,25 @@ ERPNEXT_VERSION=16.64.0
 PAYMENTS_REF=b51f7a9887e1182d114598f0b8ab3ff06150ca0e  # 16.0.2
 
 STEP=start
+# The log of the last quiet_limit command, and redis's own: both are shown when something fails.
+STEP_LOG=
+REDIS_LOG=/tmp/redis.log
 step() { STEP="$1"; echo "== $1 $(date -u +%T)"; }
 
-# limit <seconds> <label> <command…>: prints a timestamped line, runs the command under a time limit, and ends the
+# The parts that failed. The log's last line names them all, on every way out: one number can't say that both the client
+# and the server's tests failed. A gate that stops before its end adds the step it stopped in.
+FAILED_PARTS=()
+AT_THE_END=0
+part_failed() { case " ${FAILED_PARTS[*]} " in *" $1 "*) ;; *) FAILED_PARTS+=("$1") ;; esac; }
+name_failed_parts() {
+	local status=$?
+	[ "$status" = 0 ] || [ "$AT_THE_END" = 1 ] || part_failed "$STEP"
+	[ "${#FAILED_PARTS[@]}" -eq 0 ] || echo "FAILED_PARTS ${FAILED_PARTS[*]}"
+	exit "$status"
+}
+trap name_failed_parts EXIT
+
+# limit<seconds> <label> <command…>: prints a timestamped line, runs the command under a time limit, and ends the
 # gate with STEP_TIMEOUT when the limit passes. On the Forgejo runner (VM 73194, cpuunits 1) runs 87, 88 and 89
 # went silent for 55 minutes in the apps step and died at the job's 60-minute limit with no step named.
 limit() {
@@ -188,6 +208,32 @@ frappe_limit() {
 	local seconds="$1" label="$2"
 	shift 2
 	limit "$seconds" "$label" su frappe -s /bin/bash -c "cd $BENCH_DIR && $*"
+}
+# pure_limit <command…>: the pure suite under its limit, then the time it took, after a timeout too: the brackets keep
+# limit's exit from ending the gate before that.
+pure_limit() {
+	local seconds="${PURE_TESTS_SECONDS:-300}" began="$SECONDS" rc=0
+	(frappe_limit "$seconds" "pure tests" "$@") || rc=$?
+	echo "pure tests: $((SECONDS - began)) s of at most $seconds s"
+	return "$rc"
+}
+# show_log <name> <file>: the end of a log, each line with the name before it. Gate logs are public: an app's install,
+# migrate and uninstall code never puts a secret in a message or an error.
+show_log() { tail -60 "$2" 2>/dev/null | sed "s/^/$1: /" || true; }
+# frappe_limit for a command that says much: its output goes to a log. When it fails, the gate shows the log's end and
+# redis's, and ends with the command's exit code. Frappe prints why a migrate stops ("Service redis_cache is not
+# running") to stdout, so with that thrown away a gate ended with exit 1 and no reason.
+quiet_limit() {
+	local seconds="$1" label="$2" status=0
+	shift 2
+	STEP_LOG="$BENCH_DIR/${label// /-}.log"
+	frappe_limit "$seconds" "$label" "{ $*; } >$STEP_LOG 2>&1" || status=$?
+	[ "$status" != 0 ] || return 0
+	echo "STEP_FAILED $STEP:$label (exit $status)"
+	show_log "$label" "$STEP_LOG"
+	show_log redis "$REDIS_LOG"
+	echo "== RESULT rc=$status $(date -u +%T)"
+	exit "$status"
 }
 
 # The prebuilt Frappe CI image (ci.yml) carries the tool envs under /opt/ci and the bench at
@@ -221,10 +267,12 @@ pin_app() {
 refetched=0
 
 # A count on the site. `bench execute` prints nothing when the result is falsy, so an empty answer from a call that
-# succeeded is 0; a call that fails prints COUNT_FAILED, which no comparison with a number accepts.
+# succeeded is 0; a call that fails prints COUNT_FAILED, which no comparison with a number accepts, and what the call
+# had said goes to stderr.
+count_failed() { printf '%s\n' "$1" >&2; echo COUNT_FAILED; }
 site_count() {
 	local out
-	out="$(as_frappe "bench --site $SITE execute frappe.db.count --kwargs \"$1\"")" || { echo COUNT_FAILED; return; }
+	out="$(as_frappe "bench --site $SITE execute frappe.db.count --kwargs \"$1\"")" || { count_failed "$out"; return; }
 	out="$(printf '%s\n' "$out" | tail -1)"
 	echo "${out:-0}"
 }
@@ -236,7 +284,7 @@ site_count() {
 prefixed_fields() {
 	local out filters=""
 	[ -z "${2:-}" ] || filters=", 'filters': {'module': '$2'}"
-	out="$(as_frappe "bench --site $SITE execute frappe.get_all --kwargs \"{'doctype': 'Custom Field', 'pluck': 'fieldname', 'limit_page_length': 0$filters}\"")" || { echo COUNT_FAILED; return; }
+	out="$(as_frappe "bench --site $SITE execute frappe.get_all --kwargs \"{'doctype': 'Custom Field', 'pluck': 'fieldname', 'limit_page_length': 0$filters}\"")" || { count_failed "$out"; return; }
 	# grep finds nothing on a clean site and exits 1; under pipefail that would end the gate, so `|| true`.
 	{ printf '%s\n' "$out" | grep -oE "\"$1[A-Za-z0-9_]*\"" || true; } | wc -l
 }
@@ -246,8 +294,17 @@ prefixed_fields() {
 # value the app wrote outlives the uninstall unless before_uninstall deletes it (Frappe Inventory, 2026-12-14).
 prefixed_singles() {
 	local out
-	out="$(as_frappe "bench --site $SITE execute frappe.db.sql --args \"['select field from \\\`tabSingles\\\`']\"")" || { echo COUNT_FAILED; return; }
+	out="$(as_frappe "bench --site $SITE execute frappe.db.sql --args \"['select field from \\\`tabSingles\\\`']\"")" || { count_failed "$out"; return; }
 	{ printf '%s\n' "$out" | grep -oE "\"$1[A-Za-z0-9_]*\"" || true; } | wc -l
+}
+
+# Whose the records of each of the app's DocTypes are, on a site with several companies (ratchet.py, verdicts). The hook
+# is read on the site, so one put together from constants or from another file counts as what it is there.
+company_verdicts() {
+	local out
+	out="$(as_frappe "bench --site $SITE execute frappe.get_hooks --kwargs \"{'hook': 'zc_company_verdicts', 'app_name': '$APP'}\"")" ||
+		{ printf '%s\n' "$out"; echo COMPANY_VERDICTS_UNREAD; return 1; }
+	printf '%s\n' "$out" | tail -1 | $RATCHET verdicts "$ROOT" "$APP"
 }
 
 step lint
@@ -306,6 +363,26 @@ limit 120 "escaping" "$BENCH_DIR/env/bin/python" "$ROOT/tools/escaping.py" "$ROO
 	{ echo "ESCAPING_FAILED: tools/escaping.py says what to write"; exit 2; }
 limit 120 "web types" "$BENCH_DIR/env/bin/python" "$ROOT/tools/web_types.py" "$ROOT" "${scan_fork[@]}" ||
 	{ echo "WEB_TYPES_FAILED: tools/web_types.py says what to write"; exit 2; }
+limit 120 "http methods" "$BENCH_DIR/env/bin/python" "$ROOT/tools/http_methods.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "HTTP_METHODS_FAILED: tools/http_methods.py says what to write"; exit 2; }
+limit 120 "empty lists" "$BENCH_DIR/env/bin/python" "$ROOT/tools/empty_lists.py" "$ROOT" "$BENCH_DIR/apps" "${scan_fork[@]}" ||
+	{ echo "EMPTY_LISTS_FAILED: tools/empty_lists.py says what to write"; exit 2; }
+limit 120 "stored records" "$BENCH_DIR/env/bin/python" "$ROOT/tools/stored.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "STORED_RECORDS_FAILED: tools/stored.py says what to write"; exit 2; }
+limit 120 "fetched companies" "$BENCH_DIR/env/bin/python" "$ROOT/tools/fetched_company.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "FETCHED_COMPANIES_FAILED: tools/fetched_company.py says what to write"; exit 2; }
+limit 120 "print buttons" "$BENCH_DIR/env/bin/python" "$ROOT/tools/print_buttons.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "PRINT_BUTTONS_FAILED: tools/print_buttons.py says what to write"; exit 2; }
+limit 120 "exists without a name" "$BENCH_DIR/env/bin/python" "$ROOT/tools/exists_name.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "EXISTS_NAME_FAILED: tools/exists_name.py says what to write"; exit 2; }
+limit 120 "patches and fields" "$BENCH_DIR/env/bin/python" "$ROOT/tools/patch_fields.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "PATCH_FIELDS_FAILED: tools/patch_fields.py says what to write"; exit 2; }
+limit 120 "choices' labels" "$BENCH_DIR/env/bin/python" "$ROOT/tools/drawn_labels.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "DRAWN_LABELS_FAILED: tools/drawn_labels.py says what to write"; exit 2; }
+limit 120 "typed texts" "$BENCH_DIR/env/bin/python" "$ROOT/tools/typed_texts.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "TYPED_TEXTS_FAILED: tools/typed_texts.py says what to write"; exit 2; }
+limit 120 "names of gone records" "$BENCH_DIR/env/bin/python" "$ROOT/tools/gone_names.py" "$ROOT" "${scan_fork[@]}" ||
+	{ echo "GONE_NAMES_FAILED: tools/gone_names.py says what to write"; exit 2; }
 if [ -n "$FIXTURE_GEN" ]; then
 	rm -rf /tmp/fixtures-gen && mkdir -p /tmp/fixtures-gen
 	limit 120 "fixture generator" python3 "$ROOT/$FIXTURE_GEN" /tmp/fixtures-gen
@@ -348,8 +425,9 @@ skip-log-bin
 innodb_buffer_pool_size = 512M
 CNF
 mysqld_safe >/dev/null 2>&1 &
-# Redis writes its snapshot in its working directory, so it starts in a writable one (Bench Gotchas).
-(cd /tmp && redis-server --port "$REDIS_PORT" --bind 127.0.0.1 --save "" --daemonize yes >/dev/null)
+# Redis writes its snapshot in its working directory, so it starts in a writable one (Bench Gotchas). Its start returns
+# 0 even when it can't listen; only its log says so.
+(cd /tmp && redis-server --port "$REDIS_PORT" --bind 127.0.0.1 --save "" --daemonize yes --logfile "$REDIS_LOG" >/dev/null)
 # mariadb-admin --wait retries only a refused connection: once mariadbd has its socket open but is still starting,
 # the handshake times out (errno 110) and it gives up at once. So the gate retries every failure itself, up to the
 # deadline, and shows the server's error log when it never answers.
@@ -372,6 +450,8 @@ timeout_dump() {
 	echo "loadavg: $(cat /proc/loadavg)"
 	grep -v '^#' /etc/resolv.conf 2>/dev/null | sed 's/^/resolv: /'
 	tail -40 "$BENCH_DIR/new-site.log" 2>/dev/null | sed 's/^/new-site: /'
+	[ -z "$STEP_LOG" ] || show_log "$(basename "$STEP_LOG" .log)" "$STEP_LOG"
+	show_log redis "$REDIS_LOG"
 	timeout 20 mariadb -e "SHOW FULL PROCESSLIST" 2>&1 | sed 's/^/db: /'
 	tail -20 /var/log/mysql/error.log 2>/dev/null | sed 's/^/db-err: /'
 	echo "--- end dump"
@@ -456,33 +536,78 @@ as_frappe "ln -sfn $BENCH_DIR/assets sites/assets"
 # FRONTEND_DIR builds the app's frontend in the bench's copy of the app, as the bench's user: a Vue frontend that
 # resolves ../../frappe builds only beside apps/frappe (crm-ci-1: UNLOADABLE_DEPENDENCY from a copy outside the bench).
 # The build writes into the copy, never the checkout.
+# frappe_packages: a front end that links to apps/frappe/ui builds Frappe's source too, and what that imports and the app
+# doesn't list comes from apps/frappe/node_modules, which a site's bench installs and the image doesn't hold (insights
+# run 6209: jsbarcode). Never apps/frappe/ui's own list: no bench installs it, so it would only hide a build that fails
+# on a site (Frappe's ui/README.md, Notes & troubleshooting).
+frappe_packages() {
+	grep -qE '"link:[^"]*/frappe/ui/?"' "$BENCH_DIR/apps/$APP/$FRONTEND_DIR/package.json" || return 0
+	frappe_limit 900 "yarn install frappe" "cd apps/frappe && yarn install --frozen-lockfile --ignore-scripts --silent" ||
+		{ echo "FRONTEND_BUILD_FAILED yarn install in apps/frappe"; exit 2; }
+}
+# A client that fails to build or whose tests fail doesn't stop the gate, so one run also shows how the server's tests go.
+# client_rc is its own: the site run sets rc afresh, and gate_end joins the two. Packages that don't install still stop it.
+client_rc=0
+client_failed() { client_rc=2; part_failed "$1"; }
+client_build() {
+	if frappe_limit 1200 "yarn build" "cd apps/$APP/$FRONTEND_DIR && NODE_OPTIONS=--max-old-space-size=3072 yarn build"; then
+		echo "frontend: built"
+		return
+	fi
+	echo "FRONTEND_BUILD_FAILED yarn build"
+	echo "The client's page is missing now, so a server test that opens it fails too."
+	client_failed client_build
+}
+# Component tests: vitest --run when the frontend has a vitest config or a `test` script; a failure fails the gate
+# (FRONTEND_TESTS_FAILED, rc 2). They read the source, so they run after a failed build too. Under UPSTREAM_BASE only the
+# fork's own test files run (none: nothing runs).
+client_tests() {
+	local vitest_files=()
+	compgen -G "$BENCH_DIR/apps/$APP/$FRONTEND_DIR/vitest.config.*" >/dev/null ||
+		as_frappe "cd apps/$APP/$FRONTEND_DIR && node -e 'process.exit(require(\"./package.json\").scripts?.test ? 0 : 1)'" ||
+		return 0
+	if [ -n "$UPSTREAM_BASE" ]; then
+		mapfile -t vitest_files < <($RATCHET files "$QUALITY/fork-lines.json" "" all |
+			grep -E "^$FRONTEND_DIR/.*\.(test|spec)\.[cm]?[jt]sx?$" | sed "s#^$FRONTEND_DIR/##")
+		[ "${#vitest_files[@]}" -gt 0 ] || { echo "frontend tests: the fork adds or changes none"; return 0; }
+	fi
+	if frappe_limit 900 "vitest" "cd apps/$APP/$FRONTEND_DIR && yarn vitest --run ${vitest_files[*]}"; then
+		echo "frontend tests: passed"
+		return
+	fi
+	echo "FRONTEND_TESTS_FAILED"
+	client_failed client_tests
+}
+# Tests of scripts that need neither a browser nor Frappe: every tracked *.test.mjs outside the front end, run by plain
+# node. A failure fails the gate at its end (SCRIPT_TESTS_FAILED, rc 2). Under UPSTREAM_BASE only the fork's own.
+script_tests() {
+	local files=() file own=()
+	if [ -n "$UPSTREAM_BASE" ]; then
+		mapfile -t files < <($RATCHET files "$QUALITY/fork-lines.json" .test.mjs all)
+	else
+		mapfile -d '' files < <(tracked '*.test.mjs')
+	fi
+	for file in "${files[@]}"; do
+		[ -n "$FRONTEND_DIR" ] && [[ "$file" == "$FRONTEND_DIR"/* ]] || own+=("$(printf %q "$file")")
+	done
+	[ "${#own[@]}" -gt 0 ] || return 0
+	if frappe_limit 300 "script tests" "cd apps/$APP && node --test ${own[*]}"; then
+		echo "script tests: passed, ${#own[@]} files"
+		return
+	fi
+	echo "SCRIPT_TESTS_FAILED"
+	client_failed script_tests
+}
 if [ -n "$FRONTEND_DIR" ]; then
 	step frontend
 	echo "node $(as_frappe "node --version" 2>/dev/null || echo missing), yarn $(as_frappe "yarn --version" 2>/dev/null || echo missing)"
+	frappe_packages
 	frappe_limit 900 "yarn install" "cd apps/$APP/$FRONTEND_DIR && yarn install --frozen-lockfile --silent" ||
 		{ echo "FRONTEND_BUILD_FAILED yarn install"; exit 2; }
-	frappe_limit 1200 "yarn build" "cd apps/$APP/$FRONTEND_DIR && NODE_OPTIONS=--max-old-space-size=3072 yarn build" ||
-		{ echo "FRONTEND_BUILD_FAILED yarn build"; exit 2; }
-	echo "frontend: built"
-	# Component tests: vitest --run when the frontend has a vitest config or a `test` script; a failure fails the gate
-	# (FRONTEND_TESTS_FAILED, rc 2). Under UPSTREAM_BASE only the fork's own test files run (none: nothing runs).
-	front="$BENCH_DIR/apps/$APP/$FRONTEND_DIR"
-	if compgen -G "$front/vitest.config.*" >/dev/null ||
-		as_frappe "cd apps/$APP/$FRONTEND_DIR && node -e 'process.exit(require(\"./package.json\").scripts?.test ? 0 : 1)'"; then
-		vitest_files=()
-		if [ -n "$UPSTREAM_BASE" ]; then
-			mapfile -t vitest_files < <($RATCHET files "$QUALITY/fork-lines.json" "" all |
-				grep -E "^$FRONTEND_DIR/.*\.(test|spec)\.[cm]?[jt]sx?$" | sed "s#^$FRONTEND_DIR/##")
-		fi
-		if [ -n "$UPSTREAM_BASE" ] && [ "${#vitest_files[@]}" -eq 0 ]; then
-			echo "frontend tests: the fork adds or changes none"
-		else
-			frappe_limit 900 "vitest" "cd apps/$APP/$FRONTEND_DIR && yarn vitest --run ${vitest_files[*]}" ||
-				{ echo "FRONTEND_TESTS_FAILED"; exit 2; }
-			echo "frontend tests: passed"
-		fi
-	fi
+	client_build
+	client_tests
 fi
+script_tests
 
 step ratchets
 # Python: every module the app ships and its tools, tests included, resolving frappe and erpnext from the bench's own
@@ -534,6 +659,10 @@ else
 	measure vulture 300 bash -c "git -c safe.directory='*' ls-files -z -- '*.py' |
 	{ mapfile -d '' files; $TYPES/bin/vulture --min-confidence $VULTURE_MIN_CONFIDENCE \"\${files[@]}\"; }"
 fi
+# Three of the gate's own checks count instead of stopping: what an app has today is in its baseline, and a new one fails.
+measure report-cells 120 "$BENCH_DIR/env/bin/python" "$ROOT/tools/report_cells.py" "$ROOT" "${scan_fork[@]}"
+measure own-links 120 "$BENCH_DIR/env/bin/python" "$ROOT/tools/own_links.py" "$ROOT" "${scan_fork[@]}"
+measure papers 120 "$BENCH_DIR/env/bin/python" "$ROOT/tools/papers.py" "$ROOT" "${scan_fork[@]}"
 # Vendored third-party code (public/js/vendor/ and the like, unmodified copies) is never the app's: tsconfig.json,
 # biome.json, ratchet.py's scans and fork lists, and the lists below all leave out **/vendor/**.
 JS_FILES=('*.js' ':(exclude,glob)**/vendor/**')
@@ -676,13 +805,13 @@ for dep_name in "${dep_names[@]}"; do
 done
 # A failed install would otherwise end the gate with exit 1 and nothing printed: new-site's output goes to its log
 # (compliance f5f6335, construction 24d60bd). On any failure here the gate prints INSTALL_FAILED with the command,
-# the last 60 lines of new-site's log, and the tail of each bench, site and database log, then exits 1.
+# the last 60 lines of new-site's log, and the tail of each bench, site, redis and database log, then exits 1.
 install_failed() {
 	local status=$?
 	echo "INSTALL_FAILED $1 (exit $status) $(date -u +%T)"
 	tail -60 "$BENCH_DIR/new-site.log" 2>/dev/null | sed 's/^/new-site: /' || true
 	local log
-	for log in "$BENCH_DIR"/logs/*.log "$BENCH_DIR/sites/$SITE"/logs/*.log /var/log/mysql/error.log; do
+	for log in "$BENCH_DIR"/logs/*.log "$BENCH_DIR/sites/$SITE"/logs/*.log "$REDIS_LOG" /var/log/mysql/error.log; do
 		[ -s "$log" ] || continue
 		echo "--- ${log#"$BENCH_DIR"/} (last 40 lines)"
 		tail -40 "$log" || true
@@ -706,9 +835,9 @@ app_state() {
 		printf '%s ' "$(site_count "{'dt': '$dt', 'filters': {'module': '$MODULE'}}")"
 	done
 }
-frappe_limit 1800 "migrate 1" "bench --site $SITE migrate >/dev/null"
+quiet_limit 1800 "migrate 1" "bench --site $SITE migrate"
 state_before="$(app_state)"
-frappe_limit 1800 "migrate 2" "bench --site $SITE migrate >/dev/null"
+quiet_limit 1800 "migrate 2" "bench --site $SITE migrate"
 state_after="$(app_state)"
 modules="$(site_count "{'dt': 'Module Def', 'filters': {'app_name': '$APP'}}")"
 echo "$APP state (doctypes fields property-setters): $state_before after one migrate, $state_after after two; module defs: $modules"
@@ -799,27 +928,42 @@ if [ "$rc" != 0 ] && [ "${#KNOWN_UPSTREAM_FAILURES[@]}" -gt 0 ] && [ -s "$JUNIT"
 	done
 	[ "${#failed[@]}" -gt 0 ] && [ "$unlisted" = 0 ] && rc=0
 fi
+# A listed failure that passes again hides the next one of its name, so the gate says it. It stops nothing: upstream
+# repaired it, and the fork's next commit takes it off the list.
+known_failures_that_pass() {
+	local known test passed=()
+	[ "${#KNOWN_UPSTREAM_FAILURES[@]}" -gt 0 ] && [ -s "$JUNIT" ] || return 0
+	mapfile -t passed < <($RATCHET passed "$JUNIT")
+	for known in "${KNOWN_UPSTREAM_FAILURES[@]}"; do
+		test="${known%% *}"
+		case " ${passed[*]} " in
+			*" $test "*) echo "KNOWN_FAILURE_PASSES $test: take it off KNOWN_UPSTREAM_FAILURES" ;;
+		esac
+	done
+}
+known_failures_that_pass
 # A run that discovered nothing exits 0 too: it only counts if tests ran, and every test defined in the tree ran.
 grep -Eq "^Ran [1-9][0-9]* " "$LOG" || { echo "NO_TESTS_RAN"; rc=3; }
+[ "$rc" = 0 ] || part_failed site_tests
 test_dirs=("$APP")
 if [ -n "$PURE_TESTS" ]; then
 	test_dirs+=("$PURE_TESTS")
 	# Run from sites/, where frappe wrote its coverage file and the rc file lives, so the combine below finds both.
 	set +e
-	frappe_limit 300 "pure tests" "cd sites && ../env/bin/python -m coverage run --rcfile=.coveragerc --data-file=.coverage.pure \
+	pure_limit "cd sites && ../env/bin/python -m coverage run --rcfile=.coveragerc --data-file=.coverage.pure \
 		--source=$BENCH_DIR/apps/$APP -m pytest -p no:cacheprovider -q --junitxml=$PURE_JUNIT $BENCH_DIR/apps/$APP/$PURE_TESTS" \
 		2>&1 | tee -a "$LOG"
 	pure_rc=${PIPESTATUS[0]}
 	set -e
 	grep -q '^STEP_TIMEOUT ' "$LOG" && exit 10
 	# A failing pure suite never overwrites a site failure's code.
-	[ "$pure_rc" = 0 ] || { echo "PURE_TESTS_FAILED rc=$pure_rc"; [ "$rc" = 0 ] && rc=2; }
+	[ "$pure_rc" = 0 ] || { echo "PURE_TESTS_FAILED rc=$pure_rc"; part_failed pure_tests; [ "$rc" = 0 ] && rc=2; }
 	# Tests ran when pytest's last summary line counts any passed, failed or errored, in whatever order it lists them
 	# ("2 failed, 9 passed in 1.2s"; a "^N passed" match missed that and turned social_publishing run 1234's
 	# PURE_TESTS_FAILED into rc 3). Like the pure failure, it never overwrites an earlier failure's code.
 	pure_ran="$(grep -E '^(=+ )?[0-9]+ [a-z]+.* in [0-9.]+s( \([0-9:]+\))?( =+)?$' "$LOG" | tail -1 |
 		grep -Eo '[0-9]+ (passed|failed|errors?)\b' | awk '{ n += $1 } END { print n + 0 }' || true)"
-	[ "${pure_ran:-0}" -gt 0 ] || { echo "NO_PURE_TESTS_RAN"; [ "$rc" = 0 ] && rc=3; }
+	[ "${pure_ran:-0}" -gt 0 ] || { echo "NO_PURE_TESTS_RAN"; part_failed pure_tests; [ "$rc" = 0 ] && rc=3; }
 fi
 # su's child is the server, so it is stopped by parent, as the desk's is below.
 pkill -P "$site_serve" || true
@@ -837,7 +981,7 @@ mapfile -t DEFINED_TESTS < <(cd "$ROOT" && tracked "${test_dirs[@]}" | grep -z '
 for entry in "${DEFINED_TESTS[@]}"; do
 	read -r module test <<<"$entry"
 	grep -Eqs "classname=\"([^\"]*\.)?$module(\.[^\"]*)?\" name=\"$test(\"|\[| \()" "$JUNIT" "$PURE_JUNIT" ||
-		{ echo "TEST_NOT_RUN $module.$test"; rc=4; }
+		{ echo "TEST_NOT_RUN $module.$test"; part_failed tests_not_run; rc=4; }
 done
 # Coverage never measures patches (frappe omits them), so every tracked patch module must be imported by name in a
 # tracked test file: <app>.patches.<…>.<module>.
@@ -850,11 +994,14 @@ if [ -n "$UPSTREAM_BASE" ]; then
 fi
 for patch in "${PATCHES[@]}"; do
 	(cd "$ROOT" && tracked "${test_dirs[@]}" | grep -z '/test_[^/]*\.py$' | xargs -0r grep -qF "$patch") ||
-		{ echo "PATCH_UNTESTED $patch"; [ "$rc" = 0 ] && rc=4; }
+		{ echo "PATCH_UNTESTED $patch"; part_failed patches; [ "$rc" = 0 ] && rc=4; }
 done
+# UPSTREAM_BASE: the fork's upstream knows nothing of the hook, so its types aren't asked.
+[ -n "$UPSTREAM_BASE" ] || company_verdicts || { part_failed company_verdicts; [ "$rc" != 0 ] || rc=4; }
 cp "$JUNIT" "$QUALITY/junit-site.xml" 2>/dev/null || true
 [ -z "$PURE_TESTS" ] || cp "$PURE_JUNIT" "$QUALITY/junit-pure.xml" 2>/dev/null || true
-$RATCHET check slow "$QUALITY" "$BASELINE" "$QUALITY/verdicts.jsonl" "$ROOT" || { echo "RATCHET_REGRESSION: the slow tier regressed"; [ "$rc" = 0 ] && rc=8; }
+$RATCHET check slow "$QUALITY" "$BASELINE" "$QUALITY/verdicts.jsonl" "$ROOT" ||
+	{ echo "RATCHET_REGRESSION: the slow tier regressed"; part_failed slow_ratchets; [ "$rc" = 0 ] && rc=8; }
 step coverage
 # Since Frappe 16.68 the site run saves sites/.coverage.<host>.<pid>.<random> (frappe/coverage.py, data_suffix), before
 # it sites/.coverage. The suffixed files become .coverage here, so everything below reads one name on either release;
@@ -862,10 +1009,10 @@ step coverage
 site_coverage="$(cd "$BENCH_DIR/sites" && find . -maxdepth 1 -name '.coverage.*' ! -name .coverage.pure -printf '%f ')"
 if [ -n "$site_coverage" ]; then
 	as_frappe "cd sites && ../env/bin/python -m coverage combine --rcfile=.coveragerc --data-file=.coverage $site_coverage" ||
-		{ echo "COVERAGE_COMBINE_FAILED $site_coverage"; [ "$rc" != 0 ] || rc=6; }
+		{ echo "COVERAGE_COMBINE_FAILED $site_coverage"; part_failed coverage; [ "$rc" != 0 ] || rc=6; }
 fi
 [ -s "$BENCH_DIR/sites/.coverage" ] ||
-	{ echo "NO_COVERAGE_DATA: the site run left no coverage file in sites/"; [ "$rc" != 0 ] || rc=6; }
+	{ echo "NO_COVERAGE_DATA: the site run left no coverage file in sites/"; part_failed coverage; [ "$rc" != 0 ] || rc=6; }
 coverage_cmd="../env/bin/python -m coverage report --rcfile=.coveragerc"
 if [ -n "$PURE_TESTS" ]; then
 	coverage_cmd="../env/bin/python -m coverage combine --append --rcfile=.coveragerc --data-file=.coverage .coverage.pure && $coverage_cmd"
@@ -873,6 +1020,7 @@ fi
 if [ -z "$UPSTREAM_BASE" ]; then
 	if ! as_frappe "cd sites && $coverage_cmd"; then
 		echo "COVERAGE_BELOW_100"
+		part_failed coverage
 		[ "$rc" = 0 ] && rc=6
 	fi
 else
@@ -883,16 +1031,17 @@ else
 	if ! $RATCHET forkcoverage "$BENCH_DIR/sites/coverage-fork.json" "$BENCH_DIR/sites" "$BENCH_DIR/apps/$APP" \
 		"$QUALITY/fork-lines.json"; then
 		echo "COVERAGE_BELOW_100 on fork lines"
+		part_failed coverage
 		[ "$rc" = 0 ] && rc=6
 	fi
 fi
 
-# The desk for a browser check, only when runner-ci.sh asks with DESK_PORT and the suite passed: the app's seed
+# The desk for a browser check, only when runner-ci.sh asks with DESK_PORT and suite and client passed: the app's seed
 # (tools/desk-check/seed.py), the site served on that port, DESK_READY, then a bounded wait for the runner's browser
 # to finish (/tmp/desk-done). The browser runs on the runner inside the job's scope; its result is runner-ci.sh's
 # to report. The server is stopped before the uninstall, so nothing holds the site. (From Last Video Store's
 # market_pricing f366c8e.)
-if [ -n "$DESK_PORT" ] && [ "$rc" = 0 ]; then
+if [ -n "$DESK_PORT" ] && [ "$rc" = 0 ] && [ "$client_rc" = 0 ]; then
 	step desk
 	if [ -f "$ROOT/tools/desk-check/seed.py" ] && install -m 644 "$ROOT/tools/desk-check/seed.py" /tmp/desk-seed.py &&
 		frappe_limit 300 "desk seed" "cd sites && ../env/bin/python /tmp/desk-seed.py $SITE" &&
@@ -925,7 +1074,10 @@ fi
 
 step uninstall
 if [ "$rc" = 0 ]; then
-	frappe_limit 600 "uninstall-app" "bench --site $SITE uninstall-app $APP --yes --no-backup >/dev/null"
+	# No worker runs here, so what the tests queued still waits. The uninstall queues a job for every record it deletes,
+	# and at 550 waiting jobs Frappe refuses the next one (Insights, 2026-12-23). So the site's queues are emptied first.
+	quiet_limit 120 "purge-jobs" "bench purge-jobs --site $SITE"
+	quiet_limit 600 "uninstall-app" "bench --site $SITE uninstall-app $APP --yes --no-backup"
 	if [ -n "$PREFIX" ]; then
 		left_fields="$(prefixed_fields "$PREFIX")"
 		left_singles="$(prefixed_singles "$PREFIX")"
@@ -937,21 +1089,28 @@ if [ "$rc" = 0 ]; then
 	left_doctypes="$(site_count "{'dt': 'DocType', 'filters': {'module': '$MODULE'}}")"
 	echo "after uninstall: $left_fields ${PREFIX:-(no prefix)} fields, $left_singles stored settings values, $left_module_fields module fields, $left_doctypes doctypes"
 	[ "$left_fields" = 0 ] && [ "$left_singles" = 0 ] && [ "$left_module_fields" = 0 ] && [ "$left_doctypes" = 0 ] ||
-		{ echo "UNINSTALL_LEFT_BEHIND"; rc=7; }
+		{ echo "UNINSTALL_LEFT_BEHIND"; show_log uninstall-app "$STEP_LOG"; part_failed uninstall; rc=7; }
 fi
 
 # Last: a baseline that improved, or was never seeded, fails the run (the checkout is read-only, so the owner commits
 # the printed baseline). Run after everything else so one run gives the whole baseline.
 # A run that already failed has partial counts (an errored test moves test_count), so its end judges nothing and
-# prints no baseline (lending f50af18 run 947 printed RATCHET_STALE test_count after 7 test errors).
-final_args=()
-[ "$rc" = 0 ] || final_args=(failed)
-$RATCHET final "$QUALITY/verdicts.jsonl" "$BASELINE" "${final_args[@]}" || [ "$rc" != 0 ] || rc=9
-if [ "${no_lock:-0}" = 1 ]; then
-	echo "RATCHET_NO_LOCK: commit this as tools/js/pnpm-lock.yaml"
-	echo "RATCHET_LOCK_BEGIN"; cat /tmp/js/pnpm-lock.yaml; echo "RATCHET_LOCK_END"
-	[ "$rc" != 0 ] || rc=9
-fi
-echo "== RESULT rc=$rc tests_defined=${#DEFINED_TESTS[@]} $(date -u +%T)"
-exit "$rc"
+# prints no baseline (lending f50af18 run 947 printed RATCHET_STALE test_count after 7 test errors). A failed client counts
+# here, after everything that sets rc: it never ends as 0 or 9, and an earlier failure keeps its own number.
+gate_end() {
+	local final_args=()
+	[ "$rc" != 0 ] || rc=$client_rc
+	[ "$rc" = 0 ] || final_args=(failed)
+	$RATCHET final "$QUALITY/verdicts.jsonl" "$BASELINE" "${final_args[@]}" || [ "$rc" != 0 ] ||
+		{ part_failed baseline; rc=9; }
+	if [ "${no_lock:-0}" = 1 ]; then
+		echo "RATCHET_NO_LOCK: commit this as tools/js/pnpm-lock.yaml"
+		echo "RATCHET_LOCK_BEGIN"; cat /tmp/js/pnpm-lock.yaml; echo "RATCHET_LOCK_END"
+		[ "$rc" != 0 ] || { part_failed baseline; rc=9; }
+	fi
+	echo "== RESULT rc=$rc tests_defined=${#DEFINED_TESTS[@]} $(date -u +%T)"
+	AT_THE_END=1
+	exit "$rc"
+}
+gate_end
 }

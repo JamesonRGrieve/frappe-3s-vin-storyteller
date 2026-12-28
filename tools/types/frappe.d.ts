@@ -198,6 +198,8 @@ type FrappeReportFormatter = (
 interface FrappeQueryReport {
 	readonly filters: readonly FrappeReportFilter[];
 	readonly onload?: (report: FrappeReportView) => void;
+	/** Changes what the table is made with (query_report.js:1241), such as `checkboxColumn: true`. */
+	get_datatable_options?(options: Readonly<Record<string, unknown>>): Record<string, unknown>;
 	/** A method, so a script may type its row data as its report's own shape ({ over?: number }). */
 	formatter?(...args: Parameters<FrappeReportFormatter>): string;
 }
@@ -250,6 +252,8 @@ interface FrappePromptField {
 	readonly options?: FrappeSelectOptions;
 	readonly reqd?: 0 | 1;
 	readonly default?: FrappeValue;
+	/** form/controls/float.js:31, get_precision. */
+	readonly precision?: string | number;
 	readonly depends_on?: string;
 	/** form/layout.js:739. */
 	readonly mandatory_depends_on?: string;
@@ -526,6 +530,8 @@ declare const frappe: {
 	query_reports: Record<string, FrappeQueryReport>;
 	listview_settings: Record<string, FrappeListViewSettings>;
 	msgprint(message: string | { readonly title?: string; readonly message: string; readonly indicator?: string }, title?: string): void;
+	/** ui/messages.js:332: empties and closes the message box; instant skips the fade. */
+	hide_msgprint(instant?: boolean): void;
 	show_alert(alert: string | { readonly message: string; readonly indicator?: string }, seconds?: number): void;
 	throw(message: string): never;
 	prompt(

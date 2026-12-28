@@ -107,6 +107,16 @@ class Parsers(unittest.TestCase):
 		with self.assertRaises(ratchet.ToolFailed):
 			ratchet.vulture_findings(run("a.py:1: unused", 1))
 
+	def test_a_check_of_the_gates_own_says_its_number_last(self) -> None:
+		count = ratchet.said_findings("papers")
+		found = run("app/a.json:3: this field is printed\nfields on papers: 1 found\n", 1)
+		self.assertEqual(count(found, None), 1)
+		self.assertEqual(ratchet.said_listing(found), ["app/a.json:3: this field is printed"])
+		self.assertEqual(count(run("fields on papers: 0 found\n", 0), None), 0)
+		for broken in (run("", 0), run("Traceback\n", 1), run("fields on papers: 1 found\n", 2)):
+			with self.subTest(broken=broken), self.assertRaises(ratchet.ToolFailed):
+				count(broken, None)
+
 	def test_tsc_counts_error_codes(self) -> None:
 		output = "a.js(1,2): error TS7006: Parameter 'x' implicitly has an 'any' type.\nb.js(3,4): error TS2339: no\n"
 		self.assertEqual(ratchet.tsc_errors(run(output, 2)), 2)
@@ -355,6 +365,17 @@ class ForkMode(unittest.TestCase):
 			counts = json.loads(scanned.read_text())
 			self.assertEqual((counts["suppressions"], counts["todo_unlinked"]), (1, 1))
 			self.assertEqual(counts["python_explicit_any"], 1)
+			# A private run takes a file git doesn't track yet as one the fork added; the gate leaves it alone.
+			(root / "new.py").write_text("d = 1  # noqa\n")
+			for details, owned, suppressions in (("", {"ours.py", "up.py"}, 1), ("1", None, 2)):
+				with self.subTest(details=details), patch.dict(os.environ, {"SECURITY_DETAILS": details}):
+					self.assertEqual(ratchet.main(["forklines", folder, base, str(lines)]), 0)
+					names = set(ratchet.read_fork(lines).lines)
+					self.assertEqual(
+						names, owned or {"ours.py", "up.py", "new.py", "lines.json", "scan.json"}
+					)
+					self.assertEqual(ratchet.main(["scan", folder, str(scanned), str(lines)]), 0)
+					self.assertEqual(json.loads(scanned.read_text())["suppressions"], suppressions)
 			# Measured whole, vendored third-party code is still skipped.
 			(root / "app/public/js/vendor").mkdir(parents=True)
 			(root / "app/public/js/vendor/lib.js").write_text("/* eslint-disable */ // TODO upstream\n")
@@ -411,6 +432,25 @@ class ForkMode(unittest.TestCase):
 				self.assertEqual(ratchet.main(["failures", str(path)]), 0)
 			self.assertEqual(output.getvalue(), "m.A.test_bad\nn.B.test_err\n")
 
+	def test_a_test_passed_when_all_of_it_did(self) -> None:
+		cases = (
+			'<testcase classname="m.A" name="test_good"/>',
+			'<testcase classname="m.A" name="test_bad"><failure/></testcase>',
+			'<testcase classname="m.A" name="test_left_out"><skipped/></testcase>',
+			'<testcase classname="m.A" name="test_parts"/>',
+			'<testcase classname="m.A" name="test_parts (key=\'value\')"><failure/></testcase>',
+		)
+		text = f"<testsuite>{''.join(cases)}</testsuite>"
+		self.assertEqual(ratchet.junit_passed(text), ["m.A.test_good"])
+		with self.assertRaises(ratchet.ToolFailed):
+			ratchet.junit_passed("<testsuite>")
+		with tempfile.TemporaryDirectory() as folder:
+			path = Path(folder) / "junit.xml"
+			path.write_text(text)
+			with redirect_stdout(io.StringIO()) as output:
+				self.assertEqual(ratchet.main(["passed", str(path)]), 0)
+			self.assertEqual(output.getvalue(), "m.A.test_good\n")
+
 	def test_measure_dir_without_fork_lines_is_measured_whole(self) -> None:
 		with tempfile.TemporaryDirectory() as folder:
 			self.assertIsNone(ratchet.load_fork(Path(folder)))
@@ -457,6 +497,8 @@ def measures(directory: Path, *, python_errors: int, tests: int) -> None:
 	save("tsc", "", 0)
 	save("type-coverage", '{"correctCount": 10, "totalCount": 10}', 0)
 	save("biome", "", 0)
+	for name in ("report-cells", "own-links", "papers"):
+		save(name, f"{name}: 0 found\n", 0)
 	(directory / "scan.json").write_text(
 		json.dumps(
 			dict.fromkeys(
@@ -784,6 +826,21 @@ class UnreadableHooks(unittest.TestCase):
 		self.assertEqual(self.unreadable(self.MODULE.replace("doc: Lead, method", 'doc: "Lead", method')), [])
 		self.assertEqual(self.unreadable(self.MODULE.replace("if TYPE_CHECKING", "if True")), [])
 
+	def test_a_name_built_from_a_constant_of_the_same_file_counts(self) -> None:
+		for hooks in (
+			'EVENTS = "app.leads"\nafter = f"{EVENTS}.added"\n',
+			'APP: str = "app"\nEVENTS = f"{APP}.leads"\nafter = {"Lead": [EVENTS + ".added"]}\n',
+		):
+			with self.subTest(hooks=hooks):
+				self.assertIn("app.leads.added", ratchet.hook_names(hooks))
+		for hooks in (
+			'from app.names import EVENTS\nafter = f"{EVENTS}.added"\n',
+			'EVENTS = "app.leads"\nafter = f"{EVENTS!r}.added"\n',
+			'EVENTS = "app.leads"\nafter = (EVENTS + 1, f"{EVENTS.upper()}.added")\n',
+		):
+			with self.subTest(hooks=hooks):
+				self.assertNotIn("app.leads.added", ratchet.hook_names(hooks))
+
 	def test_the_scan_names_the_function_and_fails(self) -> None:
 		with tempfile.TemporaryDirectory() as folder:
 			app = Path(folder) / "app"
@@ -796,6 +853,95 @@ class UnreadableHooks(unittest.TestCase):
 				code = ratchet.main(["scan", folder, str(Path(folder) / "scan.json")])
 			self.assertEqual(code, ratchet.EXIT_TOOL)
 			self.assertIn("app/leads.py:11: added uses Lead", output.getvalue())
+
+
+class LostSidebars(unittest.TestCase):
+	"""A Sidebar file the desk would never show as the app's own fails the gate."""
+
+	PATH = "app/desk/sidebar/leads/leads.json"
+
+	def why(self, path: str = PATH, **fields: str) -> str:
+		return ratchet.lost_sidebar(path, json.dumps({"doctype": "Sidebar", **fields}), {"Leads"})
+
+	def test_its_module_and_app_have_to_be_the_apps_own(self) -> None:
+		self.assertEqual(self.why(module="Leads", app="app"), "")
+		self.assertEqual(self.why(module="Leads"), "")
+		self.assertEqual(self.why(), f"{self.PATH}: it names no module")
+		self.assertEqual(self.why(module="Selling"), f"{self.PATH}: Selling is not in app/modules.txt")
+		self.assertEqual(self.why(module="Leads", app="other"), f"{self.PATH}: its app is other, not app")
+
+	def test_only_a_sidebar_record_counts(self) -> None:
+		self.assertEqual(self.why("app/public/sidebar/leads.json"), "")
+		self.assertEqual(self.why("app/desk/sidebar/leads/leads.py"), "")
+		self.assertEqual(self.why(doctype="Workspace"), "")
+		self.assertEqual(ratchet.lost_sidebar(self.PATH, "[]", set()), "")
+		with self.assertRaises(ratchet.ToolFailed):
+			ratchet.lost_sidebar(self.PATH, "{", set())
+
+	def test_the_scan_names_the_file_and_fails(self) -> None:
+		for listing, code in (("Leads\n", 0), (None, ratchet.EXIT_TOOL)):
+			with self.subTest(listing=listing), tempfile.TemporaryDirectory() as folder:
+				file = Path(folder) / self.PATH
+				file.parent.mkdir(parents=True)
+				file.write_text(json.dumps({"doctype": "Sidebar", "module": "Leads", "app": "app"}))
+				if listing:
+					(Path(folder) / "app/modules.txt").write_text(listing)
+				subprocess.run(["git", "-C", folder, "init", "-q"], check=True)
+				subprocess.run(["git", "-C", folder, "add", self.PATH], check=True)
+				with redirect_stdout(io.StringIO()) as output:
+					self.assertEqual(ratchet.main(["scan", folder, str(Path(folder) / "scan.json")]), code)
+				self.assertEqual("Leads is not in app/modules.txt" in output.getvalue(), code != 0)
+
+
+class CompanyVerdicts(unittest.TestCase):
+	"""An app that says whose its records are says it for every DocType that isn't a table."""
+
+	def verdicts(self, answer: str, company_in: str = "") -> tuple[int, str]:
+		with tempfile.TemporaryDirectory() as folder:
+			for name, table in (("Lead", 0), ("Lead Note", 0), ("Lead Row", 1)):
+				slug = name.lower().replace(" ", "_")
+				file = Path(folder) / f"app/desk/doctype/{slug}/{slug}.json"
+				file.parent.mkdir(parents=True)
+				fields = [{"fieldtype": "Link", "options": "Company" if name == company_in else "Customer"}]
+				record = {"doctype": "DocType", "name": name, "istable": table, "fields": fields}
+				file.write_text(json.dumps(record))
+			for path in ("app/desk/doctype/lead/other.json", "other/desk/doctype/deal/deal.json"):
+				file = Path(folder) / path
+				file.parent.mkdir(parents=True, exist_ok=True)
+				file.write_text(json.dumps({"doctype": "DocType", "name": "Deal"}))
+			subprocess.run(["git", "-C", folder, "init", "-q"], check=True)
+			subprocess.run(["git", "-C", folder, "add", "app", "other"], check=True)
+			with redirect_stdout(io.StringIO()) as output, patch("sys.stdin", io.StringIO(answer)):
+				code = ratchet.main(["verdicts", folder, "app"])
+			return code, output.getvalue()
+
+	def test_a_record_type_nobody_spoke_for_fails(self) -> None:
+		code, said = self.verdicts('{"Lead": ["own"]}')
+		self.assertEqual(code, ratchet.EXIT_TOOL)
+		self.assertIn("COMPANY_VERDICT_MISSING Lead Note:", said)
+		self.assertIn("1 of 2 record types", said)
+		self.assertNotIn("Lead Row", said)
+
+	def test_every_type_named_passes(self) -> None:
+		code, said = self.verdicts('{"Lead": ["own"], "Lead Note": ["site: notes are everybody\'s"]}')
+		self.assertEqual((code, said), (0, "company verdicts: 2 of 2 record types\n"))
+
+	def test_one_line_does_for_an_app_whose_records_have_no_company(self) -> None:
+		answer = '{"*": ["none: notes on numbers"]}'
+		self.assertEqual(self.verdicts(answer), (0, "company verdicts: 2 of 2 record types\n"))
+		for name in ("Lead", "Lead Row"):
+			with self.subTest(name=name):
+				code, said = self.verdicts(answer, company_in=name)
+				self.assertEqual(code, ratchet.EXIT_TOOL)
+				self.assertEqual(said, f'COMPANY_VERDICT_WRONG "*": {name} has a company field\n')
+
+	def test_an_app_without_the_hook_is_told_so(self) -> None:
+		code, said = self.verdicts("\n")
+		self.assertEqual(code, 0)
+		self.assertIn("app has no zc_company_verdicts; 2 record types say nothing", said)
+
+	def test_an_answer_that_is_not_the_hook_fails(self) -> None:
+		self.assertEqual(self.verdicts("bench: warning")[0], ratchet.EXIT_TOOL)
 
 
 class DefinedTests(unittest.TestCase):

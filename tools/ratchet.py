@@ -13,12 +13,14 @@ once, in the tier that measured it. A metric at its best value (0, or 100%) is l
                                                                         a regression lists its findings under it
     ratchet.py final <verdict file> <baseline> [failed]                 after the last phase: fail on stale baselines
                                                                         (`failed`: the run failed; judge nothing)
-    ratchet.py scan <root> <out file> [<fork lines>]                    the source-scan metrics, from tracked files
+    ratchet.py scan <root> <out file> [<fork lines>]                    the source-scan metrics, from the app's own files
+    ratchet.py verdicts <root> <app> < the hook's JSON                  every DocType says whose it is
     ratchet.py forklines <root> <base> <out file>                       a fork's own lines: its diff against base
     ratchet.py files <fork lines> <suffix> <all|added>                  the fork's files with that suffix, one a line
     ratchet.py forkcoverage <coverage json> <cwd> <app dir> <fork lines> fail on a fork line coverage missed
     ratchet.py failures <junit file>                                    the failing tests, <classname>.<name> a line
-    ratchet.py tests <test file>...                                     each file's tests, `<module> <name>` a line
+    ratchet.py passed <junit file>                                      the tests that passed whole, in the same form
+    ratchet.py tests <test file>...                                    each file's tests, `<module> <name>` a line
 
 The measure dir holds each tool's raw output, under the names in METRICS; this script parses it, so the parsing is
 unit-tested (tools/test_ratchet.py) and every tool's own exit status is checked against what it reported.
@@ -204,7 +206,8 @@ def fork_lines(root: Path, base: str, out: Path) -> int:
 		text=True,
 		timeout=120,
 	).stdout
-	out.write_text(json.dumps({"root": str(root), "base": base, "lines": parse_diff(diff)}) + "\n")
+	lines = {**parse_diff(diff), **dict.fromkeys(new_files(root))}
+	out.write_text(json.dumps({"root": str(root), "base": base, "lines": lines}) + "\n")
 	return 0
 
 
@@ -416,6 +419,27 @@ def biome_findings(run: ToolRun, fork: Fork | None = None) -> int:
 	return len(owned_findings(lines, BIOME_AT, fork))
 
 
+SAID = re.compile(r": (\d+) found$")
+
+
+def said_findings(tool: str) -> Callable[[ToolRun, Fork | None], int]:
+	"""One of the gate's own checks: the number in its last line. It has left out what isn't the fork's."""
+
+	def parse(run: ToolRun, _fork: Fork | None = None) -> int:
+		last = (run.output.strip().splitlines() or [""])[-1]
+		number = SAID.search(last)
+		if not number:
+			raise ToolFailed(f"{tool}: no number in its last line: {last[:FAILURE_OUTPUT_CHARS]}")
+		return counted(tool, run, int(number[1]), FOUND_ONE)
+
+	return parse
+
+
+def said_listing(run: ToolRun, _fork: Fork | None = None) -> list[str]:
+	"""What such a check printed above its number."""
+	return run.output.strip().splitlines()[:-1]
+
+
 # ---- a regressed metric's own findings ---------------------------------------------------------------------------
 # Printed under its RATCHET_REGRESSION line, so a log read from its end shows which findings a regressed metric has
 # (inventory run 1364: js_lint 30 -> 31, with no Biome diagnostic among the last lines; FDM, 2026-12-16). Each is
@@ -591,6 +615,21 @@ def junit_failures(text: str) -> list[str]:
 	]
 
 
+def junit_passed(text: str) -> list[str]:
+	"""The tests of one report file that ran and passed whole, as <classname>.<name>: none with a failed subTest, which is
+	reported as "<test> (key='value')", and none that was skipped."""
+	try:
+		root = ElementTree.fromstring(f"<reports>{XML_DECLARATION.sub('', text)}</reports>")
+	except ElementTree.ParseError as error:
+		raise ToolFailed(f"passed: not JUnit XML ({error})") from error
+	passed: dict[str, bool] = {}
+	for case in root.iter("testcase"):
+		test = f"{case.get('classname')}.{case.get('name')}".partition(" (")[0]
+		bad = any(case.find(kind) is not None for kind in ("failure", "error", "skipped"))
+		passed[test] = passed.get(test, True) and not bad
+	return [test for test, is_good in passed.items() if is_good]
+
+
 def junit_tests(directory: Path) -> int:
 	"""Every <testcase> across the run's JUnit reports (junit-*.xml in the measure dir). The whole suite, in fork
 	mode too: upstream's tests run and count in full."""
@@ -729,6 +768,30 @@ METRICS: tuple[Metric, ...] = (
 		"fast",
 		_scan("css_raw_colours"),
 		"colour literals in stylesheets outside a custom-property definition (use Frappe's CSS variables)",
+	),
+	Metric(
+		"report_cells",
+		"decrease",
+		"fast",
+		_run("report-cells", said_findings("report-cells")),
+		"reports that show text as HTML (tools/report_cells.py)",
+		_list("report-cells", said_listing),
+	),
+	Metric(
+		"own_links",
+		"decrease",
+		"fast",
+		_run("own-links", said_findings("own-links")),
+		"closed links that a later step believes and that can be sent (tools/own_links.py)",
+		_list("own-links", said_listing),
+	),
+	Metric(
+		"paper_fields",
+		"decrease",
+		"fast",
+		_run("papers", said_findings("papers")),
+		"the app's fields printed on papers for customers or suppliers (tools/papers.py)",
+		_list("papers", said_listing),
 	),
 	Metric("test_count", "increase", "slow", junit_tests, "tests in the run's JUnit reports"),
 )
@@ -905,7 +968,7 @@ SELF_TESTS = "tools/test_ratchet.py"
 
 
 def scan_text(path: str, text: str) -> dict[str, int]:
-	"""The counts one tracked file adds. The ratchet's own source and tests name the patterns, so they don't count."""
+	"""The counts one file adds. The ratchet's own source and tests name the patterns, so they don't count."""
 	counts = {"suppressions": 0, "todo_unlinked": 0, "dry_todo": 0, "css_important": 0, "css_raw_colours": 0}
 	suffix = Path(path).suffix
 	if path in {SELF, SELF_TESTS} or suffix not in SOURCE_SUFFIXES:
@@ -993,13 +1056,39 @@ def type_checking_names(tree: ast.Module) -> set[str]:
 	return names
 
 
+def plain_text(node: ast.expr | None, known: dict[str, str]) -> str | None:
+	"""The text an expression spells out; None where it is more than plain text and the `known` names."""
+	match node:
+		case ast.Constant(value=str() as text):
+			return text
+		case ast.Name(id=name):
+			return known.get(name)
+		case ast.FormattedValue(value=value, conversion=-1, format_spec=None):
+			return plain_text(value, known)
+		case ast.BinOp(left=left, op=ast.Add(), right=right):
+			parts = [plain_text(left, known), plain_text(right, known)]
+		case ast.JoinedStr(values=values):
+			parts = [plain_text(value, known) for value in values]
+		case _:
+			return None
+	texts = [part for part in parts if part is not None]
+	return "".join(texts) if len(texts) == len(parts) else None
+
+
 def hook_names(text: str) -> set[str]:
-	"""Every dotted path a hooks.py names."""
-	return {
-		node.value
-		for node in ast.walk(ast.parse(text))
-		if isinstance(node, ast.Constant) and isinstance(node.value, str) and "." in node.value
-	}
+	"""Every dotted path a hooks.py names, also one built from a constant of the same file: f"{DESK}.home" and
+	DESK + ".home". A constant imported from another file isn't followed."""
+	tree = ast.parse(text)
+	known: dict[str, str] = {}
+	for node in tree.body:
+		match node:
+			case ast.Assign(targets=[ast.Name(id=name)]) | ast.AnnAssign(target=ast.Name(id=name)):
+				if (value := plain_text(node.value, known)) is not None:
+					known[name] = value
+			case _:
+				pass
+	texts = {plain_text(node, known) for node in ast.walk(tree) if isinstance(node, ast.expr)}
+	return {name for name in texts if name is not None and "." in name}
 
 
 def unreadable_hooks(path: str, text: str, hooks: set[str]) -> list[str]:
@@ -1036,6 +1125,28 @@ def unreadable_hooks(path: str, text: str, hooks: set[str]) -> list[str]:
 	return found
 
 
+def lost_sidebar(path: str, text: str, modules: set[str]) -> str:
+	"""Why the desk would not show this shipped Sidebar as the app's own; "" where it would. One without a
+	module imports without an error and appears nowhere (8 of our 88 had none, 2026-12-23)."""
+	parts = Path(path).parts
+	if len(parts) < 4 or parts[-3] != "sidebar" or not path.endswith(".json"):
+		return ""
+	try:
+		menu: object = json.loads(text)
+	except json.JSONDecodeError as error:
+		raise ToolFailed(f"scan: {path} is not JSON: {error}") from error
+	if not is_object(menu) or menu.get("doctype") != "Sidebar":
+		return ""
+	module, app = menu.get("module"), menu.get("app")
+	if not module:
+		return f"{path}: it names no module"
+	if module not in modules:
+		return f"{path}: {module} is not in {parts[0]}/modules.txt"
+	if app and app != parts[0]:
+		return f"{path}: its app is {app}, not {parts[0]}"
+	return ""
+
+
 # Built output, installed packages and vendored third-party code (unmodified copies, e.g. public/js/vendor/) are
 # not the app's source: the scans, tsc, type-coverage and Biome all skip them.
 UNSCANNED = ("/public/dist/", "/node_modules/", "/vendor/")
@@ -1045,31 +1156,98 @@ def unscanned(path: str) -> bool:
 	return any(skip in f"/{path}" for skip in UNSCANNED)
 
 
-def scan(root: Path, out: Path, fork: Fork | None = None) -> int:
+def git_files(root: Path, *which: str) -> list[str]:
 	listing = subprocess.run(
-		["git", "-c", "safe.directory=*", "-C", str(root), "ls-files", "-z"],
+		["git", "-c", "safe.directory=*", "-C", str(root), "ls-files", "-z", *which],
 		capture_output=True,
 		check=True,
 		text=True,
 		timeout=60,
 	).stdout
-	paths = [path for path in listing.split("\0") if path and not unscanned(path)]
+	return [path for path in listing.split("\0") if path]
+
+
+def new_files(root: Path) -> list[str]:
+	"""The files git doesn't track yet and doesn't ignore, for a private run, which judges work before its commit. The
+	gate answers for its commit only: its checkout may hold somebody's unfinished files."""
+	return git_files(root, "--others", "--exclude-standard") if details_shown() else []
+
+
+def own_files(root: Path) -> list[str]:
+	"""The app's own files as they are on disk, without built output and vendored code. One that was deleted stays in
+	git's list until that is staged."""
+	paths = [*git_files(root), *new_files(root)]
+	return [path for path in paths if not unscanned(path) and (root / path).is_file()]
+
+
+# In zc_company_verdicts, for an app none of whose records has a company: {"*": "none: <what they are>"}.
+NO_COMPANY = "*"
+
+
+def own_doctypes(root: Path, app: str) -> tuple[list[str], list[str]]:
+	"""The DocTypes the app ships whose records stand alone (a table's rows belong to their parent), and those
+	that name a company, tables too."""
+	names: list[str] = []
+	with_company: list[str] = []
+	for path in own_files(root):
+		parts = Path(path).parts
+		if len(parts) < 4 or parts[0] != app or parts[-3] != "doctype" or parts[-1] != f"{parts[-2]}.json":
+			continue
+		record = _json(f"verdicts: {path}", (root / path).read_text(encoding="utf-8"))
+		if record.get("doctype") != "DocType":
+			continue
+		if not record.get("istable"):
+			names.append(str(record.get("name")))
+		fields = record.get("fields")
+		links = [field for field in (fields if is_array(fields) else []) if is_object(field)]
+		if any(field.get("fieldtype") == "Link" and field.get("options") == "Company" for field in links):
+			with_company.append(str(record.get("name")))
+	return sorted(names), sorted(with_company)
+
+
+def company_verdicts(root: Path, app: str, answer: str) -> int:
+	"""Every DocType the app ships says in zc_company_verdicts whose its records are, on a site with several
+	companies. `answer` is that hook as the site has it, so one built from other files counts too. An app
+	without the hook gives an empty one. An app whose records have no company says so for all of them at once,
+	under the name "*"."""
+	names, with_company = own_doctypes(root, app)
+	said = _json("verdicts", answer) if answer.strip() else {}
+	if names and not said:
+		print(f"company verdicts: {app} has no zc_company_verdicts; {len(names)} record types say nothing")
+		return 0
+	if NO_COMPANY in said and with_company:
+		print(f'COMPANY_VERDICT_WRONG "{NO_COMPANY}": {", ".join(with_company)} has a company field')
+		return EXIT_TOOL
+	missing = [] if NO_COMPANY in said else [name for name in names if name not in said]
+	for name in missing:
+		print(f"COMPANY_VERDICT_MISSING {name}: zc_company_verdicts in {app}/hooks.py leaves it out")
+	print(f"company verdicts: {len(names) - len(missing)} of {len(names)} record types")
+	return EXIT_TOOL if missing else 0
+
+
+def shipped_modules(root: Path, path: str) -> set[str]:
+	"""The modules of the app that this file belongs to, from its modules.txt."""
+	listing = root / Path(path).parts[0] / "modules.txt"
+	lines = listing.read_text(encoding="utf-8").splitlines() if listing.is_file() else []
+	return {line.strip() for line in lines if line.strip()}
+
+
+def scan(root: Path, out: Path, fork: Fork | None = None) -> int:
+	paths = own_files(root)
 	totals = {"suppressions": 0, "todo_unlinked": 0, "dry_todo": 0, "css_important": 0, "css_raw_colours": 0}
 	explicit_any = 0
 	for path in paths:
-		file = root / path
-		if file.is_file():
-			text = file.read_text(encoding="utf-8", errors="replace")
-			if file.suffix == ".py" and (fork is None or path in fork.lines):
-				uses = explicit_any_lines(path, text)
-				explicit_any += sum(1 for line in uses if fork is None or fork.owns(path, line))
-				notes = [] if path in {SELF, SELF_TESTS} else todo_lines(path, text)
-				totals["todo_unlinked"] += sum(1 for line in notes if fork is None or fork.owns(path, line))
-			if fork is not None:
-				text = owned_text(path, text, fork)
-			for key, value in scan_text(path, text).items():
-				totals[key] += value
-	modules = [path for path in paths if path.endswith(".py") and (root / path).is_file()]
+		text = (root / path).read_text(encoding="utf-8", errors="replace")
+		if path.endswith(".py") and (fork is None or path in fork.lines):
+			uses = explicit_any_lines(path, text)
+			explicit_any += sum(1 for line in uses if fork is None or fork.owns(path, line))
+			notes = [] if path in {SELF, SELF_TESTS} else todo_lines(path, text)
+			totals["todo_unlinked"] += sum(1 for line in notes if fork is None or fork.owns(path, line))
+		if fork is not None:
+			text = owned_text(path, text, fork)
+		for key, value in scan_text(path, text).items():
+			totals[key] += value
+	modules = [path for path in paths if path.endswith(".py")]
 	sources = {path: (root / path).read_text(encoding="utf-8", errors="replace") for path in modules}
 	hooks = {
 		name for path, text in sources.items() if Path(path).name == "hooks.py" for name in hook_names(text)
@@ -1081,6 +1259,14 @@ def scan(root: Path, out: Path, fork: Fork | None = None) -> int:
 			" its signature; import it outside TYPE_CHECKING or quote the annotation:\n"
 			+ "\n".join(unreadable)
 		)
+	lost = [
+		why
+		for path in paths
+		if "/sidebar/" in path
+		if (why := lost_sidebar(path, (root / path).read_text(encoding="utf-8"), shipped_modules(root, path)))
+	]
+	if lost:
+		raise ToolFailed("scan: the desk would not show a Sidebar this app ships:\n" + "\n".join(lost))
 	gaps = doctype_test_gaps(paths, None if fork is None else fork.added())
 	counts = {**totals, "python_explicit_any": explicit_any, "doctype_test_gaps": gaps, "files": len(paths)}
 	out.write_text(json.dumps(counts) + "\n")
@@ -1102,6 +1288,8 @@ def main(argv: list[str]) -> int:
 				return scan(Path(root), Path(out))
 			case ["scan", root, out, lines]:
 				return scan(Path(root), Path(out), read_fork(Path(lines)))
+			case ["verdicts", root, app]:
+				return company_verdicts(Path(root), app, sys.stdin.read())
 			case ["forklines", root, base, out]:
 				return fork_lines(Path(root), base, Path(out))
 			case ["files", lines, suffix, ("all" | "added") as which]:
@@ -1116,6 +1304,10 @@ def main(argv: list[str]) -> int:
 				return 0
 			case ["failures", report]:
 				for test in junit_failures(Path(report).read_text(encoding="utf-8", errors="replace")):
+					print(test)
+				return 0
+			case ["passed", report]:
+				for test in junit_passed(Path(report).read_text(encoding="utf-8", errors="replace")):
 					print(test)
 				return 0
 			case _:

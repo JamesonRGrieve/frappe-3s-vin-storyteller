@@ -287,6 +287,25 @@ class Runs(unittest.TestCase):
 		self.assertTrue(title.startswith("app/www/shop.py:2: a page title Frappe prints: "))
 		self.assertEqual(total, "escaping: 3 found")
 
+	def test_a_private_run_reads_what_isnt_committed_yet(self) -> None:
+		with tempfile.TemporaryDirectory() as folder:
+			gone, new, ignored = (
+				Path(folder) / f"app/www/{name}.html" for name in ("gone", "new", "ignored")
+			)
+			self.repository(folder, {".gitignore": "ignored.html\n", "app/www/gone.html": "{{ name }}"})
+			gone.unlink()
+			new.write_text("{{ name }}", encoding="utf-8")
+			ignored.write_text("{{ name }}", encoding="utf-8")
+			gate, private = self.run_on(folder), self.run_on(folder, details="1")
+		self.assertEqual(gate, (0, ["escaping: 0 found"]))
+		self.assertEqual(
+			private,
+			(
+				escaping.EXIT_FOUND,
+				["app/www/new.html:1: a value printed without | e: {{ name }}", "escaping: 1 found"],
+			),
+		)
+
 	def test_a_clean_app_passes(self) -> None:
 		with tempfile.TemporaryDirectory() as folder:
 			self.repository(folder, {"app/www/fine.html": "{{ title | e }}"})

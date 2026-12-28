@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The gate's check that pages, emails and prints show values as text.
 
-    escaping.py <root> [<fork lines>]    count what each tracked file prints unescaped; exit 1 when there is any
+    escaping.py <root> [<fork lines>]    count what each file prints unescaped; exit 1 when there is any
     SECURITY_DETAILS=1 escaping.py …     list each line and what is wrong with it: for a private run only, since a
                                          forge's log can be read by anyone
 
@@ -27,7 +27,6 @@ from __future__ import annotations
 import ast
 import json
 import re
-import subprocess
 import sys
 from collections import Counter
 from collections.abc import Iterator
@@ -96,15 +95,8 @@ class Drawn:
 	modules: set[str] = field(default_factory=set[str])
 
 
-def tracked(root: Path) -> list[str]:
-	listing = subprocess.run(
-		["git", "-c", "safe.directory=*", "-C", str(root), "ls-files", "-z"],
-		capture_output=True,
-		check=True,
-		text=True,
-		timeout=60,
-	).stdout
-	paths = [path for path in listing.split("\0") if path and not ratchet.unscanned(path)]
+def shipped(root: Path) -> list[str]:
+	paths = ratchet.own_files(root)
 	return [path for path in paths if not path.startswith("tools/") and not ratchet.is_test_path(path)]
 
 
@@ -319,9 +311,9 @@ def page_module(path: str) -> str:
 
 
 def findings(root: Path, unread: list[Finding]) -> list[Finding]:
-	"""What the tracked files print unescaped. The templates Jinja refuses go into `unread`."""
+	"""What the app's files print unescaped. The templates Jinja refuses go into `unread`."""
 	found: list[Finding] = []
-	paths = tracked(root)
+	paths = shipped(root)
 	prints_title: set[str] = set()
 
 	def read(where: str, text: str) -> None:

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Partial stub of erpnext/accounts/doctype/subscription/subscription.py (erpnext v16.62.0, GPL-3.0): only the names the in-house apps use, with the source's own annotations.
+from datetime import date
 from erpnext.accounts.doctype.subscription_plan_detail.subscription_plan_detail import SubscriptionPlanDetail
 from frappe.model.document import Document
 from frappe.types import DF

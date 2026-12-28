@@ -10,7 +10,7 @@
 //     field with the same name.
 //
 // A clean result doesn't prove a form safe. Not seen, so look at these yourself:
-//   - any script that isn't a tracked .js file: a `<script>` inside an .html template, or one kept in a record
+//   - any script that isn't a .js file: a `<script>` inside an .html template, or one kept in a record
 //   - Select: a list built somewhere else (a variable, the server's answer), and options given as plain strings,
 //     `["a", name]` or `names.join("\n")`
 //   - HTML: a field whose fieldtype isn't written out as "HTML" beside its options, or that the server describes
@@ -20,7 +20,7 @@
 //     found anyway where it goes to set_df_property(…, "options", …) or `….options = …`.
 //
 //     node option_labels.cjs --self-test             a bad and a good example of everything it judges
-//     node option_labels.cjs <root> [<fork lines>]   count what it finds in each tracked script; exit 1 when there is any
+//     node option_labels.cjs <root> [<fork lines>]   count what it finds in each script; exit 1 when there is any
 //     SECURITY_DETAILS=1 node option_labels.cjs …    list each line and what is wrong with it: for a private run only,
 //                                                    since a forge's log can be read by anyone
 //
@@ -31,7 +31,8 @@
 "use strict";
 
 const { execFileSync } = require("node:child_process");
-const { readFileSync } = require("node:fs");
+const { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const ts = require("typescript");
 
@@ -215,6 +216,31 @@ function findings_in(name, text, html_fields = []) {
 	return found;
 }
 
+/** The app's .js and .json files, as ratchet.py's own_files: a private run also reads those git doesn't track yet, and one that was deleted is skipped. */
+function own_files(root, with_new) {
+	const listed = (...which) => execFileSync("git", ["-c", "safe.directory=*", "-C", root, "ls-files", "-z", ...which, "--", "*.js", "*.json"], { encoding: "utf8", maxBuffer: 2 ** 26 }).split("\0");
+	const names = [...listed(), ...(with_new ? listed("--others", "--exclude-standard") : [])];
+	return names.filter((path) => path && !UNSCANNED.some((skip) => `/${path}`.includes(skip)) && existsSync(join(root, path)));
+}
+
+/** What own_files gets wrong in a repository with a staged, a deleted, a new and an ignored script. */
+function wrong_files() {
+	const root = mkdtempSync(join(tmpdir(), "option-labels-"));
+	try {
+		for (const name of ["staged.js", "gone.js", "new.js", "ignored.js"]) writeFileSync(join(root, name), "");
+		writeFileSync(join(root, ".gitignore"), "ignored.js\n");
+		for (const words of [["init", "-q"], ["add", "staged.js", "gone.js"]]) execFileSync("git", ["-C", root, ...words]);
+		rmSync(join(root, "gone.js"));
+		const cases = [
+			[false, "staged.js"],
+			[true, "staged.js new.js"],
+		];
+		return cases.map(([with_new, expected]) => [own_files(root, with_new).join(" "), expected]).filter(([read, expected]) => read !== expected).map(([read, expected]) => `read "${read}", not "${expected}"`);
+	} finally {
+		rmSync(root, { recursive: true });
+	}
+}
+
 function self_test() {
 	const select = (options) => `const f = { fieldtype: "Select", options: ${options} };`;
 	const html = (options) => `const f = { fieldname: "note", fieldtype: "HTML", options: ${options} };`;
@@ -303,7 +329,7 @@ function self_test() {
 		"chart.options = name;",
 	];
 	const count = (text) => findings_in("a.js", text, ["form_note"]).length;
-	const wrong = [...bad.filter((text) => count(text) !== 1).map((text) => `not found once: ${text}`), ...good.filter(count).map((text) => `found: ${text}`)];
+	const wrong = [...bad.filter((text) => count(text) !== 1).map((text) => `not found once: ${text}`), ...good.filter(count).map((text) => `found: ${text}`), ...wrong_files()];
 	for (const line of wrong) console.log(line);
 	console.log(`field options self-test: ${bad.length + good.length} examples, ${wrong.length} wrong`);
 	return wrong.length ? 1 : 0;
@@ -318,16 +344,15 @@ function main([root, fork]) {
 	// ratchet.py forklines: path → its changed lines, or null for a file the fork added.
 	const owned = fork ? JSON.parse(readFileSync(fork, "utf8")).lines : null;
 	const owns = (path, line) => !owned || (path in owned && (owned[path] === null || owned[path].includes(line)));
-	const listing = execFileSync("git", ["-c", "safe.directory=*", "-C", root, "ls-files", "-z", "--", "*.js", "*.json"], { encoding: "utf8", maxBuffer: 2 ** 26 });
-	const paths = listing.split("\0").filter((path) => path && !UNSCANNED.some((skip) => `/${path}`.includes(skip)));
-	const tracked = new Set(paths);
+	const paths = own_files(root, Boolean(process.env.SECURITY_DETAILS));
+	const present = new Set(paths);
 	const read = (path) => readFileSync(join(root, path), "utf8");
 	const html_names = (fields) => fields.filter((field) => field.fieldtype === "HTML").map((field) => field.fieldname);
 	const custom = paths.filter((path) => path.endsWith("/fixtures/custom_field.json")).flatMap((path) => html_names(JSON.parse(read(path))));
 	let count = 0;
 	for (const path of paths.filter((each) => each.endsWith(".js"))) {
 		const beside = `${path}on`; // the DocType's own JSON: stall.js, stall.json
-		const own = path.includes("/doctype/") && tracked.has(beside) ? html_names(JSON.parse(read(beside)).fields ?? []) : [];
+		const own = path.includes("/doctype/") && present.has(beside) ? html_names(JSON.parse(read(beside)).fields ?? []) : [];
 		const found = findings_in(path, read(path), [...custom, ...own]).filter(({ line }) => owns(path, line));
 		count += found.length;
 		if (process.env.SECURITY_DETAILS) for (const { line, message, source } of found) console.log(`${path}:${line}: ${message}: ${source}`);

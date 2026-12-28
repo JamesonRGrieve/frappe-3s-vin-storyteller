@@ -16,3 +16,16 @@ def get_item_details(
 	for_validate: bool | None = ...,
 	overwrite_warehouse: bool = ...,
 ) -> ItemDetails: ...
+
+# L.1469 (v16.68). With the mandatory fields price_list and uom in pctx; each row has name, price_list_rate, uom,
+# packing_unit, customer and supplier. A limit of None gives every price.
+def get_item_price(
+	pctx: ItemDetailsCtx | dict[str, object],
+	item_code: str,
+	ignore_party: bool = ...,
+	force_batch_no: bool = ...,
+	limit: int | None = ...,
+) -> list[_dict[str, object]]: ...
+
+# L.1601 (v16.68), without a return type there: None where no price fits.
+def get_price_list_rate_for(ctx: ItemDetailsCtx, item_code: str) -> float | None: ...

@@ -5,6 +5,7 @@
 // set with text nodes only.
 
 /** @typedef {import("./stats-core.js").StatsCoreApi} StatsCoreApi */
+/** @typedef {import("./storyteller-core.js").PlatformProfile} PlatformProfile */
 /** @typedef {typeof globalThis & {VinStatsCore: StatsCoreApi}} LostGlobals */
 (() => {
 	"use strict";

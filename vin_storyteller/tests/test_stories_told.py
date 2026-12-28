@@ -21,8 +21,12 @@ VISITOR = "<b>Trevor</b> Macken"
 OFFICER = "privacy-officer@example.com"
 REPORT = "Stories Told"
 # Read by path: the type stubs have none of these.
-run = cast("Callable[..., dict[str, object]]", frappe.get_attr("frappe.desk.query_report.run"))
-export_query = cast("Callable[[], None]", frappe.get_attr("frappe.desk.query_report.export_query"))
+run: Callable[..., dict[str, object]] = cast(
+	"Callable[..., dict[str, object]]", frappe.get_attr("frappe.desk.query_report.run")
+)
+export_query: Callable[[], None] = cast(
+	"Callable[[], None]", frappe.get_attr("frappe.desk.query_report.export_query")
+)
 
 
 def exported(search: str) -> str:
@@ -48,8 +52,8 @@ class TestStoriesTold(ScreenTestCase):
 		if not frappe.db.exists("Role", stories_told.OFFICER):
 			role = {"doctype": "Role", "role_name": stories_told.OFFICER}
 			frappe.get_doc(role).insert(ignore_permissions=True)
-		self.officer = self.user(OFFICER, stories_told.OFFICER)
-		self.keeper = self.user(KEEPER, stories_told.KEEPER)
+		self.officer: str = self.user(OFFICER, stories_told.OFFICER)
+		self.keeper: str = self.user(KEEPER, stories_told.KEEPER)
 
 	def with_privacy_compliance(self) -> None:
 		apps = [*frappe.get_installed_apps(), stories_told.PRIVACY_APP]

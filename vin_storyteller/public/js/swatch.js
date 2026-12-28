@@ -19,6 +19,7 @@
 //   VinSwatch.unmount(element) stops drawing it.
 
 /** @typedef {import("./swatch-core.js").Swatch} Swatch */
+/** @typedef {import("./storyteller-core.js").PlatformProfile} PlatformProfile */
 /** @typedef {import("./swatch-core.js").Light} Light */
 /** @typedef {import("./swatch-core.js").SwatchCoreApi} SwatchCoreApi */
 /** @typedef {{paint: Record<string, import("./swatch-core.js").PaintEntry>, interior: Record<string, import("./swatch-core.js").InteriorEntry>, interior_tones: [string, string][]}} SwatchTableData swatches.json */

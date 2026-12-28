@@ -3,6 +3,7 @@
 // ([year, model, region, value, cars]) and folds them into the series each chart draws. No DOM; exposes
 // globalThis.VinStatsCore for stats.js and the Node unit tests.
 
+/** @typedef {import("./storyteller-core.js").PlatformProfile} PlatformProfile */
 /** @typedef {[number, number, number, number, number]} FacetRow [year, model, region, value, cars], indexes into Stats */
 /** @typedef {{name: string, market: string, country: string, note?: string}} StatsRegion */
 /** @typedef {StatsRegion & {count: number}} RegionTotal */

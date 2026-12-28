@@ -140,9 +140,9 @@ class ProductionRecords:
 	def __init__(self, connection: Connection, platform: Platform, paramstyle: str = "format") -> None:
 		self.connection = connection
 		self.platform = platform
-		self.factory = _from(platform.factory_sources)
-		self.catalogue = _from(platform.catalogue_sources)
-		self.markets = market_conditions(platform)
+		self.factory: str = _from(platform.factory_sources)
+		self.catalogue: str = _from(platform.catalogue_sources)
+		self.markets: dict[str, str] = market_conditions(platform)
 		self.placeholder: str = PARAMSTYLES[paramstyle]
 
 	def _rows(self, sql: str, params: tuple[object, ...]) -> list[Row]:

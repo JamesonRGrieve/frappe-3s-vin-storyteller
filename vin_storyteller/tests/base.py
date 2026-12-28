@@ -8,6 +8,7 @@ drops exactly the tables it made when the class ends. Frappe's tables all start 
 the record's names can collide with them.
 """
 
+from collections.abc import Callable
 from contextlib import closing
 from typing import TypedDict, cast
 from unittest.mock import patch
@@ -116,7 +117,7 @@ class ProductionRecordTestCase(IntegrationTestCase):
 		self.addCleanup(config.stop)
 		cars = patch.object(platforms, "named", return_value=[TEST_CARS])
 		cars.start()
-		self.stop_naming = cars.stop
+		self.stop_naming: Callable[[], object] = cars.stop
 		self.addCleanup(cars.stop)
 		self.clear_cache()
 		self.bind_request()

@@ -4,6 +4,7 @@
 
 /** @typedef {import("./storyteller-core.js").StoryCoreApi} StoryCoreApi */
 /** @typedef {import("./storyteller-core.js").Story} Story */
+/** @typedef {import("./storyteller-core.js").PlatformProfile} PlatformProfile */
 /** @typedef {import("./storyteller-core.js").Rarity} Rarity */
 /** @typedef {import("./storyteller-core.js").HistoryRecord} HistoryRecord */
 /** @typedef {import("./storyteller-core.js").Breakdown} Breakdown */
@@ -231,7 +232,7 @@
 	function nameUndecodedPaint(result, story, request, model) {
 		const named = request.description && request.description !== "MISSING";
 		if (named || !model.name || model.status === "missing") return;
-		foundPaints.set(story, { ...story.exterior, description: model.name, source: model.nameSource });
+		foundPaints.set(story, { ...story.exterior, description: model.name, source: model.nameSource || "" });
 		const cell = result.querySelector('.vst-spec [data-field="exterior"] td');
 		const target = cell?.querySelector("a") || cell;
 		if (!cell || !target) return;

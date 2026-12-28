@@ -2,6 +2,22 @@
 // The 3000GT, Stealth and GTO as the storyteller's pages need them: model names, number formats, record names and
 // addresses. Loaded after translate.js and before the page's other scripts, which read globalThis.VinPlatform and
 // name no car themselves. platform.py is the server's half.
+
+// The profile's shape, as the storyteller's storyteller-core.js declares it: this app is type-checked without it.
+/** @typedef {{label: string, ready: string, typing: string, pattern: RegExp, soFar: RegExp | null, ignoreDashes: boolean}} PlatformNumber A number a platform's cars carry besides a VIN */
+/**
+ * @typedef {{
+ *   models: readonly string[], plurals: Readonly<Record<string, string>>, recordNames: Readonly<Record<string, string>>,
+ *   optionSources: Readonly<Record<string, string>>, numbers: readonly PlatformNumber[], missingNumber: RegExp,
+ *   catalogueSources: Readonly<Record<string, string>>, seriesNames: Readonly<Record<string, string>>,
+ *   seriesMarkets: Readonly<Record<string, string>>,
+ *   missingMarkets: Readonly<Record<string, string>>, marketOrder: readonly string[],
+ *   text: {invalidNumber: string, uncounted: (recordedIn: string) => string, unknownBuild: (recordedIn: string) => string,
+ *     catalogueCars: (count: number) => string, catalogueSource: (name: string) => string,
+ *     everyModel: (year: string) => string, optionShares: string, noPaintCode: string, noInteriorCode: string},
+ *   swatches: string, storytellerAddress: string, lostVinAddress: string, sheetReference: string,
+ * }} PlatformProfile What a platform's own script (its app's platform.js) says of its cars, on globalThis.VinPlatform
+ */
 (() => {
 	"use strict";
 

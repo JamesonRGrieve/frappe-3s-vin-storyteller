@@ -4,6 +4,7 @@
 
 /** @typedef {import("./storyteller-core.js").StoryCoreApi} StoryCoreApi */
 /** @typedef {import("./storyteller-core.js").CodePage} CodePage */
+/** @typedef {import("./storyteller-core.js").PlatformProfile} PlatformProfile */
 /** @typedef {import("./storyteller-core.js").CodeIndexEntry} CodeIndexEntry */
 /** @typedef {import("./storyteller-core.js").CatalogueOption} CatalogueOption */
 /** @typedef {import("./storyteller-core.js").CodeRoute} CodeRoute */

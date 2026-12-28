@@ -4,6 +4,7 @@
 // in stats-core.js; page text is set with text nodes, and every value an ECharts tooltip shows (HTML) is escaped.
 
 /** @typedef {import("./stats-core.js").StatsCoreApi} StatsCoreApi */
+/** @typedef {import("./storyteller-core.js").PlatformProfile} PlatformProfile */
 /** @typedef {import("./stats-core.js").Stats} Stats */
 /** @typedef {import("./stats-core.js").Filter} Filter */
 /** @typedef {import("./stats-core.js").Summary} Summary */

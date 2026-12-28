@@ -9,7 +9,9 @@ import frappe
 from vin_storyteller import api, platforms
 from vin_storyteller.answer import RECORD_UNAVAILABLE
 from vin_storyteller.tests.base import ProductionRecordTestCase, admin_connection, record_config
-from vin_storyteller.tests.explained_cars import FILL, LOOP
+from vin_storyteller.tests.explained_cars import FILL
+
+LOOP = "vin_storyteller.tests.explained_cars.LOOP"
 
 
 class TestExplainedSite(ProductionRecordTestCase):

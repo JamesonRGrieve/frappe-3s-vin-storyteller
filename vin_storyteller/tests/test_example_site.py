@@ -79,6 +79,16 @@ class TestExampleSite(IntegrationTestCase):
 				finally:
 					self.on_record(back)
 
+	def test_a_run_that_broke_before_it_made_a_table_is_taken_off(self) -> None:
+		with (
+			patch.object(site, "migrate_platform", side_effect=RuntimeError("no room")),
+			self.assertRaisesRegex(RuntimeError, "no room"),
+		):
+			site.put_on(10)
+		self.assertTrue(frappe.conf.get(platforms.EXAMPLE_CONFIG))
+		site.take_off()
+		self.assertIsNone(frappe.conf.get(platforms.EXAMPLE_CONFIG))
+
 	def on_record(self, statement: str) -> None:
 		with closing(admin_connection()) as connection, connection.cursor() as cursor:
 			cursor.execute(statement)

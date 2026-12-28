@@ -201,7 +201,12 @@ def test_a_code_is_decoded_from_the_own_lists_of_factory_record_cars_too(
 	catalogue = cast(CatalogueOption, page.catalogue)
 	assert (page.total, catalogue.cars, catalogue.listed) == (293, 0, 293)
 	assert (catalogue.items, catalogue.source) == (before.items, before.source)
-	assert (catalogue.by_year, catalogue.by_line, catalogue.first_built, catalogue.last_built) == ((), (), "", "")
+	assert (catalogue.by_year, catalogue.by_line, catalogue.first_built, catalogue.last_built) == (
+		(),
+		(),
+		"",
+		"",
+	)
 	# Two cars' lists decode nothing, so there is nothing to say beside their count.
 	few = cast(CodePage, records.code_page("option", "T61", "Z16A"))
 	assert (few.total, few.catalogue) == (2, None)

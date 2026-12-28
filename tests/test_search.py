@@ -323,6 +323,27 @@ def test_a_breakdown_names_a_paints_other_code_after_the_paint(
 	assert records.breakdown_names()["paint"]["RA5"] == "Its Own Red"
 
 
+def test_a_breakdown_gives_a_paint_the_name_of_the_only_maker_found(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
+	connection.execute("DELETE FROM PaintName WHERE ExteriorCode = 'R25'")
+	for maker, name in (("Mitsubishi", "Monza Red"), ("Dodge", "Firestorm Red")):
+		connection.execute(
+			"INSERT INTO PaintName (ExteriorCode, Manufacturer, Description, Provenance) VALUES ('R25', ?, ?, 'x')",
+			(maker, name),
+		)
+
+	def paint_of(**params: str) -> str:
+		(paint,) = run(records, paint="R25", **params)["breakdown"]["paint"]
+		return paint["name"]
+
+	assert paint_of(model="Stealth") == "Firestorm Red"
+	assert paint_of(model="3000GT") == "Monza Red"
+	assert paint_of() == "Monza Red"  # cars of both makers: the platform's first maker names it, as before
+	connection.execute("DELETE FROM PaintName WHERE ExteriorCode = 'R25' AND Manufacturer = 'Dodge'")
+	assert paint_of(model="Stealth") == "Monza Red"  # Dodge has no name for it on record
+
+
 def test_a_search_downloads_as_csv(records: ProductionRecords) -> None:
 	from vin_storyteller.answer import search_csv
 	from vin_storyteller.search import CSV_COLUMNS

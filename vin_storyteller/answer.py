@@ -15,7 +15,7 @@ from vin_storyteller.explain import explanation, meanings
 from vin_storyteller.messages import _, _lt
 from vin_storyteller.platform import Platform
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.search import PAGE_SIZE, InvalidSearch, breakdown, csv_text, parse_query
+from vin_storyteller.search import PAGE_SIZE, InvalidSearch, breakdown, csv_text, only_maker, parse_query
 from vin_storyteller.stats import build_stats
 from vin_storyteller.story import (
 	CODE_KINDS,
@@ -226,7 +226,7 @@ def search_answer(
 				groups = records.missing_summary(query)
 			else:
 				matching, truncated = records.matching_cars(query)
-				names = records.breakdown_names() if matching else {}
+				names = records.breakdown_names(only_maker(matching, platform.makers)) if matching else {}
 				groups = ()
 			missing, missing_total = records.missing_ranges(query)
 	except database_errors as error:

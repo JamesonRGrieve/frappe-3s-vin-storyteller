@@ -557,6 +557,13 @@
 				this.setFilter(core.emptyFilter());
 			});
 			form.addEventListener("submit", (event) => event.preventDefault());
+			if (typeof ResizeObserver === "function") new ResizeObserver(() => this.leaveRoomForFilters()).observe(form);
+		}
+
+		/** The filters stay at the top, over whatever a link leads to: as much room as they take now, one row or two. */
+		leaveRoomForFilters() {
+			const form = /** @type {FiltersForm} */ (this.root.querySelector(".vst-stats-filters"));
+			this.root.style.setProperty("--vst-filter-room", `${form.offsetHeight + 24}px`);
 		}
 
 		fillRegions() {
@@ -1250,7 +1257,10 @@
 			// A linked search (the story's spec twins and build-date neighbours, a shared address) runs on arrival.
 			if (core.hasSearch(/** @type {SearchState} */ (this.search).fields)) {
 				this.runSearch(1);
-				if (location.hash === "#find") section.scrollIntoView();
+				if (location.hash === "#find") {
+					this.leaveRoomForFilters();
+					section.scrollIntoView();
+				}
 			}
 			/** @type {HTMLElement} */ (section.querySelector('[data-page="prev"]')).addEventListener("click", () => this.runSearch(/** @type {SearchState} */ (this.search).page - 1));
 			/** @type {HTMLElement} */ (section.querySelector('[data-page="next"]')).addEventListener("click", () => this.runSearch(/** @type {SearchState} */ (this.search).page + 1));

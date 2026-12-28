@@ -10,7 +10,7 @@ import csv
 import io
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, cast
 
@@ -336,6 +336,12 @@ class Share:
 	name: str
 	count: int
 	percent: float
+
+
+def only_maker(cars: Iterable[FoundCar], makers: tuple[str, ...]) -> str:
+	"""The one maker of all these cars, or '' where there are several or a car's maker isn't known."""
+	found = {next((maker for maker in makers if car.line.startswith(f"{maker} ")), "") for car in cars}
+	return found.pop() if len(found) == 1 else ""
 
 
 BREAKDOWNS = ("paint", "interior", "option", "grade", "line", "model_year", "region")

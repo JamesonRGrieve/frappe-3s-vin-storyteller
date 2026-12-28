@@ -38,8 +38,8 @@
 	clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* A link to the car search (#find) stops below the filter row, which stays at the top. */
-.vst-stats-search { scroll-margin-top: 140px; }
+/* A link to the car search (#find) stops below the filters, which stay at the top. stats.js measures them: they can take two rows. */
+.vst-stats-search { scroll-margin-top: var(--vst-filter-room, 140px); }
 
 /* Filters: one row above the charts. */
 .vst-stats-filters {
@@ -170,6 +170,7 @@
 	.vst-chart-plot { height: 300px; }
 	.vst-chart-tall .vst-chart-plot { height: 460px; }
 	.vst-stats-filters { position: static; }
+	.vst-stats-search { scroll-margin-top: 24px; }
 	.vst-stats-tiles li { padding: 12px; }
 	.vst-stats-tiles .vst-n { font-size: 24px; }
 }

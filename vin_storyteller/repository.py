@@ -582,14 +582,17 @@ class ProductionRecords:
 		)
 		return paint_names(((maker, name, source) for maker, name, source in rows), self.platform.makers)
 
-	def _first_names(self) -> dict[str, str]:
-		"""Every named paint's first name in the platform's order of makers, by code."""
+	def _first_names(self, maker: str = "") -> dict[str, str]:
+		"""Every named paint's first name by code: `maker`'s own, else by the platform's order of makers."""
+		makers = self.platform.makers
+		if maker:
+			makers = (maker, *(other for other in makers if other != maker))
 		named: dict[str, list[tuple[str, str, str]]] = {}
 		for code, maker, name, source in self._rows(
 			"SELECT ExteriorCode, Manufacturer, Description, Provenance FROM PaintName", ()
 		):
 			named.setdefault(code.strip(), []).append((maker, name, source))
-		ordered = {code: paint_names(rows, self.platform.makers) for code, rows in named.items()}
+		ordered = {code: paint_names(rows, makers) for code, rows in named.items()}
 		return {code: names[0].name for code, names in ordered.items() if names}
 
 	def paint_family(self, code: str) -> tuple[str, ...]:
@@ -1023,10 +1026,11 @@ class ProductionRecords:
 		start = (query.page - 1) * PAGE_SIZE
 		return tuple(cars[start : start + PAGE_SIZE]), len(cars), truncated
 
-	def breakdown_names(self) -> dict[str, dict[str, str]]:
-		"""Display names for a search breakdown: paint and interior names, grade texts by 'model code grade'."""
+	def breakdown_names(self, maker: str = "") -> dict[str, dict[str, str]]:
+		"""Display names for a search breakdown: paint and interior names, grade texts by 'model code grade'. Where all
+		cars found are of one `maker`, a paint has that maker's name for it."""
 		catalogue = self.stats_catalogue()
-		names = catalogue.paint_names
+		names = self._first_names(maker) if maker else catalogue.paint_names
 		plain = {code: names[paint] for code, paint in catalogue.paint_aliases.items() if paint in names}
 		return {
 			"paint": {**plain, **names},  # an "A" form without a name of its own has its paint code's

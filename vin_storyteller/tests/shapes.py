@@ -113,6 +113,7 @@ class MissingGroupBody(TypedDict):
 
 class ShareBody(TypedDict):
 	code: str
+	name: str
 	count: int
 	percent: float
 

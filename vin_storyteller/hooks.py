@@ -25,6 +25,9 @@ add_to_apps_screen: list[dict[str, str]] = [
 	}
 ]
 
+# The cars this site tells the stories of (platforms.py).
+vin_storyteller_platforms: list[str] = ["vin_storyteller.platform_3s.THREE_S"]
+
 # frappe-public-site-router: list every code page (behind the dynamic code-page Web Pages) in the site's sitemap.
 public_site_sitemap_routes: list[str] = ["vin_storyteller.api.sitemap_routes"]
 

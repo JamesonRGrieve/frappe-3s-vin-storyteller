@@ -250,7 +250,7 @@ def test_the_stats_say_where_their_names_come_from(
 	connection.execute(
 		"UPDATE Interior SET Provenance = 'ASA Japan 2008, ASA USA 2007' WHERE InteriorCode = '12A'"
 	)
-	sources = stats_of(stats_answer(lambda: _session(records), (sqlite3.Error,)))["name_sources"]
+	sources = stats_of(stats_answer(THREE_S, lambda: _session(records), (sqlite3.Error,)))["name_sources"]
 	assert sources["grades"] == ["ASA General 2008", "ASA Japan 2008", "CAPS 2004"]
 	assert "ASA Japan 2008" in sources["models"] and "Not recorded" in sources["paint"]
 	assert sources["options"] == ["ASA General 2008"]

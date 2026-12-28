@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from vin_storyteller.messages import _, _lt
 from vin_storyteller.story import (
@@ -23,6 +23,9 @@ from vin_storyteller.story import (
 	model_name,
 	rarity_tier,
 )
+
+if TYPE_CHECKING:
+	from vin_storyteller.platform import Platform
 
 NOT_RECORDED = "Not recorded"
 
@@ -202,9 +205,7 @@ class _Index[T]:
 		return self.values.setdefault(value, len(self.values))
 
 
-def build_stats(
-	rows: Iterable[StatsRow], catalogue: Catalogue, platform: Platform
-) -> dict[str, object]:
+def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue, platform: Platform) -> dict[str, object]:
 	"""The stats page's data: dimensions (years, models, regions), and per facet its values and rows of
 	[year, model, region, value, cars] (indexes into the dimension and value lists)."""
 	rows = list(rows)

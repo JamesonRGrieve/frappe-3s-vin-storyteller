@@ -164,7 +164,7 @@ def test_stories_told_are_found_by_a_whole_vin_or_part_of_a_name(connection: sql
 
 	from vin_storyteller.repository import ProductionRecords
 
-	records = ProductionRecords(connection, "qmark")
+	records = ProductionRecords(connection, THREE_S, "qmark")
 	for vin, name, day in (
 		("JA3AM84J3NY000004", "Trevor Macken", 1),
 		("JA3AM84J3NY000004", "Ana 100% Real", 2),

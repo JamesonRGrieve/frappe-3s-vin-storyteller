@@ -40,7 +40,7 @@ from vin_storyteller.answer import (
 from vin_storyteller.client import client_address
 from vin_storyteller.lost_reports import PHOTO_MAX_BYTES, InvalidReport, clean_photo, report_fields
 from vin_storyteller.messages import _, _lt
-from vin_storyteller.platform_3s import THREE_S
+from vin_storyteller.platforms import current
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.search import InvalidSearch, parse_query
 from vin_storyteller.share import interior_look, notice_html, preview_html, render_card, swatch_hints
@@ -59,7 +59,6 @@ WINDOW_S = 60 * 60
 CODE_CACHE_S = 60 * 60
 CONNECT_TIMEOUT_S = 5
 READ_TIMEOUT_S = 15
-DEFAULT_DB = "3s_production"
 DEFAULT_PORT = 3306
 
 
@@ -70,7 +69,7 @@ def _connect(init_command: str | None = None) -> Connection:
 		port=int(conf.get("vin_storyteller_db_port", DEFAULT_PORT)),
 		user=cast("str", conf.get("vin_storyteller_db_user")),
 		password=cast("str", conf.get("vin_storyteller_db_password")),
-		database=conf.get("vin_storyteller_db_name", DEFAULT_DB),
+		database=conf.get("vin_storyteller_db_name", current().database),
 		charset="utf8mb4",
 		connect_timeout=CONNECT_TIMEOUT_S,
 		read_timeout=READ_TIMEOUT_S,
@@ -82,14 +81,14 @@ def _connect(init_command: str | None = None) -> Connection:
 def _records() -> Generator[ProductionRecords]:
 	"""A read-only session on the production record, configured in site_config.json."""
 	with closing(_connect(init_command="SET SESSION TRANSACTION READ ONLY")) as connection:
-		yield ProductionRecords(connection, THREE_S)
+		yield ProductionRecords(connection, current())
 
 
 def _record_story(vin: str, name: str) -> None:
 	"""Log the story told; a failure is logged and never costs the visitor their story."""
 	try:
 		with closing(_connect()) as connection:
-			ProductionRecords(connection, THREE_S).record_story(vin, name, frappe.utils.now_datetime())
+			ProductionRecords(connection, current()).record_story(vin, name, frappe.utils.now_datetime())
 	except pymysql.MySQLError:
 		frappe.log_error(title="VIN Storyteller: could not log a story told")
 
@@ -136,7 +135,8 @@ NOT_ON_RECORD = _lt("That isn't a VIN on record.")
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def tell(vin: str = "", name: str = "") -> dict[str, object]:
-	read = THREE_S.read_number(vin)  # None is answered as invalid below, without the database or a counted lookup
+	# None is answered as invalid below, without the database or a counted lookup.
+	read = current().read_number(vin)
 	if read:
 		try:
 			visitor = normalize_name(name)
@@ -145,7 +145,7 @@ def tell(vin: str = "", name: str = "") -> dict[str, object]:
 		_count_lookup()
 		_record_story(read[1], visitor)
 	try:
-		return answer(vin, THREE_S, _records, (pymysql.MySQLError,))
+		return answer(vin, current(), _records, (pymysql.MySQLError,))
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
 		return {"status": "error", "message": _(UNAVAILABLE)}
@@ -173,7 +173,7 @@ def code(kind: str = "", code: str = "", model: str = "") -> dict[str, object]:
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	return _cached(
 		page_key(kind, code, model),
-		lambda: code_answer(kind, code, model, THREE_S, _records, (pymysql.MySQLError,)),
+		lambda: code_answer(kind, code, model, current(), _records, (pymysql.MySQLError,)),
 	)
 
 
@@ -190,7 +190,7 @@ def stats() -> dict[str, object]:
 	"""The production statistics page's data: every factory-record car, counted by model year, model, region,
 	paint, interior, model line, transmission, build month, colour pair and exact-spec rarity."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
-	return _cached("stats", lambda: stats_answer(THREE_S, _records, (pymysql.MySQLError,)))
+	return _cached("stats", lambda: stats_answer(current(), _records, (pymysql.MySQLError,)))
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -200,10 +200,10 @@ def search(**params: str) -> dict[str, object]:
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	params = {k: v for k, v in params.items() if k != "cmd"}
 	try:
-		key = f"search:{parse_query(params, THREE_S).key()}"
+		key = f"search:{parse_query(params, current()).key()}"
 	except InvalidSearch:
 		key = None
-	return _cached(key, lambda: search_answer(params, THREE_S, _records, (pymysql.MySQLError,)))
+	return _cached(key, lambda: search_answer(params, current(), _records, (pymysql.MySQLError,)))
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -213,7 +213,7 @@ def search_export(**params: str) -> Response | None:
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	params = {k: v for k, v in params.items() if k != "cmd"}
 	try:
-		result = search_csv(params, THREE_S, _records, (pymysql.MySQLError,))
+		result = search_csv(params, current(), _records, (pymysql.MySQLError,))
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
 		return _notice(_(RECORD_UNAVAILABLE), 503, "/storyteller/stats#find", _("Back to the search"))
@@ -228,7 +228,7 @@ def search_export(**params: str) -> Response | None:
 
 
 def _notice(message: str, status: int, path: str, label: str) -> Response:
-	page = notice_html(message, frappe.utils.get_url(path), label, THREE_S)
+	page = notice_html(message, frappe.utils.get_url(path), label, current())
 	return Response(page, status=status, mimetype="text/html")
 
 
@@ -243,11 +243,10 @@ def _share_inputs(vin: str) -> ShareInputs | None:
 	"""The story a share link shows, its swatch hints and its interior's look, or None (not a key on record)."""
 	import json
 
-	story = share_story(vin, THREE_S, _records, (pymysql.MySQLError,))
+	story = share_story(vin, current(), _records, (pymysql.MySQLError,))
 	if story is None:
 		return None
-	path = frappe.get_app_path("vin_storyteller", "public", "data", "swatches.json")
-	with open(path, encoding="utf-8") as handle:
+	with open(current().swatches, encoding="utf-8") as handle:
 		swatches = json.load(handle)
 	return story, swatch_hints(swatches, story), interior_look(swatches, story)
 
@@ -275,7 +274,7 @@ def share(vin: str = "") -> Response:
 		return _notice(_(NOT_ON_RECORD), 404, "/storyteller", _("Look up a car in the VIN Storyteller"))
 	story, (_paint, hint), _interior = found
 	page, image = _share_urls(story.vin)
-	return Response(preview_html(story, THREE_S, page, image, hint), mimetype="text/html")
+	return Response(preview_html(story, current(), page, image, hint), mimetype="text/html")
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -294,7 +293,7 @@ def share_image(vin: str = "") -> Response:
 		if found is None:
 			return Response(_(NOT_ON_RECORD), status=404, mimetype="text/plain")
 		story, (paint, hint), interior = found
-		png = render_card(story, THREE_S, paint, hint, interior)
+		png = render_card(story, current(), paint, hint, interior)
 		frappe.cache.set_value(key, png, expires_in_sec=SHARE_CACHE_S)
 	response = Response(png, mimetype="image/png")
 	response.headers["Cache-Control"] = f"public, max-age={SHARE_CACHE_S}"
@@ -309,7 +308,7 @@ def _missing_range(vin: str) -> str:
 	"""The known missing range a reported VIN falls in, as 'year first-last', or "" (none, or the record is down)."""
 	try:
 		with _records() as records:
-			missing, _total = records.missing_ranges(parse_query({"q": vin}, THREE_S))
+			missing, _total = records.missing_ranges(parse_query({"q": vin}, current()))
 	except pymysql.MySQLError:
 		return ""
 	if not missing:

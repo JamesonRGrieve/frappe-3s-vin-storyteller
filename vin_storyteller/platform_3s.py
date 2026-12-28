@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from vin_storyteller.messages import _, _lt
@@ -102,5 +103,7 @@ THREE_S = Platform(
 	market_items_source=ASA_GENERAL,
 	missing=MISSING_NUMBERS,
 	migrations=MIGRATIONS_DIR,
+	swatches=Path(__file__).parent / "public" / "data" / "swatches.json",
+	database="3s_production",
 	builds_shared_tables=True,
 )

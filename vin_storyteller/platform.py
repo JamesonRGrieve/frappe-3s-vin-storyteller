@@ -24,7 +24,8 @@ if TYPE_CHECKING:
 class NumberKind:
 	"""One kind of identifying number: a VIN, a chassis number, a commission number."""
 
-	parse: Callable[[str | None], str | None]  # the number as the record stores it, or None when it isn't this kind
+	# The number as the record stores it, or None when it isn't this kind.
+	parse: Callable[[str | None], str | None]
 	not_on_record: Callable[[str, Gap | None], str]  # what to say when the record has no such car
 	neighbours: bool = False  # whether the cars either side of a missing number help to explain it
 
@@ -87,6 +88,8 @@ class Platform:
 	market_items_source: str  # the source whose option items name a car's market, "" for none
 	missing: MissingNumbers
 	migrations: Path  # the folder of its own data files
+	swatches: Path  # its colour chart, swatches.json
+	database: str  # its production record's database, where the site config names none
 	builds_shared_tables: bool = False  # its files made the shared tables, being older than sql/schema
 
 	def market_of(self, model: str) -> str:

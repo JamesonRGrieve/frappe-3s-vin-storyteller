@@ -37,6 +37,7 @@ def _with_admin_connection[T](context: _dict[str, object], work: Callable[[Conne
 
 	import frappe
 	from vin_storyteller.migrations import MissingCredentials, admin_credentials
+	from vin_storyteller.platforms import current
 
 	try:
 		user, password = admin_credentials(os.environ)
@@ -50,7 +51,7 @@ def _with_admin_connection[T](context: _dict[str, object], work: Callable[[Conne
 			port=int(conf.get("vin_storyteller_db_port", 3306)),
 			user=user,
 			password=password,
-			database=conf.get("vin_storyteller_db_name", "3s_production"),
+			database=conf.get("vin_storyteller_db_name", current().database),
 			charset="utf8mb4",
 			connect_timeout=CONNECT_TIMEOUT_S,
 		)
@@ -65,9 +66,11 @@ def _with_admin_connection[T](context: _dict[str, object], work: Callable[[Conne
 def migrate_production_record(context: _dict[str, object]) -> None:
 	"""Apply pending VIN Storyteller schema migrations."""
 	from vin_storyteller.migrations import migrate_platform
-	from vin_storyteller.platform_3s import THREE_S
+	from vin_storyteller.platforms import current
 
-	ran = _with_admin_connection(context, lambda connection: migrate_platform(connection, "mariadb", THREE_S))
+	ran = _with_admin_connection(
+		context, lambda connection: migrate_platform(connection, "mariadb", current())
+	)
 	click.echo(f"applied: {', '.join(ran)}" if ran else "up to date")
 
 

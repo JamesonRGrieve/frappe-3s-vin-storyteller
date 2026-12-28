@@ -60,7 +60,8 @@ def test_a_share_takes_a_chassis_or_a_frame_number(
 	add_gto(connection)
 	shared = cast(Story, share_story(GTO.replace("-", " "), THREE_S, session_of(records), (sqlite3.Error,)))
 	assert shared.vin == GTO
-	assert share_story("DMN-Z16APY00001", THREE_S, session_of(records), (sqlite3.Error,)) is None  # not on record
+	# Not on record.
+	assert share_story("DMN-Z16APY00001", THREE_S, session_of(records), (sqlite3.Error,)) is None
 
 
 def test_a_chassis_number_on_an_unreadable_record_is_unavailable() -> None:

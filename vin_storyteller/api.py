@@ -41,7 +41,7 @@ from vin_storyteller.client import client_address
 from vin_storyteller.lost_reports import PHOTO_MAX_BYTES, InvalidReport, clean_photo, report_fields
 from vin_storyteller.messages import _, _lt
 from vin_storyteller.platform import Platform
-from vin_storyteller.platforms import database, link_key, login, of_request, of_website
+from vin_storyteller.platforms import base_url, database, link_key, login, of_request, of_website
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.search import InvalidSearch, parse_query
 from vin_storyteller.share import interior_look, notice_html, preview_html, render_card, swatch_hints
@@ -235,7 +235,7 @@ def search_export(platform: str = "", **params: str) -> Response | None:
 
 
 def _notice(platform: Platform, message: str, status: int, path: str, label: str) -> Response:
-	page = notice_html(message, frappe.utils.get_url(platform.pages + path), label, platform)
+	page = notice_html(message, base_url(platform) + platform.pages + path, label, platform)
 	return Response(page, status=status, mimetype="text/html")
 
 
@@ -259,7 +259,7 @@ def _share_inputs(platform: Platform, vin: str) -> ShareInputs | None:
 
 
 def _share_urls(platform: Platform, key: str) -> tuple[str, str]:
-	base = frappe.utils.get_url()
+	base = base_url(platform)
 	asked = {"vin": key}
 	# The card is fetched without its page, so its address says whose cars these are where the site has several.
 	of = {"platform": link_key(platform)} if link_key(platform) else {}

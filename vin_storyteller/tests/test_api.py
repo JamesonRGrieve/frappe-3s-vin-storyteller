@@ -330,6 +330,19 @@ class TestTwoPlatforms(ProductionRecordTestCase):
 		assert refused is not None
 		self.assertIn("/history/stats#find", refused.get_data(as_text=True))
 
+	def test_a_link_made_on_a_platforms_website_stays_there(self) -> None:
+		here = "https://www.other-cars.example.com"
+		with patch.dict(frappe.conf, {"host_name": "https://3shub.ca"}):
+			for host, base in (("other-cars.example.com", here), ("localhost", frappe.utils.get_url())):
+				with self.subTest(host=host):
+					self.bind_request(host)
+					page = api.share(vin=VIN, platform="other").get_data(as_text=True)
+					self.assertIn(f"{base}/history?vin={VIN}", page)
+					self.assertIn(f"{base}/api/method/vin_storyteller.api.share_image?vin={VIN}", page)
+					refused = api.search_export(platform="other")
+					assert refused is not None
+					self.assertIn(f"{base}/history/stats#find", refused.get_data(as_text=True))
+
 	def test_a_websites_sitemap_has_its_own_code_pages(self) -> None:
 		page = frappe.get_doc(
 			{

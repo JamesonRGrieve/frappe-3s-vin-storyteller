@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import TypedDict, cast
 
 import frappe
+from frappe.utils import get_url
 from vin_storyteller.messages import _, _lt
 from vin_storyteller.platform import Platform
 
@@ -78,6 +79,14 @@ def of_website() -> tuple[Platform, ...]:
 
 def website(platform: Platform) -> str:
 	return _without_www(platform.site_address.partition("/")[0])
+
+
+def base_url(platform: Platform) -> str:
+	"""Where a link to the platform's pages begins. A site with several may have a website for each, but Frappe knows one name
+	for the whole site, so a link made on a platform's own website stays there."""
+	if len(installed()) > 1 and website(platform) == _asked_website():
+		return "https://" + platform.site_address.partition("/")[0]
+	return get_url()
 
 
 def link_key(platform: Platform) -> str:

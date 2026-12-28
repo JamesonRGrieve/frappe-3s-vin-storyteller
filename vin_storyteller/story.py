@@ -363,7 +363,7 @@ def normalize_code(kind: str, raw: str | None, placeholders: Mapping[str, str]) 
 def normalize_model_code(raw: str | None, pattern: re.Pattern[str]) -> str:
 	"""A chassis model code (an option code's scope) in canonical form, or InvalidCode."""
 	code = "".join((raw or "").split()).upper()
-	if not pattern.match(code):
+	if not pattern.fullmatch(code):
 		raise InvalidCode(code)
 	return code
 

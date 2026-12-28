@@ -41,6 +41,7 @@ def test_an_export_option_item_names_the_market() -> None:
 	assert spec_market(["LEATHER SEAT & ROOM TRIM"]) is None
 	assert spec_market([]) is None
 	assert spec_market(["NON-EC SPEC"]) == "Non-EC"
+	assert spec_market(["COLD ZONE SPEC", "PATROL CAR SPEC"]) is None  # equipment
 
 
 def test_an_export_grade_text_names_the_gulf_market() -> None:

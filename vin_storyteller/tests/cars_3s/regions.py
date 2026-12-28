@@ -36,6 +36,8 @@ WORLD_USA = "United States of America"  # the world map's name for the USA (worl
 SPEC_ITEM = re.compile(r"^(?P<place>[A-Z][A-Z .'&-]*?) SPEC(?: IN (?P<within>[A-Z][A-Z .'&-]*))?$")
 # "...,5FM/T GCC": an export grade text that names its market after the transmission.
 GRADE_MARKET = re.compile(r"[0-9]F[MA]/T\s+(?P<market>[A-Z]{2,})\s*$")
+# SPEC items that name equipment, not a market (Japanese GTOs).
+NOT_MARKET_SPECS = {"COLD ZONE", "PATROL CAR"}
 SMALL_WORDS = {"in", "of", "and", "the"}
 ACRONYMS = {"EC", "EU", "UK", "GCC", "USA", "US"}
 GRADE_MARKETS = {"GCC": "Gulf states (GCC)"}
@@ -51,6 +53,7 @@ MAP_COUNTRIES = {
 	"West Germany": "Germany",
 	"Holland": "Netherlands",
 	"Swiss": "Switzerland",
+	"Netherland": "Netherlands",
 	"Federal (49-state)": WORLD_USA,
 	"California": WORLD_USA,
 	"Canada": "Canada",
@@ -58,7 +61,8 @@ MAP_COUNTRIES = {
 	AUSTRALIA: AUSTRALIA,
 }
 DRIVE_SIDES = {"EL": "left-hand drive", "ER": "right-hand drive"}
-NOT_COUNTRIES = {"Non-EC"}  # market items that name no one country
+# Market items that name no one country, or one the world map is too coarse to draw.
+NOT_COUNTRIES = {"Non-EC", "Gibraltar"}
 # The 1994 model year facelift (fixed headlamps, new bumpers) splits the cars into two generations.
 SECOND_GENERATION_FROM = 1994
 # Display text is marked with _lt and translated with _ where it is used (messages.py). Region and market names
@@ -110,9 +114,9 @@ def region_note(region: Region) -> str:
 	if region.market == EXPORT and region.name.startswith("Export, market not recorded"):
 		return _("Export cars whose option code and grade name no market; only their drive side is recorded.")
 	if region.market == EXPORT:
-		return _("Export cars whose option code carries Mitsubishi's {0} SPEC item (ASA General).").format(
-			region.name.upper()
-		)
+		return _(
+			"Export cars whose option code carries Mitsubishi's {0} SPEC item: the specification they were built to, not the country they were sold in."
+		).format(region.name.upper())
 	if region.market == NORTH_AMERICA and "destination digit" in region.name:
 		return _(
 			"North American cars whose grade's destination digit (its 6th character) is one Mitsubishi's grade table names no destination for, so the records don't say where they were sold."
@@ -127,7 +131,7 @@ def spec_market(descriptions: Iterable[str]) -> str | None:
 	markets: set[str] = set()
 	for description in descriptions:
 		match = SPEC_ITEM.match((description or "").strip().upper())
-		if match:
+		if match and match["place"] not in NOT_MARKET_SPECS:
 			place = _title(match["place"])
 			markets.add(f"{place} in {_title(match['within'])}" if match["within"] else place)
 	return sorted(markets)[0] if markets else None

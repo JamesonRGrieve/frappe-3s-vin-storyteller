@@ -241,6 +241,10 @@
 		block.hidden = !catalogue;
 		if (!catalogue) return;
 		const parts = core.catalogueParts(catalogue);
+		// Without cars on record from the catalogue only what the lists say is left: no count, months or grades.
+		for (const selector of [".vst-stats", ".vst-code-catalogue-span", ".vst-code-catalogue-lines"])
+			/** @type {HTMLElement} */ (block.querySelector(selector)).hidden = !parts.counted;
+		/** @type {HTMLElement} */ (block.querySelector("h4")).textContent = parts.heading;
 		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-total")).textContent = parts.total;
 		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-label")).textContent = parts.label;
 		/** @type {HTMLElement} */ (block.querySelector(".vst-code-catalogue-span")).textContent = parts.span;

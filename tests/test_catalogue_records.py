@@ -188,6 +188,25 @@ def test_a_code_on_too_few_catalogue_cars_has_a_page_but_decodes_nothing(records
 	assert (catalogue.cars, catalogue.items) == (2, ())
 
 
+def test_a_code_is_decoded_from_the_own_lists_of_factory_record_cars_too(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
+	"""The European cars get factory records one day: their codes stay decoded, and none is counted apart."""
+	before = cast(CatalogueOption, cast(CodePage, records.code_page("option", "T60", "Z16A")).catalogue)
+	(factory,) = THREE_S.factory_sources[:1]
+	moved = "UPDATE Production SET Provenance = ? WHERE ModelCode = 'Z16A' AND Equipment = ?"
+	connection.execute(moved, (factory, "T60"))
+	connection.execute(moved, (factory, "T61"))
+	page = cast(CodePage, records.code_page("option", "T60", "Z16A"))
+	catalogue = cast(CatalogueOption, page.catalogue)
+	assert (page.total, catalogue.cars, catalogue.listed) == (293, 0, 293)
+	assert (catalogue.items, catalogue.source) == (before.items, before.source)
+	assert (catalogue.by_year, catalogue.by_line, catalogue.first_built, catalogue.last_built) == ((), (), "", "")
+	# Two cars' lists decode nothing, so there is nothing to say beside their count.
+	few = cast(CodePage, records.code_page("option", "T61", "Z16A"))
+	assert (few.total, few.catalogue) == (2, None)
+
+
 def test_a_factory_option_page_has_no_catalogue_section_without_catalogue_cars(
 	records: ProductionRecords,
 ) -> None:

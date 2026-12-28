@@ -499,12 +499,13 @@ class CatalogueItem:
 
 @dataclass(frozen=True)
 class CatalogueOption:
-	"""An option code as an online parts catalogue's vehicle pages give it (card 388): cars on record from the
-	catalogue, never the factory records, so none of them counts in a code page's production totals."""
+	"""An option code as an online parts catalogue's vehicle pages give it (card 388): its contents from the own lists
+	of all its cars that have one, factory records too; and the cars on record only from the catalogue, none of which
+	counts in a code page's production totals."""
 
 	source: str  # the lists' source, e.g. 'Catalogue 2026-11'
-	cars: int  # catalogue-record cars with the code
-	listed: int  # of them, cars whose own option list is for this code
+	cars: int  # catalogue-record cars with the code; 0 where every car has a factory record
+	listed: int  # cars, of any record, whose own option list is for this code
 	by_year: tuple[YearCount, ...]
 	by_line: tuple[LineCount, ...]
 	first_built: str  # 'June 1992'; '' when no page gave a month

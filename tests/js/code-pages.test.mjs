@@ -172,6 +172,13 @@ test("catalogueParts decodes by the 3-cars rule and says where the cars came fro
 	assert.equal(few.span, "It was built in July 1992.");
 	assert.match(few.rule, /^Too few of these cars have their own option list/);
 	assert.match(plain(core.catalogueParts({ ...catalogue, items: [catalogue.items[1]] })).rule, /agree on no item/);
+	// Every car has a factory record: the contents stay, and nothing is counted apart.
+	const own = plain(core.catalogueParts({ ...catalogue, cars: 0, by_line: [], first_built: "", last_built: "" }));
+	assert.deepEqual([parts.counted, own.counted, own.items, own.rule], [true, false, parts.items, parts.rule]);
+	assert.equal(parts.heading, "From the parts catalogue, not the factory records");
+	assert.equal(own.heading, "From the cars' own option lists");
+	assert.match(own.source, /^Source: .*PartsSouq/);
+	assert.doesNotMatch(own.source, /not in/);
 });
 
 test("a catalogue car's equipment is headed and coded as the catalogue's", () => {

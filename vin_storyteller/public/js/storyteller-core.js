@@ -93,7 +93,7 @@
  *   shareText: (count: number, total: number) => string, pairingText: (p: Pairing) => string,
  *   fitParts: (fit: OptionFit) => {grade: string, items: string[], cars: string},
  *   indexEntryParts: (entry: CodeIndexEntry) => {code: string, description: string, total: string, models: string},
- *   catalogueParts: (catalogue: CatalogueOption) => {total: string, label: string, span: string, lines: [string, string, string][], rule: string, items: string[], some: string[], source: string},
+ *   catalogueParts: (catalogue: CatalogueOption) => {total: string, label: string, counted: boolean, heading: string, span: string, lines: [string, string, string][], rule: string, items: string[], some: string[], source: string},
  *   equipmentHeading: (story: Story) => string, equipmentCodeText: (story: Story) => string,
  *   normalizeVin: (raw: unknown) => string, normalizeName: (raw: unknown) => string,
  *   isValidVin: (vin: string) => boolean, isCarNumber: (vin: string) => boolean,
@@ -655,14 +655,15 @@
 		};
 	}
 
-	// An option code's cars on record from a parts catalogue (card 388), decoded from their own option lists by
+	// An option code's cars on record from a parts catalogue (card 388), and what the own option lists of all its cars say by
 	// the 3-cars rule: an item counts when at least CATALOGUE_MIN_CARS of the cars, and at least half, list it.
 	const CATALOGUE_MIN_CARS = 3;
 	/**
 	 * @param {CatalogueOption} catalogue
-	 * @returns {{total: string, label: string, span: string, lines: [string, string, string][], rule: string, items: string[], some: string[], source: string}}
+	 * @returns {{total: string, label: string, counted: boolean, heading: string, span: string, lines: [string, string, string][], rule: string, items: string[], some: string[], source: string}}
 	 */
 	function catalogueParts(catalogue) {
+		const counted = catalogue.cars > 0;
 		const listed = catalogue.listed;
 		/** @param {CatalogueItem} item */
 		const itemText = (item) =>
@@ -687,17 +688,21 @@
 			catalogue.cars === 1 && catalogue.first_built && catalogue.first_built === catalogue.last_built
 				? __("It was built in {0}.", [catalogue.first_built])
 				: spanText(catalogue);
+		// The platform's own sentence says that these cars have no factory record, so it is for counted ones only.
+		const named = platform.catalogueSources[catalogue.source] || catalogue.source;
+		const said = counted ? platform.text.catalogueSource(named) : __("Source: {0}", [named]);
+		const source = catalogue.source ? said : "";
 		return {
 			total: formatNumber(catalogue.cars),
 			label: platform.text.catalogueCars(catalogue.cars),
+			counted,
+			heading: counted ? __("From the parts catalogue, not the factory records") : __("From the cars' own option lists"),
 			span,
 			lines: catalogue.by_line.map((line) => [`${line.name} (${line.model_code})`, formatNumber(line.count), line.source || ""]),
 			rule,
 			items: decoded.map(itemText),
 			some: catalogue.items.filter((item) => !item.decoded).map(itemText),
-			source: catalogue.source
-				? platform.text.catalogueSource(platform.catalogueSources[catalogue.source] || catalogue.source)
-				: "",
+			source,
 		};
 	}
 

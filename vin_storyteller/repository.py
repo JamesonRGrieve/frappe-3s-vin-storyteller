@@ -610,8 +610,11 @@ class ProductionRecords:
 		scoped = (*params, *self.platform.factory_sources)
 		counts = self._line_tally(f"({where}) AND p.{self.factory}", scoped)
 		catalogue = self._catalogue_option(code, model_code) if kind == "option" else None
-		if not counts.total and not catalogue:
+		if not counts.total and not (catalogue and catalogue.cars):
 			return None
+		fits = self._fits(code, model_code, where, scoped) if kind == "option" else ()
+		if catalogue and not catalogue.cars and (fits or not any(item.decoded for item in catalogue.items)):
+			catalogue = None  # the maker's own contents say it, or the lists say nothing
 		span = build_span(
 			row[0]
 			for row in self._rows(
@@ -641,7 +644,7 @@ class ProductionRecords:
 			first_built=describe_production_date(span[0]) if span else "",
 			last_built=describe_production_date(span[1]) if span else "",
 			pairings=self._pairings(kind, where, scoped),
-			fits=self._fits(code, model_code, where, scoped) if kind == "option" else (),
+			fits=fits,
 			same_paint=same_paint,
 			catalogue=catalogue,
 			source=source,
@@ -649,12 +652,12 @@ class ProductionRecords:
 		)
 
 	def _catalogue_option(self, code: str, model_code: str) -> CatalogueOption | None:
-		"""An option code's cars on record from a parts catalogue, and what their own lists say it fits."""
-		where = f"p.ModelCode = %s AND p.Equipment = %s AND p.{self.catalogue}"
+		"""What the own lists of an option code's cars say it fits, whatever their record came from; and its cars on
+		record from a parts catalogue, counted apart."""
+		carried = "p.ModelCode = %s AND p.Equipment = %s"
+		where = f"{carried} AND p.{self.catalogue}"
 		scoped = (model_code, code, *self.platform.catalogue_sources)
 		counts = self._line_tally(where, scoped)
-		if not counts.total:
-			return None
 		span = month_span(
 			row[0]
 			for row in self._rows(
@@ -664,10 +667,12 @@ class ProductionRecords:
 		lists: dict[str, tuple[str, str]] = {}
 		for vin, source, features in self._rows(
 			"SELECT v.VIN, v.Source, v.Features FROM VehicleOption v JOIN Production p ON p.VIN = v.VIN "
-			f"WHERE {where} AND v.OptionCode = p.Equipment ORDER BY v.VIN, v.Source DESC",
-			scoped,
+			f"WHERE {carried} AND v.OptionCode = p.Equipment ORDER BY v.VIN, v.Source DESC",
+			(model_code, code),
 		):
 			lists.setdefault(vin, (source, features))  # a car's newest list
+		if not counts.total and not lists:
+			return None
 		sources = [source for source, _ in lists.values()]
 		return CatalogueOption(
 			source=max(set(sources), key=lambda s: (sources.count(s), s)) if sources else "",

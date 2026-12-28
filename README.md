@@ -27,7 +27,7 @@ Visitors give their name, and every story told is logged to `StoriesTold`. Each 
 | `answer.py` | Builds each answer from a records session. No Frappe. |
 | `api.py` | The guest endpoints: a read-only database session, limits per visitor, answers kept for an hour. |
 | `migrations.py`, `sql/schema/` | The tables every record has. A family's own data files run after them. |
-| `summary.py` | The statistics page's counts, made after each load of data. |
+| `summary.py` | The cars' counts, made after each load of data. |
 | `commands.py` | `vin-storyteller-migrate` and `vin-storyteller-example`. |
 | `templates/pages/`, `public/js`, `public/css` | The four pages' layout, which a family's templates extend. Scripts write text nodes only. |
 | `example/`, `templates/example/`, `public/example/` | A made-up family: a site to look at, and the pattern for a real one. |
@@ -174,8 +174,9 @@ that app and `<prefix>` for the website's prefix.
 3. **Migrate the schema**: `bench --site <site> vin-storyteller-migrate`. The command needs a user allowed to
    `ALTER` and `CREATE`, given only through the environment (`VIN_STORYTELLER_DB_ADMIN_USER`,
    `VIN_STORYTELLER_DB_ADMIN_PASSWORD`), never in site config or on the command line.
-   It also counts the cars for the statistics page, which reads those counts instead of the whole record. So run it
-   after every load of data too; until then the page counts anew on a visit when cars were added. Cars that were changed or deleted without
+   It also counts the cars, for the statistics, the stories and the code pages, which read those counts instead of the
+   whole record. So run it
+   after every load of data too; until then they are counted anew on each visit when cars were added. Cars that were changed or deleted without
    it stay in the counts, so an app that loads its cars another way calls `summary.forget_summary` first and
    `summary.make_summary` after.
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The statistics page's counts, kept in ProductionSummary (sql/schema/0002). Counting millions of cars takes longer than a
-visitor waits, so the counts are made after a load of data: by vin-storyteller-migrate, and by a platform's app that loads
-its cars another way."""
+"""The cars' counts, kept in ProductionSummary (sql/schema/0002). Counting millions of cars takes longer than a visitor waits,
+so the statistics, the stories and the code pages read counts that are made after a load of data: by
+vin-storyteller-migrate, and by a platform's app that loads its cars another way."""
 
 from __future__ import annotations
 

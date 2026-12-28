@@ -12,12 +12,15 @@ from click import Command
 from click.testing import CliRunner, Result
 
 import frappe
-from vin_storyteller import commands
+from vin_storyteller import commands, migrations
 from vin_storyteller.dbapi import Connection
-from vin_storyteller.migrations import ADMIN_PASSWORD_ENV, ADMIN_USER_ENV
+from vin_storyteller.migrations import ADMIN_PASSWORD_ENV, ADMIN_USER_ENV, SCHEMA_DIR, SHARED
 from vin_storyteller.tests.base import ProductionRecordTestCase, site_database
 from vin_storyteller.tests.cars_3s.updates import available
 from vin_storyteller.tests.production_record import CARS
+
+# The first one holds the tables, which this platform's own files make.
+SHARED_FILES = [f"{SHARED}{path.stem}" for path in migrations.available(SCHEMA_DIR)[1:]]
 
 
 class TestCommands(ProductionRecordTestCase):
@@ -63,7 +66,7 @@ class TestCommands(ProductionRecordTestCase):
 		with self.admin_environment():
 			ran = self.invoke(commands.migrate_production_record)
 			self.assertEqual(ran.exit_code, 0, ran.output)
-			files = [*(path.stem for path in available()), "shared/0002_production_summary"]
+			files = [*(path.stem for path in available()), *SHARED_FILES]
 			self.assertEqual(ran.output.strip(), "applied: " + ", ".join(files))
 			self.assertEqual(self.query("SELECT Cars FROM SummaryStamp"), [(len(CARS),)])
 			self.assertEqual(self.invoke(commands.migrate_production_record).output.strip(), "up to date")

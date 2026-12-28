@@ -40,7 +40,7 @@ SHIPPED = [
 	"0018_names_by_maker",
 ]
 
-SUMMARY = "shared/0002_production_summary"
+LATER_SHARED = ["shared/0002_production_summary", "shared/0003_story_indexes"]
 
 
 def test_shipped_migrations_in_order() -> None:
@@ -210,11 +210,11 @@ def test_a_new_platforms_record_has_the_tables_3s_has(
 	fresh = sqlite3.connect(":memory:")
 	assert migrate_platform(fresh, "sqlite", new) == [
 		"shared/0001_shared_tables",
-		SUMMARY,
+		*LATER_SHARED,
 		"0001_cars",
 	]
 	assert migrate_platform(fresh, "sqlite", new) == []
-	assert migrate_platform(caps_connection, "sqlite", THREE_S) == [*SHIPPED, SUMMARY]
+	assert migrate_platform(caps_connection, "sqlite", THREE_S) == [*SHIPPED, *LATER_SHARED]
 	assert migrate_platform(caps_connection, "sqlite", THREE_S) == []
 	assert "shared/0001_shared_tables" in applied(caps_connection)  # recorded, never run on 3S
 	shared, ours = columns(fresh), columns(caps_connection)

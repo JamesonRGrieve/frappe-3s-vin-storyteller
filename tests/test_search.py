@@ -308,6 +308,21 @@ def test_a_search_breaks_down_by_spec_with_shares(records: ProductionRecords) ->
 	assert paint["code"] == "R25" and paint["count"] == 3
 
 
+def test_a_breakdown_names_a_paints_other_code_after_the_paint(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
+	connection.execute("INSERT INTO PaintAlias (Code, PaintCode, Source) VALUES ('RA5', 'R25', 'x')")
+	connection.execute("INSERT INTO PaintAlias (Code, PaintCode, Source) VALUES ('QA1', 'Q99', 'x')")
+	names = records.breakdown_names()["paint"]
+	assert names["RA5"] == names["R25"] != ""
+	assert "QA1" not in names  # its paint code has no name either
+	connection.execute(
+		"INSERT INTO PaintName (ExteriorCode, Manufacturer, Description, Provenance) "
+		"VALUES ('RA5', 'Mitsubishi', 'Its Own Red', 'x')"
+	)
+	assert records.breakdown_names()["paint"]["RA5"] == "Its Own Red"
+
+
 def test_a_search_downloads_as_csv(records: ProductionRecords) -> None:
 	from vin_storyteller.answer import search_csv
 	from vin_storyteller.search import CSV_COLUMNS

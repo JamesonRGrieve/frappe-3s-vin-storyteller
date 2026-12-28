@@ -982,8 +982,10 @@ class ProductionRecords:
 	def breakdown_names(self) -> dict[str, dict[str, str]]:
 		"""Display names for a search breakdown: paint and interior names, grade texts by 'model code grade'."""
 		catalogue = self.stats_catalogue()
+		names = catalogue.paint_names
+		plain = {code: names[paint] for code, paint in catalogue.paint_aliases.items() if paint in names}
 		return {
-			"paint": dict(catalogue.paint_names),
+			"paint": {**plain, **names},  # an "A" form without a name of its own has its paint code's
 			"interior": dict(catalogue.interior_names),
 			"grade": {f"{m} {g}": text for (m, g), text in catalogue.grades.items()},
 		}

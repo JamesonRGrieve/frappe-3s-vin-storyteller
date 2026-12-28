@@ -807,6 +807,7 @@
 	 */
 	const explainedRows = (told) => [
 		...told.parts.map((part) => ({
+			// html: the page sets this row with textContent, and no Frappe control draws it.
 			label: part.label,
 			value: `${part.meaning || __("Not in our sources")} · ${part.text}`,
 			source: sourceText(part.source),

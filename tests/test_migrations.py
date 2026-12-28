@@ -347,3 +347,12 @@ def test_paint_names_fill_only_what_the_record_leaves_blank(connection: sqlite3.
 	assert connection.execute(names, ("W20",)).fetchone()[2] == "Ice White"
 	found = connection.execute("SELECT Basis FROM Interior WHERE InteriorCode IN ('Q1Q', 'Q2Q') ORDER BY 1")
 	assert [basis for (basis,) in found] == ["1 factory document: a sticker", "2 factory documents: two"]
+
+
+def test_the_story_indexes_go_on_where_a_run_was_cut_off(connection: sqlite3.Connection) -> None:
+	made = "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_production%' ORDER BY name"
+	every = connection.execute(made).fetchall()
+	connection.execute("DROP INDEX idx_production_colour_run")
+	connection.execute("DELETE FROM SchemaMigration WHERE Version = 'shared/0003_story_indexes'")
+	assert migrate_platform(connection, "sqlite", THREE_S) == ["shared/0003_story_indexes"]
+	assert connection.execute(made).fetchall() == every

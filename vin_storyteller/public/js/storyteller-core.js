@@ -51,8 +51,8 @@
  *   text: {invalidNumber: string, uncounted: (recordedIn: string) => string, unknownBuild: (recordedIn: string) => string,
  *     catalogueCars: (count: number) => string, catalogueSource: (name: string) => string,
  *     everyModel: (year: string) => string, optionShares: string, noPaintCode: string, noInteriorCode: string},
- *   storytellerAddress: string, lostVinAddress: string, sheetReference: string,
- * }} PlatformProfile What a platform's own script (platform-3s.js) says of its cars, on globalThis.VinPlatform
+ *   swatches: string, storytellerAddress: string, lostVinAddress: string, sheetReference: string,
+ * }} PlatformProfile What a platform's own script (its app's platform.js) says of its cars, on globalThis.VinPlatform
  */
 /**
  * @typedef {{

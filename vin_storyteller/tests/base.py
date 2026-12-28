@@ -19,7 +19,8 @@ from werkzeug.wrappers import Request
 
 import frappe
 from frappe.tests import IntegrationTestCase
-from vin_storyteller.migrations import migrate
+from vin_storyteller import platforms
+from vin_storyteller.tests.cars_3s.updates import migrate
 from vin_storyteller.tests.production_record import add_history, load_caps
 
 
@@ -59,6 +60,7 @@ def admin_connection() -> Connection:
 	return pymysql.connect(charset="utf8mb4", **site_database())
 
 
+TEST_CARS = "vin_storyteller.tests.cars_3s.platform.THREE_S"  # no app of a platform is installed here
 CLIENT = "203.0.113.7"  # the visitor: Frappe's request_ip, as the web server in front of Frappe sets it
 FORGED = "198.51.100.1"  # a CF-Connecting-IP the visitor wrote themselves, which must never count
 _UNSET = object()
@@ -112,6 +114,10 @@ class ProductionRecordTestCase(IntegrationTestCase):
 		config = patch.dict(frappe.conf, record_config())
 		config.start()
 		self.addCleanup(config.stop)
+		cars = patch.object(platforms, "named", return_value=[TEST_CARS])
+		cars.start()
+		self.stop_naming = cars.stop
+		self.addCleanup(cars.stop)
 		self.clear_cache()
 		self.bind_request()
 

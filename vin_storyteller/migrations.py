@@ -17,7 +17,6 @@ from vin_storyteller.dbapi import Connection, Row
 if TYPE_CHECKING:
 	from vin_storyteller.platform import Platform
 
-MIGRATIONS_DIR = Path(__file__).parent / "sql" / "migrations"
 SCHEMA_DIR = Path(__file__).parent / "sql" / "schema"  # the tables every platform's record has
 SHARED = "shared/"
 ADMIN_USER_ENV = "VIN_STORYTELLER_DB_ADMIN_USER"
@@ -42,7 +41,7 @@ def admin_credentials(environ: Mapping[str, str]) -> tuple[str, str]:
 	return user, password
 
 
-def available(directory: Path = MIGRATIONS_DIR) -> list[Path]:
+def available(directory: Path) -> list[Path]:
 	return sorted(directory.glob("[0-9][0-9][0-9][0-9]_*.sql"))
 
 
@@ -78,9 +77,7 @@ def _record(connection: Connection, dialect: str, version: str) -> None:
 	connection.commit()
 
 
-def migrate(
-	connection: Connection, dialect: str, directory: Path = MIGRATIONS_DIR, prefix: str = ""
-) -> list[str]:
+def migrate(connection: Connection, dialect: str, directory: Path, prefix: str = "") -> list[str]:
 	"""Apply every pending migration in order; returns the versions applied this run."""
 	done = applied(connection)
 	ran: list[str] = []

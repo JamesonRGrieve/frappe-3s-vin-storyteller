@@ -12,11 +12,11 @@ import pytest
 from PIL import Image, ImageDraw
 
 from vin_storyteller import share
-from vin_storyteller.platform_3s import THREE_S
-from vin_storyteller.records import add_record
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.share import HEIGHT, WIDTH, card_text, interior_look, render_card
 from vin_storyteller.story import MISSING, Coded, Position, Story, check_digit
+from vin_storyteller.tests.cars_3s.platform import THREE_S
+from vin_storyteller.tests.cars_3s.records import add_record
 
 GAP_SERIAL = "JA3AM84J3NY000008"
 GAP_VIN = (

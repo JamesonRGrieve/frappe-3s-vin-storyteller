@@ -14,8 +14,13 @@ from vin_storyteller.platform import Platform
 HOOK = "vin_storyteller_platforms"
 
 
+def named() -> list[str]:
+	return cast("list[str]", frappe.get_hooks(HOOK))
+
+
 def current() -> Platform:
-	named = cast("list[str]", frappe.get_hooks(HOOK))
-	if len(named) != 1:
-		frappe.throw(_("VIN Storyteller needs one app that describes the cars; this site has {0}.").format(len(named)))
-	return cast("Platform", frappe.get_attr(named[0]))
+	profiles = named()
+	if len(profiles) != 1:
+		message = _("VIN Storyteller needs one app that describes the cars; this site has {0}.")
+		frappe.throw(message.format(len(profiles)))
+	return cast("Platform", frappe.get_attr(profiles[0]))

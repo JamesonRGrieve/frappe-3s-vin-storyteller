@@ -9,8 +9,6 @@ from typing import cast
 
 import pytest
 
-from vin_storyteller.numbers_3s import PARTSOUQ_EU
-from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import (
 	MISSING,
@@ -23,6 +21,8 @@ from vin_storyteller.story import (
 	catalogue_items,
 	describe_production_date,
 )
+from vin_storyteller.tests.cars_3s.numbers import PARTSOUQ_EU
+from vin_storyteller.tests.cars_3s.platform import THREE_S
 
 # In migration 0012: a UK car (RHD, T60, RA1 / 14D, June 1992) and one whose page gave no production month.
 UK = "JMAMNZ16APY000101"

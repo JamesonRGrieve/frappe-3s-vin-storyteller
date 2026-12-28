@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The 3000GT, Stealth and GTO as the storyteller's pages need them: model names, number formats, record names and
 // addresses. Loaded after translate.js and before the page's other scripts, which read globalThis.VinPlatform and
-// name no car themselves. platform_3s.py is the server's half.
+// name no car themselves. platform.py is the server's half.
 (() => {
 	"use strict";
 
+	// This script's own ?v=, so a CDN never pairs a new page with an old colour chart.
+	const version = /** @type {HTMLScriptElement | null | undefined} */ (globalThis.document?.currentScript)?.src.split("?v=")[1];
 	/** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform = Object.freeze({
+		swatches: `/assets/vin_storyteller_3s/data/swatches.json${version ? `?v=${version}` : ""}`, // the colour chart
 		// In display order: a model keeps its colour slot whatever the filter.
 		models: Object.freeze(["3000GT", "Stealth", "GTO"]),
 		// Model.Model as a count: "1 GTO", "2 Stealths".

@@ -31,7 +31,6 @@
  *   paintValue: (entry: PaintEntry | undefined, make: string | undefined) => {base: RGB | null, source: string},
  *   paintName: (entry: PaintEntry | undefined, make: string | undefined) => string,
  *   MODES: Record<"paint" | "leather" | "cloth" | "plain", number>, shaderMode: (swatch: Swatch) => number,
- *   versionOf: (url: unknown) => string, versionedUrl: (path: string, version: string | undefined) => string,
  *   uniformsFor: (swatch: Swatch, seed?: number) => {mode: number, base: number[], flake: number[], finish: number[], surface: number[], uvMap: number, seed: number},
  *   seedFor: (text: unknown) => number, staticBackground: (swatch: Swatch) => string, REST_LIGHT: Readonly<Light>,
  *   motionMode: (input: {reducedMotion: boolean, finePointer: boolean}) => "still" | "pointer" | "scroll",
@@ -396,22 +395,6 @@
 		return MODES[/** @type {keyof typeof MODES} */ (swatch.material)] ?? MODES.plain;
 	}
 	// Uniform values for one swatch: colours in linear light, finish parameters as numbers.
-	// The ?v= of an asset URL ("" when it has none), and a URL with that version added.
-	/**
-	 * @param {unknown} url
-	 * @returns {string}
-	 */
-	function versionOf(url) {
-		const match = /[?&]v=([^&#]*)/.exec(String(url ?? ""));
-		return match ? decodeURIComponent(/** @type {string} */ (match[1])) : "";
-	}
-	/**
-	 * @param {string} path
-	 * @param {string | undefined} version
-	 * @returns {string}
-	 */
-	const versionedUrl = (path, version) => (version ? `${path}?v=${encodeURIComponent(version)}` : path);
-
 	/**
 	 * @param {Swatch} swatch
 	 * @param {number} [seed]
@@ -631,8 +614,6 @@
 		paintName,
 		MODES,
 		shaderMode,
-		versionOf,
-		versionedUrl,
 		uniformsFor,
 		seedFor,
 		staticBackground,

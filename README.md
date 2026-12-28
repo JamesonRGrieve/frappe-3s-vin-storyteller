@@ -395,6 +395,11 @@ codes for the same colour or equipment, so a spec run can read smaller than it r
 
 ## Deploying
 
+This app tells no story by itself. It needs exactly one app that describes the cars and names its profile in the hook
+`vin_storyteller_platforms` (`vin_storyteller/platforms.py`), such as `vin_storyteller_3s` for the Mitsubishi 3000GT,
+Dodge Stealth and Mitsubishi GTO. The page templates, the colour chart and the record's own data files named below are
+that app's: `vin_storyteller_3s/templates/includes/...`.
+
 1. **Install the app** on the site (`bench get-app https://github.com/JamesonRGrieve/frappe-3s-vin-storyteller`,
    then `bench --site <site> install-app vin_storyteller`), or through your deployment pipeline's app list.
 2. **Load the production record** into its own database on a MariaDB server the site can reach, and create a

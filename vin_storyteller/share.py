@@ -22,7 +22,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from vin_storyteller.messages import _
 from vin_storyteller.platform import Platform
 from vin_storyteller.story import COMMON_TIER, MISSING, TIER_NAMES, Coded, Position, Story, rarity_tier
-from vin_storyteller.swatches import Entry
+
+Entry = dict[str, object]  # one code's entry in a platform's colour chart (swatches.json)
 
 WIDTH, HEIGHT = 1200, 630
 NAVY, NAVY_2 = (10, 17, 50), (17, 26, 68)

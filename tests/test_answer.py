@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 
 from vin_storyteller.answer import RecordsUnavailable, answer
-from vin_storyteller.numbers_3s import CHASSIS_NOT_ON_RECORD
-from vin_storyteller.platform_3s import INVALID, NOT_FOUND, THREE_S
 from vin_storyteller.repository import ProductionRecords
+from vin_storyteller.tests.cars_3s.numbers import CHASSIS_NOT_ON_RECORD
+from vin_storyteller.tests.cars_3s.platform import INVALID, NOT_FOUND, THREE_S
 from vin_storyteller.tests.shapes import story_of, text_of
 
 DB_ERRORS = (sqlite3.Error,)
@@ -159,7 +159,7 @@ def test_jdm_chassis_number_not_on_record(
 def test_jdm_chassis_number_on_record_tells_a_partial_gto_story(
 	connection: sqlite3.Connection, typed: str
 ) -> None:
-	from vin_storyteller.records import add_record
+	from vin_storyteller.tests.cars_3s.records import add_record
 
 	add_record(connection, "Z16A-0011452", "Mitsubishi recall 1153", "qmark")
 
@@ -186,6 +186,6 @@ def test_the_invalid_answer_names_every_kind_of_number() -> None:
 	"""A GTO or export owner who mistyped was told a VIN has 17 characters, which theirs never has."""
 	for part in ("17 characters", "I, O or Q", "Z15A- or Z16A-", "frame number has 14 characters"):
 		assert part in INVALID
-	script = (Path(__file__).parents[1] / "vin_storyteller" / "public" / "js" / "platform-3s.js").read_text()
+	script = (THREE_S.swatches.parent / "public" / "js" / "platform.js").read_text()
 	assert "a Japanese-market GTO's chassis " in script
 	assert "an export car's frame number has 14 characters" in script

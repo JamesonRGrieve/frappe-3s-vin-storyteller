@@ -17,7 +17,6 @@ from vin_storyteller.answer import (
 	index_answer,
 	page_key,
 )
-from vin_storyteller.platform_3s import CODE_INVALID, CODE_NOT_FOUND, THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.story import (
 	MISSING,
@@ -32,6 +31,7 @@ from vin_storyteller.story import (
 	paint_names,
 	tally,
 )
+from vin_storyteller.tests.cars_3s.platform import CODE_INVALID, CODE_NOT_FOUND, THREE_S
 from vin_storyteller.tests.shapes import codes_of, page_of
 
 DB_ERRORS = (sqlite3.Error,)

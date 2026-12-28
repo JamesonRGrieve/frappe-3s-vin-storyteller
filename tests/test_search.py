@@ -10,8 +10,6 @@ from typing import cast
 import pytest
 
 from vin_storyteller.answer import SEARCH_TOO_BROAD, RecordsUnavailable, search_answer
-from vin_storyteller.platform_3s import THREE_S
-from vin_storyteller.records import add_record
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.search import (
 	UNREADABLE,
@@ -22,6 +20,8 @@ from vin_storyteller.search import (
 	parse_query,
 )
 from vin_storyteller.story import Story
+from vin_storyteller.tests.cars_3s.platform import THREE_S
+from vin_storyteller.tests.cars_3s.records import add_record
 from vin_storyteller.tests.shapes import SearchBody, search_of
 
 

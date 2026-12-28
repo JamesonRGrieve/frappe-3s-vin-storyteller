@@ -10,16 +10,14 @@ import pytest
 from vin_storyteller.migrations import (
 	ADMIN_PASSWORD_ENV,
 	ADMIN_USER_ENV,
-	MIGRATIONS_DIR,
 	MissingCredentials,
 	admin_credentials,
 	applied,
-	available,
-	migrate,
 	migrate_platform,
 	statements,
 )
-from vin_storyteller.platform_3s import THREE_S
+from vin_storyteller.tests.cars_3s.platform import THREE_S
+from vin_storyteller.tests.cars_3s.updates import MIGRATIONS_DIR, available, migrate
 
 SHIPPED = [
 	"0001_indexes",

@@ -13,4 +13,4 @@
 		<p>{{ _("Serial numbers 000001 thru 000100 are typically reserved for vehicles which were crash tested or used for promotional purposes.") }}</p>
 		<p>{{ _("This missing information means that while the data provided here is very accurate, it may not be perfect.") }}</p>{% endblock %}
 {% block sheet_brand %}3S Hub{% endblock %}
-{% block platform_script %}<script src="/assets/vin_storyteller/js/platform-3s.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>{% endblock %}
+{% block platform_script %}<script src="/assets/vin_storyteller_3s/js/platform.js?v={{ vin_storyteller_3s_asset_version() | e }}" defer></script>{% endblock %}

@@ -17,7 +17,7 @@
 	"own_links": 0,
 	"paper_fields": 0,
 	"request_values": 0,
-	"test_count": 483,
+	"test_count": 459,
 	"methods": {
 		"python_type_completeness": 2
 	}

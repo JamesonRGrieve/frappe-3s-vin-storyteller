@@ -5,4 +5,4 @@
 {% block lede %}{{ _("Every paint, interior and option code in Mitsubishi's factory production records, and how many cars were built with it.") }}{% endblock %}
 {% block fits_note %}{{ _("Per Mitsubishi's parts catalogue, for each grade and model year it lists.") }}{% endblock %}
 {% block provenance %}{{ _("Counted from Mitsubishi's factory production records: the 1999 and 2004 CAPS builds and the 2008 ASA Japan catalogue.") }}{% endblock %}
-{% block platform_script %}<script src="/assets/vin_storyteller/js/platform-3s.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>{% endblock %}
+{% block platform_script %}<script src="/assets/vin_storyteller_3s/js/platform.js?v={{ vin_storyteller_3s_asset_version() | e }}" defer></script>{% endblock %}

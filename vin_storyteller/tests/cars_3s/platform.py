@@ -7,9 +7,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from vin_storyteller.messages import _, _lt
-from vin_storyteller.migrations import MIGRATIONS_DIR
-from vin_storyteller.missing_3s import MISSING_NUMBERS
-from vin_storyteller.numbers_3s import (
+from vin_storyteller.platform import NumberKind, Platform
+from vin_storyteller.story import InvalidVin, normalize_vin
+from vin_storyteller.tests.cars_3s.missing import MISSING_NUMBERS
+from vin_storyteller.tests.cars_3s.numbers import (
 	ASA_GENERAL,
 	CATALOGUE_PROVENANCES,
 	CHASSIS_NOT_ON_RECORD,
@@ -23,9 +24,8 @@ from vin_storyteller.numbers_3s import (
 	not_found_message,
 	year_code,
 )
-from vin_storyteller.platform import NumberKind, Platform
-from vin_storyteller.regions_3s import generation, region_note, region_of, spec_market
-from vin_storyteller.story import InvalidVin, normalize_vin
+from vin_storyteller.tests.cars_3s.regions import generation, region_note, region_of, spec_market
+from vin_storyteller.tests.cars_3s.updates import MIGRATIONS_DIR
 
 if TYPE_CHECKING:
 	from vin_storyteller.story import Gap
@@ -103,7 +103,7 @@ THREE_S = Platform(
 	market_items_source=ASA_GENERAL,
 	missing=MISSING_NUMBERS,
 	migrations=MIGRATIONS_DIR,
-	swatches=Path(__file__).parent / "public" / "data" / "swatches.json",
+	swatches=Path(__file__).parent / "swatches.json",
 	database="3s_production",
 	builds_shared_tables=True,
 )

@@ -2,6 +2,7 @@
 """A story's share card and link preview (card 391), from the real migrated SQLite database (conftest.py)."""
 
 import io
+import json
 import sqlite3
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import replace
@@ -11,7 +12,6 @@ import pytest
 from PIL import Image
 
 from vin_storyteller.answer import RecordsUnavailable, share_story
-from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.share import (
 	HEIGHT,
@@ -24,7 +24,10 @@ from vin_storyteller.share import (
 	swatch_hints,
 )
 from vin_storyteller.story import Coded, Story
-from vin_storyteller.swatches import INTERIOR_TONES
+from vin_storyteller.tests.cars_3s.platform import THREE_S
+
+TONES = cast("list[list[str]]", json.loads(THREE_S.swatches.read_text())["interior_tones"])
+TONE = {word: shade for word, shade in TONES}
 
 
 @pytest.fixture
@@ -122,34 +125,23 @@ def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(
 def test_the_interior_tile_is_resolved_as_the_animated_swatch_resolves_it(records: ProductionRecords) -> None:
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	code = story.interior.code
-	tones = [list(t) for t in INTERIOR_TONES]
 	sampled = {
-		"interior_tones": tones,
+		"interior_tones": TONES,
 		"interior": {code: {"sampled_hex": "#123456", "colour": "Red", "material": "cloth"}},
 	}
 	assert interior_look(sampled, story) == ("#123456", "cloth")  # a colour sampled from photos comes first
-	named = {"interior_tones": tones, "interior": {code: {"colour": "Red", "material": "leather"}}}
+	named = {"interior_tones": TONES, "interior": {code: {"colour": "Red", "material": "leather"}}}
 	# A colour word in the record's own description outranks the table's colour (here the description names grey).
 	assert story.interior.description == "Grey"
-	assert interior_look(named, story)[0] == dict(INTERIOR_TONES)["grey"]
+	assert interior_look(named, story)[0] == TONE["grey"]
 	unnamed = replace(story, interior=Coded(code, "MISSING"))
-	assert interior_look(named, unnamed) == (dict(INTERIOR_TONES)["red"], "leather")
-	assert interior_look({"interior_tones": tones, "interior": {}}, unnamed) == (
+	assert interior_look(named, unnamed) == (TONE["red"], "leather")
+	assert interior_look({"interior_tones": TONES, "interior": {}}, unnamed) == (
 		None,
 		"unknown",
 	)  # nothing on file
 	png = render_card(story, THREE_S, "#4F8EBF", "Red leather", interior_look(named, story))
 	assert Image.open(io.BytesIO(png)).size == (WIDTH, HEIGHT)
-
-
-def test_swatches_json_carries_the_interior_tones() -> None:
-	import json
-	from pathlib import Path
-
-	shipped = json.loads(
-		(Path(__file__).parent.parent / "vin_storyteller/public/data/swatches.json").read_text()
-	)
-	assert shipped["interior_tones"] == [list(t) for t in INTERIOR_TONES]
 
 
 def test_the_card_lists_the_factory_options_and_keeps_the_rarity_to_one_line(

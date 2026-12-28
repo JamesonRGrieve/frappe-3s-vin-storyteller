@@ -11,9 +11,9 @@ from collections.abc import Generator
 
 import pytest
 
-from vin_storyteller.migrations import migrate
-from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
+from vin_storyteller.tests.cars_3s.platform import THREE_S
+from vin_storyteller.tests.cars_3s.updates import migrate
 from vin_storyteller.tests.production_record import add_history, load_caps
 
 

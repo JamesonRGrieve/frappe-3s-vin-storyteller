@@ -6,7 +6,7 @@
 // WebGL a swatch falls back to a still CSS gradient in its colour.
 //
 // Pure logic lives in swatch-core.js (globalThis.VinSwatchCore), which must load first. The code tables
-// ship as /assets/vin_storyteller/data/swatches.json.
+// ship with the platform's app, whose platform.js says where.
 //
 // Use (exposed as globalThis.VinSwatch):
 //   Declarative: <div data-swatch="paint" data-code="W75" data-description="" data-caption></div>
@@ -30,7 +30,7 @@
  *   configure: (options?: {src?: string}) => void, load: () => Promise<SwatchTableData>,
  * }} SwatchApi The API on globalThis.VinSwatch
  */
-/** @typedef {typeof globalThis & {VinSwatchCore: SwatchCoreApi | undefined, VinSwatch?: SwatchApi}} SwatchGlobals */
+/** @typedef {typeof globalThis & {VinSwatchCore: SwatchCoreApi | undefined, VinPlatform?: PlatformProfile, VinSwatch?: SwatchApi}} SwatchGlobals */
 /** @typedef {"uRes" | "uUnit" | "uLight" | "uMode" | "uBase" | "uFlake" | "uFinish" | "uSurface" | "uSeed" | "uUvMap"} UniformName */
 /** @typedef {{canvas: HTMLCanvasElement, gl: WebGLRenderingContext, uniforms: Record<UniformName, WebGLUniformLocation | null>, lost: boolean, target: WebGLTexture, framebuffer: WebGLFramebuffer, targetWidth: number, targetHeight: number}} Renderer */
 /** @typedef {{element: HTMLElement, canvas: HTMLCanvasElement, context: CanvasRenderingContext2D | null, swatch: Swatch, uniforms: ReturnType<SwatchCoreApi["uniformsFor"]>, light: Light, visible: boolean, dirty: boolean, pixels?: ImageData}} SwatchRecord */
@@ -45,18 +45,8 @@
 	const FINE_POINTER = "(hover: hover) and (pointer: fine)";
 	/** @type {SwatchTableData} */
 	const EMPTY_DATA = Object.freeze({ paint: {}, interior: {}, interior_tones: [] });
-	// The data carries the same version as this script (?v=<commit>), so a CDN never pairs new code with old data.
-	let dataSource = core.versionedUrl("/assets/vin_storyteller/data/swatches.json", ownVersion());
-
-	// This script's own ?v=, from its script tag or, when it was import()ed, from the page's resource entries.
-	/** @returns {string} */
-	function ownVersion() {
-		const src = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src
-			|| (globalThis.performance?.getEntriesByType?.("resource") || [])
-				.map((entry) => entry.name)
-				.find((name) => /\/vin_storyteller\/js\/swatch\.js(\?|$)/.test(name));
-		return core.versionOf(src);
-	}
+	// The platform's own colour chart (its app's platform.js), empty without one.
+	let dataSource = globals.VinPlatform?.swatches || "";
 	/** @type {Promise<SwatchTableData> | null} */
 	let dataPromise = null;
 

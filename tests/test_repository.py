@@ -8,9 +8,9 @@ from typing import cast
 import pytest
 
 from vin_storyteller.dbapi import Connection
-from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import PARAMSTYLES, Car, ProductionRecords
 from vin_storyteller.story import MISSING, Position, Story
+from vin_storyteller.tests.cars_3s.platform import THREE_S
 
 
 def test_existing_records_are_caps(records: ProductionRecords) -> None:

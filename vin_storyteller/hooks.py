@@ -4,9 +4,7 @@ from . import __version__ as _version
 app_name = "vin_storyteller"
 app_title = "VIN Storyteller"
 app_publisher = "Zephyrex Technologies Limited"
-app_description = (
-	"The story of a Mitsubishi 3000GT or Dodge Stealth, told from its VIN and the factory production record"
-)
+app_description = "The story of a car, told from its number and the factory production record"
 app_email = "info@zephyrex.ca"
 app_license = "AGPL-3.0-or-later"
 app_version: str = _version
@@ -24,9 +22,6 @@ add_to_apps_screen: list[dict[str, str]] = [
 		"has_permission": "vin_storyteller.home.may_open_app",
 	}
 ]
-
-# The cars this site tells the stories of (platforms.py).
-vin_storyteller_platforms: list[str] = ["vin_storyteller.platform_3s.THREE_S"]
 
 # frappe-public-site-router: list every code page (behind the dynamic code-page Web Pages) in the site's sitemap.
 public_site_sitemap_routes: list[str] = ["vin_storyteller.api.sitemap_routes"]

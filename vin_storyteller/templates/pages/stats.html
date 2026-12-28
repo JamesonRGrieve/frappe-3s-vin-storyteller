@@ -8,7 +8,7 @@
 <div class="vst vst-production" data-stats-endpoint="/api/method/vin_storyteller.api.stats"
 	data-export-endpoint="/api/method/vin_storyteller.api.search_export"
 	data-search-endpoint="/api/method/vin_storyteller.api.search"
-	data-swatches="/assets/vin_storyteller/data/swatches.json?v={{ vin_storyteller_asset_version() | e }}"
+	data-swatches="{% block swatches %}{% endblock %}"
 	data-world="/assets/vin_storyteller/data/countries-110m.json?v={{ vin_storyteller_asset_version() | e }}">
 	<header class="vst-head">
 		<p class="vst-kicker">{% block kicker %}{% endblock %}</p>

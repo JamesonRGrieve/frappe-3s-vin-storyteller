@@ -71,9 +71,9 @@ def _refuse_real_cars() -> None:
 			cursor.execute(f"SELECT 1 FROM {table} WHERE {column} NOT LIKE %s LIMIT 1", (ours,))
 			if cursor.fetchall():
 				frappe.throw(
-					_("This site's database has a record of real cars, so nothing was removed. Take {0} out of the site's config.").format(
-						platforms.EXAMPLE_CONFIG
-					)
+					_(
+						"This site's database has a record of real cars, so nothing was removed. Take {0} out of the site's config."
+					).format(platforms.EXAMPLE_CONFIG)
 				)
 
 

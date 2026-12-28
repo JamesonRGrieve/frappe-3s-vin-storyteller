@@ -544,6 +544,25 @@
 		section.scrollIntoView({ behavior: matchMedia(REDUCED_MOTION).matches ? "auto" : "smooth", block: "start" });
 	}
 
+	const NOTICES = ["not_found", "not_a_car"]; // answers that are no mistake of the visitor's
+
+	/**
+	 * @param {StoryRoot} root
+	 * @param {string} vin
+	 * @param {StoryReply} reply
+	 */
+	function show(root, vin, reply) {
+		if (reply.story) {
+			setStatus(root, "");
+			render(root, reply.story);
+		} else if (reply.explanation) {
+			setStatus(root, "");
+			explain(root, vin, reply.explanation);
+		} else {
+			setStatus(root, reply.message || MESSAGES.failed, NOTICES.includes(reply.status) ? "notice" : "error");
+		}
+	}
+
 	/**
 	 * @param {StoryRoot} root
 	 * @param {string} vin
@@ -568,15 +587,7 @@
 				return;
 			}
 			const { message: reply } = /** @type {{message: StoryReply}} */ (await response.json());
-			if (reply.status === "found") {
-				setStatus(root, "");
-				render(root, /** @type {Story} */ (reply.story));
-			} else if (reply.status === "explained") {
-				setStatus(root, "");
-				explain(root, vin, /** @type {Explanation} */ (reply.explanation));
-			} else {
-				setStatus(root, reply.message || MESSAGES.failed, reply.status === "not_found" || reply.status === "not_a_car" ? "notice" : "error");
-			}
+			show(root, vin, reply);
 		} catch {
 			setStatus(root, MESSAGES.failed, "error");
 		} finally {

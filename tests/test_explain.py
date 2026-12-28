@@ -10,9 +10,10 @@ from typing import cast
 import pytest
 
 from vin_storyteller.answer import RecordsUnavailable, answer, meaning_answer
+from vin_storyteller.explain import ReadNumber
 from vin_storyteller.migrations import SCHEMA_DIR, migrate
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.tests.explained_cars import FILL, LOOP
+from vin_storyteller.tests.explained_cars import FILL, LOOP, read
 
 DB_ERRORS = (sqlite3.Error,)
 Opened = Callable[[], AbstractContextManager[ProductionRecords]]
@@ -63,11 +64,11 @@ def test_every_source_of_its_range_is_shown_the_narrowest_first(open_records: Op
 
 
 def test_a_number_without_a_serial_has_no_range(open_records: Opened) -> None:
+	def unnumbered(number: str) -> ReadNumber:
+		return replace(read(number), serial=None)
+
 	assert LOOP.explains
-	read = LOOP.explains.read
-	platform = replace(
-		LOOP, explains=replace(LOOP.explains, read=lambda number: replace(read(number), serial=None), not_said="")
-	)
+	platform = replace(LOOP, explains=replace(LOOP.explains, read=unnumbered, not_said=""))
 	reply = answer("FL1234", platform, open_records, DB_ERRORS)
 	explained = cast("dict[str, object]", reply["explanation"])
 	assert (explained["ranges"], explained["not_said"]) == ([], "")
@@ -98,11 +99,11 @@ def test_a_code_means_what_its_generations_sources_say(open_records: Opened) -> 
 
 
 def test_years_are_shown_where_the_number_says_none(open_records: Opened) -> None:
+	def undated(number: str) -> ReadNumber:
+		return replace(read(number), model_year="")
+
 	assert LOOP.explains
-	read = LOOP.explains.read
-	platform = replace(
-		LOOP, explains=replace(LOOP.explains, read=lambda number: replace(read(number), model_year=""))
-	)
+	platform = replace(LOOP, explains=replace(LOOP.explains, read=undated))
 	reply = meaning_answer("FL1234", "paint", "19", platform, open_records, DB_ERRORS)
 	found = cast("list[dict[str, object]]", reply["meanings"])
 	assert [m["only_years"] for m in found] == ["1961", "1962", "1964–1965"]

@@ -215,9 +215,7 @@ class ProductionRecords:
 		)
 		return (row[0] or row[1]) if row else None
 
-	def _breakdown(
-		self, cars: CountedCars, scope: str, where: str, params: tuple[object, ...]
-	) -> Breakdown:
+	def _breakdown(self, cars: CountedCars, scope: str, where: str, params: tuple[object, ...]) -> Breakdown:
 		"""Factory-record cars of every model and market matching `where`, by model."""
 		rows = self._rows(
 			f"SELECT m.Model, {cars.number} FROM {cars.table} p JOIN Model m ON m.ModelCode = p.Model "

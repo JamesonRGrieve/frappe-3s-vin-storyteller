@@ -793,6 +793,14 @@ METRICS: tuple[Metric, ...] = (
 		"the app's fields printed on papers for customers or suppliers (tools/papers.py)",
 		_list("papers", said_listing),
 	),
+	Metric(
+		"request_values",
+		"decrease",
+		"fast",
+		_run("request-values", said_findings("request-values")),
+		"a page's values from the request that aren't made text or a number (tools/request_values.py)",
+		_list("request-values", said_listing),
+	),
 	Metric("test_count", "increase", "slow", junit_tests, "tests in the run's JUnit reports"),
 )
 

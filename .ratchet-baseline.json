@@ -16,6 +16,7 @@
 	"report_cells": 0,
 	"own_links": 0,
 	"paper_fields": 0,
+	"request_values": 0,
 	"test_count": 480,
 	"methods": {
 		"python_type_completeness": 2

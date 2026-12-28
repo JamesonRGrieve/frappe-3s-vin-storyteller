@@ -101,7 +101,7 @@ KNOWN_UPSTREAM_FAILURES=()
 # app itself before devtools holds its files. Lint fetches it over https and runs `sync_app check` on the checkout:
 # any file that differs from the reference outside this knob block fails the gate (REFERENCE_DRIFT, rc 2). The fix is
 # `python3 -m devtools.sync_app sync <checkout>` at that commit, never a hand edit.
-DEVTOOLS_REF=72eadc1ed6d58cb1456184767018bb596e17a6e8
+DEVTOOLS_REF=3d6e8620d0f1d828bf036a897f2035524c52f367
 # --------------------------------------------------------------------------------------------------------------------
 BENCH_DIR=/home/frappe/frappe-bench
 DB_ROOT_PASSWORD=ci-root
@@ -659,10 +659,11 @@ else
 	measure vulture 300 bash -c "git -c safe.directory='*' ls-files -z -- '*.py' |
 	{ mapfile -d '' files; $TYPES/bin/vulture --min-confidence $VULTURE_MIN_CONFIDENCE \"\${files[@]}\"; }"
 fi
-# Three of the gate's own checks count instead of stopping: what an app has today is in its baseline, and a new one fails.
+# Four of the gate's own checks count instead of stopping: what an app has today is in its baseline, and a new one fails.
 measure report-cells 120 "$BENCH_DIR/env/bin/python" "$ROOT/tools/report_cells.py" "$ROOT" "${scan_fork[@]}"
 measure own-links 120 "$BENCH_DIR/env/bin/python" "$ROOT/tools/own_links.py" "$ROOT" "${scan_fork[@]}"
 measure papers 120 "$BENCH_DIR/env/bin/python" "$ROOT/tools/papers.py" "$ROOT" "${scan_fork[@]}"
+measure request-values 120 "$BENCH_DIR/env/bin/python" "$ROOT/tools/request_values.py" "$ROOT" "${scan_fork[@]}"
 # Vendored third-party code (public/js/vendor/ and the like, unmodified copies) is never the app's: tsconfig.json,
 # biome.json, ratchet.py's scans and fork lists, and the lists below all leave out **/vendor/**.
 JS_FILES=('*.js' ':(exclude,glob)**/vendor/**')

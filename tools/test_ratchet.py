@@ -497,7 +497,7 @@ def measures(directory: Path, *, python_errors: int, tests: int) -> None:
 	save("tsc", "", 0)
 	save("type-coverage", '{"correctCount": 10, "totalCount": 10}', 0)
 	save("biome", "", 0)
-	for name in ("report-cells", "own-links", "papers"):
+	for name in ("report-cells", "own-links", "papers", "request-values"):
 		save(name, f"{name}: 0 found\n", 0)
 	(directory / "scan.json").write_text(
 		json.dumps(

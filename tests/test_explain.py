@@ -61,7 +61,7 @@ def test_every_source_of_its_range_is_shown_the_narrowest_first(open_records: Op
 		("Works ledger", "confirmed", False),
 	]
 	(unused,) = cast("list[dict[str, object]]", told("FL5500", open_records)["ranges"])
-	assert (unused["no_car"], unused["model"]) == (True, "")
+	assert (unused["model"], unused["what_changed"]) == ("", "The plant moved")
 	assert told("FL9000", open_records)["ranges"] == []
 
 
@@ -126,7 +126,7 @@ def test_a_code_nobody_explains_is_not_called_wrong(open_records: Opened) -> Non
 
 @pytest.mark.parametrize(
 	("number", "field", "code"),
-	[("nonsense", "paint", "19"), ("FL1", "axle", "19"), ("FL1", "paint", " "), ("FL1", "paint", "1" * 31)],
+	[("nonsense", "paint", "19"), ("FL1", "axle", "19"), ("FL1", "paint", " "), ("FL1", "paint", "1" * 25)],
 )
 def test_what_is_no_code_is_refused(open_records: Opened, number: str, field: str, code: str) -> None:
 	assert meant(code, open_records, number, field)["status"] == "invalid"

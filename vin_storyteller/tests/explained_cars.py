@@ -56,7 +56,7 @@ LOOP = replace(
 	),
 )
 RANGES = (
-	("FL", 1, 4999, "Loop", "1961", "1960-10", "1961-09", "", 0, 0, "Works ledger", "confirmed"),
+	("FL", 1, 4999, "Loop", "1961", "1960-10", "1961-09", "", "", 0, "Works ledger", "confirmed"),
 	(
 		"FL",
 		1000,
@@ -66,12 +66,12 @@ RANGES = (
 		"1961",
 		"",
 		"First with the wide wheels",
-		0,
+		"The ledger has more",
 		1,
 		"Club register",
 		"reported",
 	),
-	("FL", 5000, 5999, "", "", "", "", "The plant moved.", 1, 0, "Works ledger", "confirmed"),
+	("FL", 5000, 5999, "", "", "", "", "The plant moved", "", 0, "Works ledger", "confirmed"),
 )
 MEANINGS = (
 	("paint", "19", "Old white", "1961", "", "", "", "Paint card", "confirmed"),
@@ -82,8 +82,8 @@ MEANINGS = (
 )
 FILL = (
 	(
-		"NumberRange (Prefix, FirstSerial, LastSerial, Model, ModelYear, BuiltFrom, BuiltTo, Note, NoCar, Approximate, "
-		"Source, Status)",
+		"NumberRange (Prefix, FirstSerial, LastSerial, Model, ModelYear, BuiltFrom, BuiltTo, WhatChanged, "
+		"Disagreement, Approximate, Source, Status)",
 		RANGES,
 	),
 	(

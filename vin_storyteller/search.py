@@ -52,7 +52,7 @@ class SearchQuery:
 	option: str = ""
 	page: int = 1
 	missing_only: bool = False  # list the known missing VIN ranges the filters cover
-	lines: tuple[str, ...] = ()  # Model keys (model line: 3000GT VR-4 'VR', Stealth R/T Turbo 'TT' ...)
+	lines: tuple[str, ...] = ()  # Model keys (model line, e.g. 'GT')
 	built_from: str = ""  # 'YYMM' or 'YYMMP', inclusive
 	built_to: str = ""
 	sort: str = ""
@@ -190,8 +190,8 @@ class FoundCar:
 
 	vin: str
 	model_year: str  # '1992', '' when not recorded
-	model: str  # 3000GT / Stealth / GTO
-	line: str  # 'Mitsubishi 3000GT VR-4'
+	model: str
+	line: str  # maker, model and trim
 	model_code: str
 	classification: str
 	option: str

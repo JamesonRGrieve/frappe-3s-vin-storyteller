@@ -427,7 +427,7 @@
 			this.hasMap = Boolean(world && globals.topojson && globals.echarts);
 			if (this.hasMap) {
 				const countries = /** @type {Topojson} */ (globals.topojson).feature(/** @type {World} */ (world), /** @type {World} */ (world).objects.countries);
-				// No 3S was built for Antarctica; leaving it out gives the inhabited world the room.
+				// No car was built for Antarctica; leaving it out gives the inhabited world the room.
 				countries.features = countries.features.filter((f) => f.properties?.name !== "Antarctica");
 				/** @type {Echarts} */ (globals.echarts).registerMap(MAP_NAME, countries);
 			}
@@ -980,7 +980,8 @@
 						const swatch = facet === "paint" ? this.swatches?.paint?.[e.value.code] : null;
 						const rows = [[CARS, core.formatNumber(e.count)], [SHARE, core.percent(e.count, total)]];
 						if (swatch?.finish) rows.push([__("Finish"), swatch.finish]);
-						if (swatch?.dodge_name && swatch.dodge_name !== swatch.mitsubishi_name) rows.push([__("Dodge's name"), swatch.dodge_name]);
+						const [first, ...others] = core.makersNames(swatch || {}, this.swatches?.makers);
+						for (const one of others) if (one.name !== first?.name) rows.push([__("{0}'s name", [one.maker]), one.name]);
 						return tooltipRows(/** @type {string} */ (name(e.value)), rows, /** @type {string} */ (noteOf(e.value)).trim());
 					},
 				},
@@ -1245,7 +1246,7 @@
 				const blob = new Blob([`\ufeff${core.toCsv([...core.SEARCH_COLUMNS], rows)}`], { type: "text/csv;charset=utf-8" });
 				const link = element("a");
 				link.href = URL.createObjectURL(blob);
-				link.download = `3s-cars-search-page-${/** @type {SearchState} */ (this.search).page}.csv`;
+				link.download = `${platform.key || "storyteller"}-cars-search-page-${/** @type {SearchState} */ (this.search).page}.csv`;
 				document.body.append(link);
 				link.click();
 				link.remove();
@@ -1542,7 +1543,7 @@
 			const blob = new Blob([`﻿${core.toCsv(header, rows)}`], { type: "text/csv;charset=utf-8" });
 			const link = element("a");
 			link.href = URL.createObjectURL(blob);
-			link.download = `3s-production-${this.table.facet}${which === "raw" ? "-groups" : ""}.csv`;
+			link.download = `${platform.key || "storyteller"}-production-${this.table.facet}${which === "raw" ? "-groups" : ""}.csv`;
 			document.body.append(link);
 			link.click();
 			link.remove();

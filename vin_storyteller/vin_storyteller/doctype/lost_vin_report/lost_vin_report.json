@@ -59,7 +59,7 @@
    "read_only": 1,
    "in_standard_filter": 1,
    "depends_on": "platform",
-   "description": "Which storyteller the visitor used, on a site with several. Example: 3s."
+   "description": "Which storyteller the visitor used, on a site with several. Example: gt."
   },
   {
    "fieldname": "vin",
@@ -86,7 +86,7 @@
    "print_hide": 1,
    "fieldtype": "Data",
    "label": "Added Under VIN",
-   "description": "The VIN the car now has on the production record. Example: JA3AM84J3NY000001."
+   "description": "The VIN the car now has on the production record. Example: 1M8GDM9AXKP042788."
   },
   {
    "fieldname": "closed_on",

@@ -15,6 +15,7 @@
  *   text: {invalidNumber: string, uncounted: (recordedIn: string) => string, unknownBuild: (recordedIn: string) => string,
  *     catalogueCars: (count: number) => string, catalogueSource: (name: string) => string,
  *     everyModel: (year: string) => string, optionShares: string, noPaintCode: string, noInteriorCode: string},
+ *   sheetPrefix?: string, placeholders?: Readonly<Record<string, string>>, modelCode?: RegExp,
  *   swatches: string, storytellerAddress: string, lostVinAddress: string, sheetReference: string,
  * }} PlatformProfile What a platform's own script (its app's platform.js) says of its cars, on globalThis.VinPlatform
  */
@@ -105,6 +106,9 @@
 		marketOrder: Object.freeze(["North America", "Japan", "Export", "Australia"]),
 		storytellerAddress: "storyteller@3shub.com",
 		lostVinAddress: "lostvin@3shub.ca", // operator, 2026-11-12
+		sheetPrefix: "3SH", // begins a build sheet's reference: 3SH-1A2B-3C4D
+		placeholders: Object.freeze({ paint: "EXT", interior: "INT", option: "EQU" }), // as in platform.py
+		modelCode: /^[A-Z][0-9]{2}[A-Z]$/,
 		sheetReference: "3shub-build-sheet-v1", // starts what a build sheet's reference is computed from: never change it
 	});
 })();

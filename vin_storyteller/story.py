@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The story of a 3000GT / Stealth, told from its VIN and its factory production record.
+"""The story of a car, told from its VIN and its factory production record.
 
 Pure logic: no Frappe and no database here, so every rule is unit-testable.
 """
@@ -65,7 +65,7 @@ def normalize_name(raw: str | None) -> str:
 
 
 def full_year(two_digit_year: str) -> str:
-	"""'91' -> '1991'; '00' -> '2000' (the last GTOs are 2000 model years)."""
+	"""'91' -> '1991'; '00' -> '2000' (years below 50 are this century's)."""
 	return f"{'20' if two_digit_year < '50' else '19'}{two_digit_year}"
 
 
@@ -86,11 +86,11 @@ def describe_production_date(code: str) -> str:
 	)
 
 
-# PartsSouq names some option combinations by group markers ("KXX + QXX"): they stand for items of the code, not
+# Some parts catalogues name option combinations by group markers ("KXX + QXX"): they stand for items of the code, not
 # items themselves (card 388 option review).
 GROUP_MARKER = re.compile(r"^[A-Z]XX( \+ [A-Z]XX)*$")
 
-# ISO 3779 check digit (the VIN's 9th character): every one of the 151,454 CAPS 1999 VINs has a correct one, so a VIN
+# ISO 3779 check digit (the VIN's 9th character): a factory record's VINs all have a correct one, so a VIN
 # whose check digit fails was almost certainly mistyped.
 _VIN_VALUES = {
 	**{str(d): d for d in range(10)},
@@ -164,7 +164,7 @@ class Coded:
 
 @dataclass(frozen=True)
 class ModelCount:
-	model: str  # Model.Model: 3000GT, Stealth, GTO
+	model: str  # Model.Model
 	count: int
 
 
@@ -268,7 +268,7 @@ class HistoryRecord:
 @dataclass(frozen=True)
 class Story:
 	vin: str
-	provenance: str  # where this VIN's production record came from, e.g. CAPS 1999
+	provenance: str  # where this VIN's production record came from
 	history: tuple[HistoryRecord, ...]
 	model_year: str
 	manufacturer: str
@@ -287,11 +287,11 @@ class Story:
 	in_colour: Position
 	among_identical: Position
 	partial: bool = (
-		False  # on record from another source than CAPS: no build date, codes, positions or rarity
+		False  # on record from another source than the factory's: no build date, codes, positions or rarity
 	)
-	classification: Coded = Coded("", "")  # the factory grade code and Mitsubishi's description of it
+	classification: Coded = Coded("", "")  # the factory grade code and the maker's description of it
 	model_code: str = (
-		""  # the chassis model code (Z11A, Z15A, Z16A): an option code means something per model code
+		""  # the chassis model code: an option code means something per model code
 	)
 	in_interior: Position = Position(0, 0)  # its place among its year and model line's cars in its interior
 	in_colours: Position = Position(0, 0)  # ... in its paint and interior together
@@ -305,8 +305,8 @@ class Story:
 		str, ...
 	] = ()  # factory-fitted equipment the parts catalogue gives its grade and build date
 	breakdowns: tuple[Breakdown, ...] = ()  # across every model: same colour, same period, ...
-	# Where equipment_items came from: '' for Mitsubishi's catalogue entry for the code, else the source of the
-	# car's own option list (e.g. 'PartsSouq 2026-11'), whose items carry no item codes.
+	# Where equipment_items came from: '' for the maker's catalogue entry for the code, else the source of the
+	# car's own option list (e.g. 'Catalogue 2026-11'), whose items carry no item codes.
 	equipment_source: str = ""
 	# Where the maker, model and trim names come from (Model.Provenance, migration 0015).
 	name_source: str = ""
@@ -346,10 +346,7 @@ class Story:
 # Per-code pages (card 330): a page for each exterior paint, interior and (per model code) option code, with its
 # production stats from the factory records.
 CODE_KINDS = ("paint", "interior", "option")
-# What CAPS writes instead of a code when it holds none for a car; never a code page of its own.
-PLACEHOLDER_CODES = {"paint": "EXT", "interior": "INT", "option": "EQU"}
 CODE_PATTERN = re.compile(r"^[A-Z0-9]{2,4}$")
-MODEL_CODE_PATTERN = re.compile(r"^[A-Z][0-9]{2}[A-Z]$")  # Z11A, Z15A, Z16A
 UNKNOWN_MODEL = "Other"  # a Model key with no Model name (none on the live record since 2026-10-27)
 
 
@@ -357,24 +354,24 @@ class InvalidCode(ValueError):
 	"""Not a code page: an unknown kind, or a code or model code that cannot be one."""
 
 
-def normalize_code(kind: str, raw: str | None) -> str:
+def normalize_code(kind: str, raw: str | None, placeholders: Mapping[str, str]) -> str:
 	"""A paint / interior / option code in canonical form (upper case, no whitespace), or InvalidCode."""
 	code = "".join((raw or "").split()).upper()
-	if kind not in CODE_KINDS or not CODE_PATTERN.match(code) or code == PLACEHOLDER_CODES[kind]:
+	if kind not in CODE_KINDS or not CODE_PATTERN.match(code) or code == placeholders.get(kind):
 		raise InvalidCode(code)
 	return code
 
 
-def normalize_model_code(raw: str | None) -> str:
+def normalize_model_code(raw: str | None, pattern: re.Pattern[str]) -> str:
 	"""A chassis model code (an option code's scope) in canonical form, or InvalidCode."""
 	code = "".join((raw or "").split()).upper()
-	if not MODEL_CODE_PATTERN.match(code):
+	if not pattern.match(code):
 		raise InvalidCode(code)
 	return code
 
 
 def build_order(built: str) -> str:
-	"""A 'YYMMP' date as a sortable 'YYYYMMP' (2000's GTOs, built '00', sort after 1999)."""
+	"""A 'YYMMP' date as a sortable 'YYYYMMP' (2000's cars, built '00', sort after 1999)."""
 	return full_year(built[0:2]) + built[2:]
 
 
@@ -388,7 +385,7 @@ def build_span(dates: Iterable[str | None]) -> tuple[str, str] | None:
 
 
 def model_name(model: str | None) -> str:
-	"""Model.Model as a breakdown name (3000GT, Stealth, GTO)."""
+	"""Model.Model as a breakdown name."""
 	return model if model and model != MISSING else UNKNOWN_MODEL
 
 
@@ -477,7 +474,7 @@ class Pairing:
 
 @dataclass(frozen=True)
 class OptionFit:
-	"""What an option code fits for one grade and model year, per Mitsubishi's catalogue (ASA: GTOs only)."""
+	"""What an option code fits for one grade and model year, per the maker's catalogue."""
 
 	classification: Coded
 	model_year: str  # '1992'
@@ -507,7 +504,7 @@ class CatalogueOption:
 	"""An option code as an online parts catalogue's vehicle pages give it (card 388): cars on record from the
 	catalogue, never the factory records, so none of them counts in a code page's production totals."""
 
-	source: str  # the lists' source, e.g. 'PartsSouq 2026-11'
+	source: str  # the lists' source, e.g. 'Catalogue 2026-11'
 	cars: int  # catalogue-record cars with the code
 	listed: int  # of them, cars whose own option list is for this code
 	by_year: tuple[YearCount, ...]
@@ -608,7 +605,7 @@ PAGES = "/storyteller"
 
 
 def code_page_endpoint(prefix: str, kind: str, code: str, model_code: str = "", pages: str = PAGES) -> str:
-	"""A code page's endpoint under the site prefix: ``3shub-ca/storyteller/option/Z16A/302``. With "<code>" for the code
+	"""A code page's endpoint under the site prefix: ``example-com/storyteller/option/C20/302``. With "<code>" for the code
 	(and "<model>" for the model code) it is the route of the dynamic Web Page behind them (card 330)."""
 	tail = f"{model_code}/{code}" if kind == "option" else code
 	return f"{prefix}{pages}/{kind}/{tail}"

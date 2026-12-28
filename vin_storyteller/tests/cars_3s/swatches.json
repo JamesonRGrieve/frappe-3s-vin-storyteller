@@ -3062,6 +3062,7 @@
 			"#5B4130"
 		]
 	],
+	"makers": {"Mitsubishi": ["3000GT", "GTO"], "Dodge": ["Stealth"]},
 	"paint": {
 		"A26": {
 			"dodge_name": "Silver Metallic",

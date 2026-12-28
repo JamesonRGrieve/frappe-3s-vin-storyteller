@@ -36,9 +36,10 @@
 /** @typedef {{code: string, model_code: string, description: string, total: number, by_model: ModelCount[], catalogue_cars: number}} CodeIndexEntry */
 /** @typedef {{kind: string, code: string, model: string, invalid?: boolean}} CodeRoute */
 /** @typedef {{count: string, state: string, ready: boolean, message: string}} VinCheck */
-/** @typedef {{mitsubishi_name?: string, name?: string, description?: string, dodge_name?: string, colour?: string, material?: string, finish?: string, model_years?: string[], hex?: string, sampled_hex?: string, same_paint_as?: string}} SwatchInfo A code's entry in swatches.json */
-/** @typedef {{paint?: Record<string, SwatchInfo>, interior?: Record<string, SwatchInfo>}} SwatchData */
-/** @typedef {{code: string, also: string[], name: string, dodge_name: string, detail: string, years: string, hex: string, total: number, by_model: ModelCount[]}} ChartEntry A chart card */
+/** @typedef {{name?: string, description?: string, colour?: string, material?: string, finish?: string, model_years?: string[], hex?: string, sampled_hex?: string, same_paint_as?: string}} SwatchInfo A code's entry in swatches.json */
+/** @typedef {{makers?: Record<string, string[]>, paint?: Record<string, SwatchInfo>, interior?: Record<string, SwatchInfo>}} SwatchData swatches.json. `makers` has each maker's models, in display order; a paint has a "<maker>_name" from each that named it */
+/** @typedef {{maker: string, name: string}} MakersName */
+/** @typedef {{code: string, also: string[], name: string, others: MakersName[], detail: string, years: string, hex: string, total: number, by_model: ModelCount[]}} ChartEntry A chart card */
 /** @typedef {{kind: string, code: string, description: string, make?: string}} SwatchRequest */
 /** @typedef {{label: string, ready: string, typing: string, pattern: RegExp, soFar: RegExp | null, ignoreDashes: boolean}} PlatformNumber A number a platform's cars carry besides a VIN */
 /**
@@ -52,10 +53,12 @@
  *     catalogueCars: (count: number) => string, catalogueSource: (name: string) => string,
  *     everyModel: (year: string) => string, optionShares: string, noPaintCode: string, noInteriorCode: string},
  *   key?: string, pages?: string,
+ *   sheetPrefix?: string, placeholders?: Readonly<Record<string, string>>, modelCode?: RegExp,
  *   swatches: string, storytellerAddress: string, lostVinAddress: string, sheetReference: string,
  * }} PlatformProfile What a platform's own script (its app's platform.js) says of its cars, on globalThis.VinPlatform.
  *   `key` and `pages` as in the app's Platform: which platform the page is for, on a site with several, and where the
- *   storyteller's pages are when that isn't /storyteller
+ *   storyteller's pages are when that isn't /storyteller. `sheetPrefix` begins a build sheet's reference;
+ *   `placeholders` and `modelCode` are as in the app's Platform
  */
 /**
  * @typedef {{
@@ -67,7 +70,8 @@
  *   sheetRows: (story: Story) => [string, string][], CHART_SORTS: Record<string, string>,
  *   yearsText: (years: string[] | null | undefined) => string, hueKey: (hex: string | null | undefined) => [number, number, number],
  *   chartEntries: (kind: "paint" | "interior", codes: CodeIndexEntry[] | null | undefined, data: SwatchData | null | undefined, sort?: string) => ChartEntry[],
- *   chartCardParts: (card: ChartEntry) => {codes: string, name: string, dodge: string, detail: string, years: string, cars: string, models: string},
+ *   chartCardParts: (card: ChartEntry) => {codes: string, name: string, others: string, detail: string, years: string, cars: string, models: string},
+ *   makersNames: (info: SwatchInfo, makers: Record<string, string[]> | undefined) => MakersName[],
  *   indexHref: (kind: string) => string,
  *   codeHref: (kind: string, rawCode: unknown, rawModel: unknown, style?: string) => string | null,
  *   exploreHref: (story: Story | null | undefined, kind: string) => string | null,
@@ -141,7 +145,7 @@
 	 * @returns {boolean}
 	 */
 	const isValidVin = (vin) => VIN_PATTERN.test(vin);
-	// Which of the platform's other numbers this is (a GTO's chassis number, say), if any.
+	// Which of the platform's other numbers this is (a chassis number, say), if any.
 	/**
 	 * @param {unknown} raw
 	 * @returns {PlatformNumber | undefined}
@@ -215,7 +219,7 @@
 	 * @returns {string}
 	 */
 	const provenanceText = (p) => __("Production record source: {0}.", [platform.recordNames[p] || p]);
-	// A model count's noun alone: "3000GT", "Stealths".
+	// A model count's noun alone: "Coupe", "Roadsters".
 	/**
 	 * @param {ModelCount} c
 	 * @returns {string}
@@ -261,7 +265,7 @@
 	 * @returns {string[]}
 	 */
 	const equipmentItemsText = (items) => items.map(codedText);
-	// Where the option contents came from, when it isn't Mitsubishi's per-grade catalogue entry ('' when it is).
+	// Where the option contents came from, when it isn't the maker's per-grade catalogue entry ('' when it is).
 	/**
 	 * @param {string} source
 	 * @returns {string}
@@ -358,19 +362,19 @@
 	}
 
 	// Per-code pages (card 330): /storyteller/paint, /storyteller/interior and /storyteller/option, each an index
-	// and, given a code, that code's page. A code is addressed by query (?code=T87, and &model=Z16A for an option),
-	// which the public site router serves today, or by path (/storyteller/paint/T87, /storyteller/option/Z16A/302)
+	// and, given a code, that code's page. A code is addressed by query (?code=AB1, and &model=C20 for an option),
+	// which the public site router serves today, or by path (/storyteller/paint/AB1, /storyteller/option/C20/302)
 	// once it serves dynamic routes; both are read, and links are written in the page's data-code-routes style.
 	const CODE_KINDS = Object.freeze(["paint", "interior", "option"]);
 	/** @type {Record<string, string>} */
 	const KIND_NAMES = Object.freeze({ paint: __("Paint"), interior: __("Interior"), option: __("Option") });
 	/** @type {Record<string, string>} */
 	const KIND_PLURALS = Object.freeze({ paint: __("Paint codes"), interior: __("Interior codes"), option: __("Option codes") });
-	// What CAPS writes when it holds no code for a car; never a code page.
-	/** @type {Record<string, string>} */
-	const PLACEHOLDERS = { paint: "EXT", interior: "INT", option: "EQU" };
+	// What the record writes when it holds no code for a car; never a code page.
+	/** @type {Readonly<Record<string, string>>} */
+	const PLACEHOLDERS = platform.placeholders || {};
 	const CODE = /^[A-Z0-9]{2,4}$/;
-	const MODEL_CODE = /^[A-Z][0-9]{2}[A-Z]$/;
+	const MODEL_CODE = platform.modelCode || /^[A-Z0-9]{2,8}$/;
 	const ROUTE = /^\/(paint|interior|option)(?:\/([^?#]*))?$/; // behind PAGES
 	/**
 	 * @param {unknown} raw
@@ -520,7 +524,7 @@
 		return valid ? { kind, code, model } : { kind, code: "", model: "", invalid: true };
 	}
 
-	// A code page's heading: "Paint T87 · Fiji Blue", "Option 302 · Z16A".
+	// A code page's heading: "Paint AB1 · Sea Blue", "Option 302 · C20".
 	/**
 	 * @param {CodePage} page
 	 * @returns {string}
@@ -544,7 +548,7 @@
 		return __("Not yet decoded. If you know what this code means, please email {0}.", [platform.storytellerAddress]) + also;
 	}
 
-	// Where a paint's or interior's name comes from: the codes are Mitsubishi's, the names often aren't.
+	// Where a paint's or interior's name comes from: the codes are the factory's, the names often aren't.
 	/**
 	 * @param {string | undefined} source
 	 * @returns {string}
@@ -731,14 +735,14 @@
 			.join("|");
 	}
 
-	// '3SH-' and the first 8 hex digits of the source's SHA-256, in two groups: '3SH-1A2B-3C4D'.
+	// The platform's prefix and the first 8 hex digits of the source's SHA-256, in two groups: 'ABC-1A2B-3C4D'.
 	/**
 	 * @param {string | null | undefined} hex
 	 * @returns {string}
 	 */
 	function formatReference(hex) {
 		const h = String(hex || "").toUpperCase();
-		return /^[0-9A-F]{8}/.test(h) ? `3SH-${h.slice(0, 4)}-${h.slice(4, 8)}` : "";
+		return /^[0-9A-F]{8}/.test(h) ? [platform.sheetPrefix, h.slice(0, 4), h.slice(4, 8)].filter(Boolean).join("-") : "";
 	}
 
 	// The address a sheet's QR code and link open: the story page with the VIN filled in.
@@ -870,14 +874,26 @@
 
 	/** @typedef {Omit<ChartEntry, "by_model"> & {by_model: Map<string, number>}} ChartDraft A card while its codes are added up */
 
+	// What each maker calls a paint, in display order.
+	/**
+	 * @param {SwatchInfo} info
+	 * @param {Record<string, string[]> | undefined} makers
+	 * @returns {MakersName[]}
+	 */
+	const makersNames = (info, makers) =>
+		Object.keys(makers || {})
+			.map((maker) => ({ maker, name: String(/** @type {Record<string, unknown>} */ (info)[`${maker.toLowerCase()}_name`] || "") }))
+			.filter((one) => one.name);
+
 	/**
 	 * @param {SwatchInfo} info
 	 * @param {CodeIndexEntry} entry
+	 * @param {MakersName[]} names
 	 * @returns {string}
 	 */
-	function chartName(info, entry) {
+	function chartName(info, entry, names) {
 		const described = entry.description !== UNDECODED ? entry.description : "";
-		return info.mitsubishi_name || info.name || info.description || described;
+		return names[0]?.name || info.name || info.description || described;
 	}
 
 	// An interior's colour and material, or a paint's finish.
@@ -896,14 +912,16 @@
 	 * @param {string} code
 	 * @param {SwatchInfo} info
 	 * @param {CodeIndexEntry} entry
+	 * @param {Record<string, string[]> | undefined} makers
 	 * @returns {ChartDraft}
 	 */
-	function chartDraft(kind, code, info, entry) {
+	function chartDraft(kind, code, info, entry, makers) {
+		const names = makersNames(info, makers);
 		return {
 			code,
 			also: [],
-			name: chartName(info, entry),
-			dodge_name: info.dodge_name && info.dodge_name !== info.mitsubishi_name ? info.dodge_name : "",
+			name: chartName(info, entry, names),
+			others: names.slice(1).filter((one) => one.name !== names[0]?.name),
 			detail: chartDetail(kind, info),
 			years: yearsText(info.model_years),
 			hex: info.hex || info.sampled_hex || "",
@@ -970,7 +988,7 @@
 		const cards = new Map();
 		for (const entry of codes || []) {
 			const home = chartHome(kind, entry.code, table);
-			const card = cards.get(home) ?? chartDraft(kind, home, table[home] || {}, entry);
+			const card = cards.get(home) ?? chartDraft(kind, home, table[home] || {}, entry, data?.makers);
 			cards.set(home, card);
 			addToCard(card, entry);
 		}
@@ -982,7 +1000,7 @@
 	// A chart card's lines of text.
 	/**
 	 * @param {ChartEntry} card
-	 * @returns {{codes: string, name: string, dodge: string, detail: string, years: string, cars: string, models: string}}
+	 * @returns {{codes: string, name: string, others: string, detail: string, years: string, cars: string, models: string}}
 	 */
 	function chartCardParts(card) {
 		const codes = [card.code, ...card.also].join(" / ");
@@ -992,7 +1010,7 @@
 		return {
 			codes,
 			name: named ? card.name : detail || __("Not yet decoded"),
-			dodge: card.dodge_name ? __("Dodge: {0}", [card.dodge_name]) : "",
+			others: card.others.map((one) => __("{0}: {1}", [one.maker, one.name])).join(", "),
 			detail: named ? detail : "",
 			years: card.years,
 			cars: card.total === 1 ? __("1 car") : __("{0} cars", [formatNumber(card.total)]),
@@ -1032,6 +1050,7 @@
 		hueKey,
 		chartEntries,
 		chartCardParts,
+		makersNames,
 		indexHref,
 		codeHref,
 		exploreHref,

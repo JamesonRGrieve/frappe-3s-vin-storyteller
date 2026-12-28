@@ -13,7 +13,7 @@
 //                (data-swatch="interior" for trim). Elements present at DOMContentLoaded are mounted; call
 //                VinSwatch.mountAll(root) for markup added later.
 //   Scripted:    VinSwatch.render(element, { kind: "paint" | "interior", code, description, make, caption })
-//                (make "Dodge" draws a paint in Dodge's published value where it differs; data-make declaratively)
+//                (make draws a paint in that maker's published value where it differs; data-make declaratively)
 //                -> Promise of the swatch model (status, name, finish / material, label).
 //   VinSwatch.configure({ src }) points at another copy of swatches.json (before the first render).
 //   VinSwatch.unmount(element) stops drawing it.
@@ -22,7 +22,7 @@
 /** @typedef {import("./storyteller-core.js").PlatformProfile} PlatformProfile */
 /** @typedef {import("./swatch-core.js").Light} Light */
 /** @typedef {import("./swatch-core.js").SwatchCoreApi} SwatchCoreApi */
-/** @typedef {{paint: Record<string, import("./swatch-core.js").PaintEntry>, interior: Record<string, import("./swatch-core.js").InteriorEntry>, interior_tones: [string, string][]}} SwatchTableData swatches.json */
+/** @typedef {{makers?: Record<string, string[]>, paint: Record<string, import("./swatch-core.js").PaintEntry>, interior: Record<string, import("./swatch-core.js").InteriorEntry>, interior_tones: [string, string][]}} SwatchTableData swatches.json */
 /** @typedef {{kind?: string | undefined, code?: string | undefined, description?: string | undefined, make?: string | undefined, caption?: boolean | undefined}} SwatchRenderOptions */
 /**
  * @typedef {{
@@ -518,7 +518,7 @@ void main() {
 	function swatchFor(data, kind, code, description, make) {
 		const key = String(code ?? "").trim().toUpperCase();
 		if (kind === "interior") return core.interiorSwatch(data.interior[key], description, data.interior_tones);
-		return core.paintSwatch(data.paint[key], description, make);
+		return core.paintSwatch(data.paint[key], description, make, data.makers);
 	}
 
 	/** @param {Element} target */

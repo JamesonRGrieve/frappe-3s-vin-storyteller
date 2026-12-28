@@ -8,7 +8,7 @@ A car's region comes from the factory record itself, never a guess:
 - a CAPS car with an Australian VIN (world manufacturer region 6) is Australia;
 - any other CAPS car takes its grade's emissions destination from CAPS's grade table (HLP_RUI: FED, CAL or CANADA). A
   grade missing from the table takes the destination its destination digit carries in the table's other grades (2 =
-  FED, 7 = CAL in every 1999 and 2004 build), else the documented digit 3 = Canada (stats.DOCUMENTED_DIGITS).
+  FED, 7 = CAL in every 1999 and 2004 build), else the documented digit 3 = Canada (DOCUMENTED_DIGITS).
 """
 
 from __future__ import annotations
@@ -20,6 +20,11 @@ from vin_storyteller.messages import _, _lt
 from vin_storyteller.stats import NOT_RECORDED, UNNAMED_DIGIT, Region
 from vin_storyteller.tests.cars_3s.numbers import market_of
 
+# Destination digits the grade labels don't carry: 3 = Canada (the platform's app says where that comes from).
+DOCUMENTED_DIGITS = {"3": "CAN"}
+DESTINATION_DIGIT = 5  # MNHEL2M: the 6th character of a North American grade is its destination digit
+TRANSMISSION = re.compile(r"(?P<speeds>[0-9])F(?P<kind>[MA])/T")
+TRANSMISSION_KINDS = {"M": "manual", "A": "automatic"}
 JAPAN = "Japan"
 NORTH_AMERICA = "North America"
 EXPORT = "Export"
@@ -169,3 +174,9 @@ def region_of(
 	if destination:
 		return Region(f"North America ({destination})", NORTH_AMERICA)
 	return Region("North America, destination not recorded", NORTH_AMERICA)
+
+
+def transmission(grade: str) -> str:
+	"""A grade text's transmission ("ULTIMATE LINE,6FM/T" -> 6-speed manual), "" when it names none."""
+	match = TRANSMISSION.search(grade.upper())
+	return f"{match['speeds']}-speed {TRANSMISSION_KINDS[match['kind']]}" if match else ""

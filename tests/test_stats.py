@@ -5,13 +5,15 @@ database (conftest.py)."""
 import sqlite3
 from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
+from dataclasses import replace
 from typing import cast
 
 import pytest
 
 from vin_storyteller.answer import RecordsUnavailable, stats_answer
+from vin_storyteller.platform import Platform
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.stats import NOT_RECORDED, Region, destination_code, destination_digits, transmission
+from vin_storyteller.stats import NOT_RECORDED, Catalogue, Region, destination_code, destination_digits
 from vin_storyteller.story import MISSING
 from vin_storyteller.tests.cars_3s.numbers import ASA_GENERAL, ASA_JAPAN
 from vin_storyteller.tests.cars_3s.platform import THREE_S
@@ -22,8 +24,12 @@ from vin_storyteller.tests.cars_3s.regions import (
 	region_note,
 	region_of,
 	spec_market,
+	transmission,
 )
 from vin_storyteller.tests.shapes import StatsBody, dimension_of, stats_of
+
+# A platform that says nothing about its grades.
+BARE = replace(THREE_S, destination_digit=None, transmission=Platform.transmission)
 
 # --- pure ---------------------------------------------------------------------------------------------------------
 
@@ -50,8 +56,8 @@ def test_an_export_grade_text_names_the_gulf_market() -> None:
 def test_the_transmission_comes_from_the_grade_text() -> None:
 	assert transmission("ULTIMATE LINE,6FM/T") == "6-speed manual"
 	assert transmission("GTO,4FA/T") == "4-speed automatic"
-	assert transmission("ULTIMATE LINE") == NOT_RECORDED
-	assert transmission(None) == NOT_RECORDED
+	assert transmission("ULTIMATE LINE") == ""
+	assert BARE.transmission("ULTIMATE LINE,6FM/T") == ""  # a platform that doesn't say how to read one
 
 
 def test_destination_codes_and_digits_come_from_the_grade_table() -> None:
@@ -63,12 +69,14 @@ def test_destination_codes_and_digits_come_from_the_grade_table() -> None:
 			("Z16A", "MJGFL7M"): "CAL",
 			("Z11A", "MNHEL2M"): "FED",
 			("Z11A", "X"): "FED",
-		}
+		},
+		THREE_S,
 	)
-	assert digits == {"2": "FED", "7": "CAL"}
-	assert (
-		destination_digits({("A", "MNHEL2M"): "FED", ("B", "MNHEL2M"): "CAL"}) == {}
-	)  # disagreeing: no rule
+	assert digits == {"2": "FED", "7": "CAL", "3": "CAN"}  # 3 is documented, not labelled
+	disagreeing = {("A", "MNHEL2M"): "FED", ("B", "MNHEL2M"): "CAL"}
+	assert destination_digits(disagreeing, THREE_S) == {"3": "CAN"}  # no rule
+	assert destination_digits({("Z16A", "MJGFL2M"): "FED"}, BARE) == {}  # its grades have no such digit
+	assert Catalogue({}, {}, {}, {}, {}, {}).destination("C20", "ABCDE2X", {"2": "FED"}, None) == ""
 
 
 def test_regions_follow_the_record() -> None:

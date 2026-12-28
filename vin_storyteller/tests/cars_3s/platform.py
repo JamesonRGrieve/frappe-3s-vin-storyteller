@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -24,7 +25,15 @@ from vin_storyteller.tests.cars_3s.numbers import (
 	not_found_message,
 	year_code,
 )
-from vin_storyteller.tests.cars_3s.regions import generation, region_note, region_of, spec_market
+from vin_storyteller.tests.cars_3s.regions import (
+	DESTINATION_DIGIT,
+	DOCUMENTED_DIGITS,
+	generation,
+	region_note,
+	region_of,
+	spec_market,
+	transmission,
+)
 from vin_storyteller.tests.cars_3s.updates import MIGRATIONS_DIR
 
 if TYPE_CHECKING:
@@ -106,4 +115,9 @@ THREE_S = Platform(
 	swatches=Path(__file__).parent / "swatches.json",
 	database="3s_production",
 	builds_shared_tables=True,
+	placeholders={"paint": "EXT", "interior": "INT", "option": "EQU"},
+	model_code=re.compile(r"^[A-Z][0-9]{2}[A-Z]$"),  # Z11A, Z15A, Z16A
+	transmission=transmission,
+	destination_digit=DESTINATION_DIGIT,
+	documented_digits=DOCUMENTED_DIGITS,
 )

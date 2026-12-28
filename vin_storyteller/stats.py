@@ -9,7 +9,6 @@ What a region is, and which one a car belongs to, is the platform's to say (plat
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
@@ -29,17 +28,7 @@ if TYPE_CHECKING:
 
 NOT_RECORDED = "Not recorded"
 
-# Destination digits the 3S grade labels don't carry. 3 = Canada: CAPS 2004's HLP_RUI labels digit-3 grades CANADA on
-# Mitsubishi's other North American models (Lancer CS6A SNHEL3M, Outlander CU4W, Montero Sport K96W/K99W, Montero
-# V77W), and Michael Reid's "Canada Emissions Stealth Production" (stealth316.com, from the same CAPS VIN table) is
-# exactly the 3,280 digit-3 Stealths of the 1999 export, year by year and trim by trim. Only Dodges carry it: the
-# 3000GT was not sold in Canada (operator-approved research, card 388, 2026-11-12).
-DOCUMENTED_DIGITS = {"3": "CAN"}
 UNNAMED_DIGIT = "digit "  # a destination digit the grade table names no destination for, e.g. "digit 3"
-DESTINATION_DIGIT = 5  # MNHEL2M: the 6th character of a North American grade is its destination digit
-
-TRANSMISSION = re.compile(r"(?P<speeds>[0-9])F(?P<kind>[MA])/T")
-TRANSMISSION_KINDS = {"M": "manual", "A": "automatic"}
 
 RARITY_ORDER = TIER_ORDER  # story.RARITY_TIERS, then common
 RARITY_NAMES = TIER_NAMES
@@ -74,25 +63,22 @@ class Region:
 	country: str = ""
 
 
-def transmission(label: str | None) -> str:
-	"""A grade text's transmission ("ULTIMATE LINE,6FM/T" -> 6-speed manual), or NOT_RECORDED."""
-	match = TRANSMISSION.search((label or "").upper())
-	if not match:
-		return NOT_RECORDED
-	return f"{match['speeds']}-speed {TRANSMISSION_KINDS[match['kind']]}"
-
-
-def destination_digits(destinations: dict[tuple[str, str], str]) -> dict[str, str]:
-	"""Each destination digit's destination, where every labelled grade with that digit agrees."""
+def destination_digits(destinations: dict[tuple[str, str], str], platform: Platform) -> dict[str, str]:
+	"""Each destination digit's destination, where every labelled grade with that digit agrees, else as the platform's
+	profile has it."""
+	place = platform.destination_digit
+	if place is None:
+		return {}
 	seen: dict[str, set[str]] = {}
 	for (_model, grade), destination in destinations.items():
-		if len(grade) > DESTINATION_DIGIT and destination:
-			seen.setdefault(grade[DESTINATION_DIGIT], set()).add(destination)
-	return {digit: next(iter(found)) for digit, found in seen.items() if len(found) == 1}
+		if len(grade) > place and destination:
+			seen.setdefault(grade[place], set()).add(destination)
+	agreed = {digit: next(iter(found)) for digit, found in seen.items() if len(found) == 1}
+	return {**platform.documented_digits, **agreed}
 
 
 def destination_code(raw: str | None) -> str:
-	"""HLP_RUI's destination field as its code: 'CAL53H' -> 'CAL'."""
+	"""A grade table's destination field as its code: 'CAL53H' -> 'CAL'."""
 	return (raw or "").strip()[:3].upper()
 
 
@@ -117,7 +103,7 @@ class StatsRow:
 
 @dataclass(frozen=True)
 class Catalogue:
-	"""What the stats need from Mitsubishi's labels: grade texts, grade destinations, export market items, a paint's
+	"""What the stats need from the maker's labels: grade texts, grade destinations, export market items, a paint's
 	plain code for its "A" forms, and paint and interior names."""
 
 	grades: dict[tuple[str, str], str]  # (model code, grade) -> grade text
@@ -163,19 +149,17 @@ class Catalogue:
 			None,
 		)
 
-	def destination(self, model_code: str, classification: str, digits: dict[str, str]) -> str:
+	def destination(
+		self, model_code: str, classification: str, digits: dict[str, str], place: int | None
+	) -> str:
 		grade = classification.strip()
 		exact = self.destinations.get((model_code, grade))
 		if exact:
 			return exact
-		if len(grade) <= DESTINATION_DIGIT:
+		if place is None or len(grade) <= place:
 			return ""
-		digit = grade[DESTINATION_DIGIT]
-		return (
-			digits.get(digit)
-			or DOCUMENTED_DIGITS.get(digit)
-			or (f"{UNNAMED_DIGIT}{digit}" if digit.isdigit() else "")
-		)
+		digit = grade[place]
+		return digits.get(digit) or (f"{UNNAMED_DIGIT}{digit}" if digit.isdigit() else "")
 
 
 def _line_name(row: StatsRow) -> str:
@@ -209,7 +193,7 @@ def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue, platform: Platfo
 	"""The stats page's data: dimensions (years, models, regions), and per facet its values and rows of
 	[year, model, region, value, cars] (indexes into the dimension and value lists)."""
 	rows = list(rows)
-	digits = destination_digits(catalogue.destinations)
+	digits = destination_digits(catalogue.destinations, platform)
 	years: _Index[str] = _Index()
 	models: _Index[str] = _Index()
 	regions: _Index[Region] = _Index()
@@ -236,7 +220,7 @@ def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue, platform: Platfo
 		region = platform.region_of(
 			row.model_key,
 			row.vin_region,
-			catalogue.destination(row.model_code, row.classification, digits),
+			catalogue.destination(row.model_code, row.classification, digits, platform.destination_digit),
 			catalogue.market_items.get(
 				(row.model_code, row.equipment.strip(), row.classification.strip()), ()
 			),
@@ -247,9 +231,9 @@ def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue, platform: Platfo
 			models(model_name(row.model)),
 			regions(region),
 		)
-		paint = _code(row.exterior, "EXT")
+		paint = _code(row.exterior, platform.placeholders.get("paint", ""))
 		paint = catalogue.paint_aliases.get(paint, paint)
-		interior = _code(row.interior, "INT")
+		interior = _code(row.interior, platform.placeholders.get("interior", ""))
 		tier = rarity_tier(spec_totals[_spec(row)]) or "common"
 		items = catalogue.items(row.model_code, row.equipment, row.classification, row.model_year, any_year)
 		year = full_year(row.model_year) if row.model_year else ""
@@ -257,7 +241,7 @@ def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue, platform: Platfo
 			"paint": paint,
 			"interior": interior,
 			"line": _line_name(row),
-			"transmission": transmission(grade),
+			"transmission": platform.transmission(grade or "") or NOT_RECORDED,
 			"month": _month(row.built_month),
 			"colours": (paint, interior),
 			"rarity": tier,

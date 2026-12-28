@@ -287,8 +287,8 @@
 	 */
 	const isFullVin = (text) => text.length === 17 || /** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform.missingNumber.test(text);
 
-	// Whether a found car is exactly the one typed. A chassis number is typed without its hyphen (Z16A0011338); the
-	// record has it (Z16A-0011338).
+	// Whether a found car is exactly the one typed. A chassis number is typed without its hyphen (C200011338); the
+	// record has it (C20-0011338).
 	/**
 	 * @param {SearchReply} body
 	 * @param {string} text

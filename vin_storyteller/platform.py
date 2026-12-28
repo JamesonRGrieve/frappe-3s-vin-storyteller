@@ -8,8 +8,9 @@ a number's length, letters or meaning.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
 from vin_storyteller.story import PAGES
@@ -20,6 +21,13 @@ if TYPE_CHECKING:
 	from vin_storyteller.search import SearchQuery
 	from vin_storyteller.stats import Region
 	from vin_storyteller.story import Gap
+
+
+MODEL_CODE = re.compile(r"^[A-Z0-9]{2,8}$")
+
+
+def _not_said(_grade: str) -> str:
+	return ""
 
 
 @dataclass(frozen=True)
@@ -95,8 +103,16 @@ class Platform:
 	builds_shared_tables: bool = False  # its files made the shared tables, being older than sql/schema
 	pages: str = PAGES  # where its pages are on its website
 	key: str = (
-		""  # its short name, "3s": what tells it from the site's other platforms; "" only where it is alone
+		""  # its short name, "gt": what tells it from the site's other platforms; "" only where it is alone
 	)
+	# What its record writes where it holds no code for a car, by kind of code (story.CODE_KINDS). Never a code page.
+	placeholders: Mapping[str, str] = field(default_factory=dict)
+	model_code: re.Pattern[str] = MODEL_CODE  # a chassis model code: what an option code belongs to
+	transmission: Callable[[str], str] = _not_said  # what a grade's text says of the transmission, "" for nothing
+	# Where a grade code has its destination digit, counted from 0, and the digits' destinations that its grade table
+	# doesn't have. None where the grades have no such digit.
+	destination_digit: int | None = None
+	documented_digits: Mapping[str, str] = field(default_factory=dict)
 
 	def market_of(self, model: str) -> str:
 		"""Which market's numbering a car's positions and totals count within, from its Model key."""

@@ -138,16 +138,17 @@ def test_database_failures_surface_as_unavailable() -> None:
 
 
 def test_page_keys_are_canonical() -> None:
-	assert page_key("paint", " t87", "Z16A") == "paint:T87:"
-	assert page_key("option", "302", "z16a") == "option:302:Z16A"
-	assert page_key("option", "302", "") is None
-	assert page_key("paint", "<script>", None) is None
-	assert code_request("interior", "12a") == ("interior", "12A", "")
+	assert page_key("paint", " t87", "Z16A", THREE_S) == "paint:T87:"
+	assert page_key("option", "302", "z16a", THREE_S) == "option:302:Z16A"
+	assert page_key("option", "302", "", THREE_S) is None
+	assert page_key("paint", "<script>", None, THREE_S) is None
+	assert code_request("interior", "12a", None, THREE_S) == ("interior", "12A", "")
 
 
 def test_normalize_code() -> None:
-	assert normalize_code("paint", " w75 ") == "W75"
-	assert normalize_code("option", "01Z") == "01Z"
+	assert normalize_code("paint", " w75 ", THREE_S.placeholders) == "W75"
+	assert normalize_code("option", "01Z", THREE_S.placeholders) == "01Z"
+	assert normalize_code("paint", "EXT", {}) == "EXT"  # a placeholder only where the platform says so
 	for kind, bad in [
 		("paint", "W"),
 		("paint", "W75AB"),
@@ -156,14 +157,14 @@ def test_normalize_code() -> None:
 		("seat", "W75"),
 	]:
 		with pytest.raises(InvalidCode):
-			normalize_code(kind, bad)
+			normalize_code(kind, bad, THREE_S.placeholders)
 
 
 def test_normalize_model_code() -> None:
-	assert normalize_model_code(" z11a") == "Z11A"
+	assert normalize_model_code(" z11a", THREE_S.model_code) == "Z11A"
 	for bad in [None, "", "Z11", "Z11AA", "1Z1A", "Z-1A"]:
 		with pytest.raises(InvalidCode):
-			normalize_model_code(bad)
+			normalize_model_code(bad, THREE_S.model_code)
 
 
 def test_build_span_runs_in_calendar_order() -> None:

@@ -175,7 +175,7 @@ def code(kind: str = "", code: str = "", model: str = "", platform: str = "") ->
 	cars = of_request(platform)
 	return _cached(
 		cars,
-		page_key(kind, code, model),
+		page_key(kind, code, model, cars),
 		lambda: code_answer(kind, code, model, cars, _records(cars), (pymysql.MySQLError,)),
 	)
 

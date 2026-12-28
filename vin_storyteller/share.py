@@ -56,14 +56,14 @@ FONTS = Path(__file__).parent / "public" / "fonts"
 class CardText:
 	"""What a share card and its link preview say."""
 
-	title: str  # '1991 Mitsubishi 3000GT VR-4'
+	title: str  # '1991 Maker Model Trim'
 	paint: str  # 'Glacier White Pearl · WA5' (the paint chip's heading)
 	interior: str  # 'Red leather · 14U' (the interior chip's heading)
 	built: str  # 'Built the 1st production period of July, 1990'
 	position: str  # '#345 of 27,207 built for 1991'
 	positions: tuple[
 		str, ...
-	]  # its model-line, paint, interior and paint-and-interior places: '#155 of 3,693 1991 ... VR-4s'
+	]  # its model-line, paint, interior and paint-and-interior places: '#155 of 3,693 1991 ... GTs'
 	rarity: str  # 'Fewer than 25: 1 of 20 in this exact specification' or ''
 	tier: str | None
 	option: str  # 'A07' (the option code the list is from)
@@ -93,11 +93,11 @@ def swatch_hints(swatches: Mapping[str, object], story: Story) -> tuple[str | No
 	paints: Mapping[str, Entry] = cast("Mapping[str, Entry]", swatches.get("paint", {}))
 	paint = paints.get(story.exterior.code) or {}
 	plain = paints.get(cast("str", paint.get("same_paint_as", ""))) or {}
-	# As swatch-core.js paintValue: a Dodge is drawn in Dodge's published value where there is one.
-	dodge = paint.get("dodge_hex") or plain.get("dodge_hex")
+	# As swatch-core.js paintValue: a car is drawn in its own maker's published value where there is one.
+	own = f"{story.manufacturer.lower()}_hex"
 	hex_value = cast(
 		"str | None",
-		dodge if dodge and story.manufacturer == "Dodge" else paint.get("hex") or plain.get("hex"),
+		paint.get(own) or plain.get(own) or paint.get("hex") or plain.get("hex"),
 	)
 	interiors: Mapping[str, Entry] = cast("Mapping[str, Entry]", swatches.get("interior", {}))
 	interior = interiors.get(story.interior.code) or {}
@@ -173,7 +173,7 @@ def card_text(story: Story, interior_hint: str = "") -> CardText:
 		positions = tuple(
 			line
 			for line in (
-				# Left out where it repeats the year line (a JDM year is all GTOs of one line).
+				# Left out where it repeats the year line (a year may be all cars of one line).
 				_("#{position} of {total} {name}s").format(
 					position=f"{story.in_model.position:,}",
 					total=f"{story.in_model.total:,}",

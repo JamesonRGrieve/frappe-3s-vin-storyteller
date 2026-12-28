@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* VIN Storyteller: 3S Hub colours (logo navy/red/grey + 3000GT paints: Fiji Blue, Danube Blue, Morocco Red) */
+/* VIN Storyteller */
 :root {
 	--vst-c-000: #000;
 	--vst-c-333: #333;
@@ -349,7 +349,7 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
    tables, and the index's Cars column. */
 .vst-code-table:is(.vst-code-years, .vst-code-lines, .vst-code-pairings, .vst-code-catalogue-lines) :is(td, thead th:not(:first-child)),
 .vst-code-index .vst-code-table :is(td, th):nth-child(3) { text-align: right; }
-/* "3000GTs" stays whole: the table's break-anywhere left its s alone on a line. */
+/* "Roadsters" stays whole: the table's break-anywhere left its s alone on a line. */
 .vst-code-index .vst-code-table td:is(:nth-child(2), :nth-child(4)) { overflow-wrap: normal; }
 /* Phones: the names get the room, the counts and shares only what they need. */
 @media (max-width: 480px) {
@@ -426,7 +426,7 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-chart-card p { margin: 0; }
 .vst-chart-card .vst-chart-title { margin-top: 10px; font-weight: 700; letter-spacing: 0.04em; }
 .vst-chart-name { font-weight: 700; font-size: 16px; }
-.vst-chart-dodge, .vst-chart-detail, .vst-chart-years, .vst-chart-cars { color: var(--vst-soft); font-size: 13px; line-height: 1.45; }
+.vst-chart-others, .vst-chart-detail, .vst-chart-years, .vst-chart-cars { color: var(--vst-soft); font-size: 13px; line-height: 1.45; }
 .vst-chart-card .vst-chart-cars { margin-top: 4px; }
 
 /* The printable build sheet (card 391): hidden on screen; when printing, only it shows. */

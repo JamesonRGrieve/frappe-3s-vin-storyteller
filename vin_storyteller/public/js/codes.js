@@ -303,7 +303,7 @@
 					const title = element("p", "vst-chart-title");
 					title.append(linkOrText(core.codeHref(kind, card.code, "", style), parts.codes));
 					item.append(chip, title, element("p", "vst-chart-name", parts.name));
-					for (const [cls, text] of [["vst-chart-dodge", parts.dodge], ["vst-chart-detail", parts.detail], ["vst-chart-years", parts.years]])
+					for (const [cls, text] of [["vst-chart-others", parts.others], ["vst-chart-detail", parts.detail], ["vst-chart-years", parts.years]])
 						if (text) item.append(element("p", cls, text));
 					item.append(element("p", "vst-chart-cars", `${parts.cars}: ${parts.models}`));
 					return item;

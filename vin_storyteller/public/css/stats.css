@@ -265,7 +265,7 @@
 	padding: 0.15rem 0;
 	font-size: 0.85rem;
 }
-/* A long name ("Dodge Stealth R/T Twin Turbo") wraps to a second line instead of being cut off. */
+/* A long name ("Maker Model With Every Option") wraps to a second line instead of being cut off. */
 .vst-production .vst-stats-breakdown-label {
 	overflow-wrap: anywhere;
 	text-align: left;

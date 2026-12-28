@@ -281,6 +281,7 @@ test("model years read as calendar ranges", () => {
 
 test("the chart folds a paint's A form into its plain code and orders cards", () => {
 	const data = {
+		makers: { Mitsubishi: ["3000GT", "GTO"], Dodge: ["Stealth"] },
 		paint: {
 			W75: { mitsubishi_name: "Glacier White Pearl", dodge_name: "Galaxy White Pearl", finish: "pearl", model_years: ["91", "92", "95"], hex: "#E5EDE3", also_codes: ["WA5"] },
 			WA5: { mitsubishi_name: "Glacier White Pearl", same_paint_as: "W75", hex: "#E5EDE3" },
@@ -298,14 +299,14 @@ test("the chart folds a paint's A form into its plain code and orders cards", ()
 	assert.deepEqual(cards[0].also, ["WA5"]);
 	assert.equal(cards[0].total, 15);
 	assert.deepEqual(cards[0].by_model, [{ model: "3000GT", count: 13 }, { model: "Stealth", count: 2 }]);
-	assert.equal(cards[1].dodge_name, ""); // the same name under both brands isn't repeated
+	assert.deepEqual(cards[1].others, []); // the same name under both brands isn't repeated
 	assert.deepEqual(plain(core.chartEntries("paint", codes, data, "code")).map((c) => c.code), ["R71", "W75", "X99"]);
 	assert.deepEqual(plain(core.chartEntries("paint", codes, data, "colour")).map((c) => c.code), ["W75", "R71", "X99"]);
 	const parts = plain(core.chartCardParts(cards[0]));
 	assert.deepEqual(parts, {
 		codes: "W75 / WA5",
 		name: "Glacier White Pearl",
-		dodge: "Dodge: Galaxy White Pearl",
+		others: "Dodge: Galaxy White Pearl",
 		detail: "Pearl",
 		years: "1991–1992, 1995",
 		cars: "15 cars",

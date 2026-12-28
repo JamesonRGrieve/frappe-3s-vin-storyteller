@@ -86,6 +86,8 @@ def test_swatch_hints_give_the_paint_colour_and_an_unnamed_interiors_colour_and_
 		"interior": {story.interior.code: {"colour": "Red", "material": "leather"}},
 	}
 	assert swatch_hints(swatches, story) == ("#112233", "Red leather")
+	swatches["paint"][story.exterior.code]["mitsubishi_hex"] = "#445566"  # the car's own maker's value
+	assert swatch_hints(swatches, story)[0] == "#445566"
 	assert swatch_hints({}, story) == (None, "")
 
 

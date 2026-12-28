@@ -36,7 +36,7 @@
 		<form class="vst-stats-search-form vst-lost-check" role="search">
 			<label class="vst-stats-field">{{ _("VIN or chassis number") }}
 				<input name="q" type="text" required minlength="6" maxlength="19" autocomplete="off" spellcheck="false"
-					autocapitalize="characters" placeholder="{{ _('e.g. {0}').format('JA3AM84J3NY000001') }}">
+					autocapitalize="characters" placeholder="{{ _('e.g. {0}').format(storyteller_example | default('1M8GDM9AXKP042788')) | e }}">
 			</label>
 			<button type="submit" class="vst-lost-primary">{{ _("Check") }}</button>
 		</form>
@@ -49,7 +49,7 @@
 			data-endpoint="/api/method/vin_storyteller.api.report_lost_vin" novalidate>
 			<label class="vst-stats-field">{{ _("VIN") }}
 				<input name="vin" type="text" required minlength="6" maxlength="19" autocomplete="off" spellcheck="false"
-					autocapitalize="characters" placeholder="{{ _('e.g. {0}').format('JA3AM84J3NY000001') }}">
+					autocapitalize="characters" placeholder="{{ _('e.g. {0}').format(storyteller_example | default('1M8GDM9AXKP042788')) | e }}">
 			</label>
 			<label class="vst-stats-field">{{ _("Your email address") }}
 				<input name="email" type="email" required maxlength="254" autocomplete="email">

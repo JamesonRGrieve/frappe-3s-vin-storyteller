@@ -81,19 +81,21 @@ KINDS_INVALID = _lt("There are code pages for paint, interior and option codes o
 
 
 def code_request(
-	kind: str | None, raw_code: str | None, raw_model: str | None = None
+	kind: str | None, raw_code: str | None, raw_model: str | None, platform: Platform
 ) -> tuple[str, str, str]:
 	"""(kind, code, model code) in canonical form, or InvalidCode. Only an option code takes a model code."""
 	if kind not in CODE_KINDS:
 		raise InvalidCode(kind)
-	code = normalize_code(kind, raw_code)
-	return kind, code, normalize_model_code(raw_model) if kind == "option" else ""
+	code = normalize_code(kind, raw_code, platform.placeholders)
+	return kind, code, normalize_model_code(raw_model, platform.model_code) if kind == "option" else ""
 
 
-def page_key(kind: str | None, raw_code: str | None, raw_model: str | None = None) -> str | None:
+def page_key(
+	kind: str | None, raw_code: str | None, raw_model: str | None, platform: Platform
+) -> str | None:
 	"""The cache key of a code page's answer, or None for a request that is no code page."""
 	try:
-		return ":".join(code_request(kind, raw_code, raw_model))
+		return ":".join(code_request(kind, raw_code, raw_model, platform))
 	except InvalidCode:
 		return None
 
@@ -108,7 +110,7 @@ def code_answer(
 ) -> dict[str, object]:
 	"""The API response body for a code page: status invalid | not_found | found (with the page)."""
 	try:
-		kind, code, model_code = code_request(kind, raw_code, raw_model)
+		kind, code, model_code = code_request(kind, raw_code, raw_model, platform)
 	except InvalidCode:
 		return {"status": "invalid", "message": _(platform.invalid_code)}
 	try:

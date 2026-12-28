@@ -13,6 +13,7 @@ vm.runInContext(source, sandbox);
 const core = sandbox.VinSwatchCore;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 // The interior tones ship in swatches.json (swatches.py INTERIOR_TONES).
+const MAKERS = { Mitsubishi: ["3000GT", "GTO"], Dodge: ["Stealth"] };
 const TONES = JSON.parse(readFileSync(new URL("../../vin_storyteller/tests/cars_3s/swatches.json", import.meta.url), "utf8")).interior_tones;
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
 
@@ -101,8 +102,8 @@ test("paintSwatch: the story's description names it and sets the finish when it 
 
 test("paintSwatch says where the name it brings comes from", () => {
 	const entry = { hex: "#182D58", mitsubishi_name: "Danube Blue Mica", dodge_name: "Dark Blue Pearl", dodge_name_source: "1994 Dodge Stealth brochure, Exterior Colors chart" };
-	assert.equal(core.paintSwatch(entry, "MISSING", "Dodge").nameSource, "1994 Dodge Stealth brochure");
-	assert.equal(core.paintSwatch(entry, "MISSING", "Mitsubishi").nameSource, "Not recorded");
+	assert.equal(core.paintSwatch(entry, "MISSING", "Dodge", MAKERS).nameSource, "1994 Dodge Stealth brochure");
+	assert.equal(core.paintSwatch(entry, "MISSING", "Mitsubishi", MAKERS).nameSource, "Not recorded");
 	assert.equal(core.paintSwatch({ hex: "#112233", dodge_name: "Blue" }, "MISSING", "Dodge").nameSource, "Not recorded");
 });
 
@@ -258,8 +259,8 @@ test("paintSwatch draws a Dodge car in Dodge's published value; a code page draw
 	const dodge = core.paintSwatch(b34, "", "Dodge");
 	assert.equal(core.toHex(dodge.base), "#0E2888");
 	assert.equal(dodge.source, "https://d");
-	assert.equal(core.toHex(core.paintSwatch(b34, "").base), "#4B69A1");
-	assert.equal(core.toHex(core.paintSwatch({ ...b34, models: ["Stealth"] }, "").base), "#0E2888");
+	assert.equal(core.toHex(core.paintSwatch(b34, "", "", MAKERS).base), "#4B69A1");
+	assert.equal(core.toHex(core.paintSwatch({ ...b34, models: ["Stealth"] }, "", "", MAKERS).base), "#0E2888");
 	// No Dodge value: a Dodge car keeps the one published value.
 	assert.equal(core.toHex(core.paintSwatch({ hex: "#F9FBFD", finish: "solid" }, "", "Dodge").base), "#F9FBFD");
 });
@@ -316,10 +317,10 @@ test("a paint shown once for all its codes lists each in its caption", () => {
 
 test("one paint, both names: a car gets its brand's name, a page with no car gets both", () => {
 	const t87 = { hex: "#4F8EBF", finish: "metallic", name: "Fiji Blue Metallic", mitsubishi_name: "Fiji Blue Metallic", dodge_name: "Mystic Blue Metallic", also_codes: ["TA7"], source: "https://x" };
-	assert.equal(core.paintSwatch(t87, "").name, "Fiji Blue Metallic / Mystic Blue Metallic");
-	assert.equal(core.paintSwatch(t87, "", "Dodge").name, "Mystic Blue Metallic");
-	assert.equal(core.paintSwatch(t87, "", "Mitsubishi").name, "Fiji Blue Metallic");
-	assert.equal(core.captionParts(core.paintSwatch(t87, ""), "T87").title, "Fiji Blue Metallic / Mystic Blue Metallic · T87 / TA7");
-	assert.equal(core.paintName({ mitsubishi_name: "Lamp Black", dodge_name: "Lamp Black" }, ""), "Lamp Black");
-	assert.equal(core.paintName({ name: "Seattle Silver Metallic", mitsubishi_name: "Seattle Silver Metallic", dodge_name: "" }, "Dodge"), "Seattle Silver Metallic");
+	assert.equal(core.paintSwatch(t87, "", "", MAKERS).name, "Fiji Blue Metallic / Mystic Blue Metallic");
+	assert.equal(core.paintSwatch(t87, "", "Dodge", MAKERS).name, "Mystic Blue Metallic");
+	assert.equal(core.paintSwatch(t87, "", "Mitsubishi", MAKERS).name, "Fiji Blue Metallic");
+	assert.equal(core.captionParts(core.paintSwatch(t87, "", "", MAKERS), "T87").title, "Fiji Blue Metallic / Mystic Blue Metallic · T87 / TA7");
+	assert.equal(core.paintName({ mitsubishi_name: "Lamp Black", dodge_name: "Lamp Black" }, "", MAKERS), "Lamp Black");
+	assert.equal(core.paintName({ name: "Seattle Silver Metallic", mitsubishi_name: "Seattle Silver Metallic", dodge_name: "" }, "Dodge", MAKERS), "Seattle Silver Metallic");
 });

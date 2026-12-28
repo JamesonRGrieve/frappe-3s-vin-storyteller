@@ -34,7 +34,6 @@ from vin_storyteller.story import (
 	CODE_KINDS,
 	GROUP_MARKER,
 	MISSING,
-	PLACEHOLDER_CODES,
 	Breakdown,
 	CatalogueOption,
 	Coded,
@@ -122,17 +121,8 @@ class Car:
 	classification: str = ""
 
 
-# CAPS writes these instead of a code when it holds no colour or interior for a car (e.g. 285 1991 VR-4s).
-NOT_RECORDED_CODES = {"EXT", "INT"}
-
-
-def _unrecorded(code: str) -> Coded | None:
-	"""A placeholder code as 'not recorded' (no code), else None."""
-	return Coded("", MISSING) if code.strip() in NOT_RECORDED_CODES else None
-
-
 def _full_date(built: str) -> str:
-	"""'YYMMP' -> 'YYYYMMP', the ASA catalogue's date form."""
+	"""'YYMMP' -> 'YYYYMMP', the catalogue's date form."""
 	return full_year(built[0:2]) + built[2:] if len(built) == 5 else ""
 
 
@@ -169,8 +159,8 @@ class ProductionRecords:
 		return int(row[0])
 
 	def _plant_year_position(self, car: Car, vin: str) -> Position:
-		"""Its place in the whole plant's output for its model year (every 3000GT, Stealth and GTO, every market).
-		US VINs and Japanese chassis numbers are numbered apart, so the order is the build date (2000 after 1999),
+		"""Its place in the whole plant's output for its model year (every model, every market).
+		VINs and chassis numbers are numbered apart, so the order is the build date (2000 after 1999),
 		then the VIN or chassis number within a production period."""
 		century = "(CASE WHEN DateOfManufacture < '50' THEN 1 ELSE 0 END)"
 		car_century = 1 if car.built < "50" else 0
@@ -206,7 +196,7 @@ class ProductionRecords:
 		return (row[0] or row[1]) if row else None
 
 	def _breakdown(self, scope: str, where: str, params: tuple[object, ...]) -> Breakdown:
-		"""Factory-record cars of every model and market matching `where`, by model (3000GT, Stealth, GTO)."""
+		"""Factory-record cars of every model and market matching `where`, by model."""
 		rows = self._rows(
 			"SELECT m.Model, COUNT(*) FROM Production p JOIN Model m ON m.ModelCode = p.Model "
 			f"WHERE ({where}) AND p.{self.factory} AND m.Model <> %s GROUP BY m.Model",
@@ -222,8 +212,8 @@ class ProductionRecords:
 		paint = self.paint_family(car.exterior)  # the same paint under every code it was recorded with
 		marks = ", ".join(["%s"] * len(paint))
 		scopes: list[tuple[str, str, tuple[str, ...]]] = [("year", "p.ModelYear = %s", (car.model_year,))]
-		exterior_known = car.exterior.strip() not in NOT_RECORDED_CODES | {""}
-		interior_known = car.interior.strip() not in NOT_RECORDED_CODES | {""}
+		exterior_known = bool(car.exterior.strip()) and not self._is_placeholder(car.exterior)
+		interior_known = bool(car.interior.strip()) and not self._is_placeholder(car.interior)
 		if exterior_known:
 			scopes += [
 				("colour", f"p.Exterior IN ({marks})", paint),
@@ -240,8 +230,8 @@ class ProductionRecords:
 		return tuple(self._breakdown(scope, where, params) for scope, where, params in scopes)
 
 	def classification(self, car: Car) -> Coded:
-		"""The grade code and Mitsubishi's description of it: the exact code, else the same first four characters
-		(CAPS splits a grade by destination, e.g. MJGFL2M federal / MJGFL7M California)."""
+		"""The grade code and the maker's description of it: the exact code, else the same first four characters
+		(a record may split a grade by destination: one code for federal cars, another for California's)."""
 		if not car.classification:
 			return Coded("", "")
 		return self._grade(car.model_code, car.classification)
@@ -262,9 +252,8 @@ class ProductionRecords:
 
 	def equipment_items(self, car: Car) -> tuple[Coded, ...]:
 		"""What the car's option code fits, from the catalogue entry whose production window holds the car's build
-		date, else the entry for its model year. The window decides, not the year: a GTO's model year is the US one
-		its build date falls in (migration 0011), while ASA Japan's entries are keyed by its own catalogue year,
-		which changes over in October, so a GTO built 1992-06 is a 1993 that the catalogue lists under 1992."""
+		date, else the entry for its model year. The window decides, not the year: a catalogue may
+		be keyed by a year of its own that changes over in another month than the model year."""
 		built = _full_date(car.built)
 		row = built and self._one(
 			"SELECT Items FROM OptionContent WHERE ModelCode = %s AND OptionCode = %s AND Classification = %s "
@@ -301,7 +290,7 @@ class ProductionRecords:
 		return row[0], row[1], tuple(f.strip() for f in row[2].split("|") if f.strip())
 
 	def option_contents(self, car: Car, vin: str) -> tuple[tuple[Coded, ...], str]:
-		"""What the car's option code fits, and where that came from ('' for Mitsubishi's catalogue entry).
+		"""What the car's option code fits, and where that came from ('' for the maker's catalogue entry).
 
 		The catalogue entry for its grade and build date decides. The car's own list from its vehicle page (for the
 		same option code) stands in where the catalogue has no entry, and wins where it plainly disagrees: the
@@ -480,14 +469,22 @@ class ProductionRecords:
 			breakdowns=self.breakdowns(car),
 		)
 
+	def _is_placeholder(self, code: str) -> bool:
+		"""Whether the record writes this instead of a code it doesn't hold."""
+		return code.strip() in self.platform.placeholders.values()
+
+	def _unrecorded(self, code: str) -> Coded | None:
+		"""A placeholder code as 'not recorded' (no code), else None."""
+		return Coded("", MISSING) if self._is_placeholder(code) else None
+
 	def _coded_exterior(self, car: Car, manufacturer: str, paint: tuple[MakerName, ...]) -> Coded:
-		if unrecorded := _unrecorded(car.exterior):
+		if unrecorded := self._unrecorded(car.exterior):
 			return unrecorded
 		own = name_by(paint, manufacturer)
 		return Coded(car.exterior, own.name, own.source) if own else Coded(car.exterior, MISSING)
 
 	def _coded_interior(self, car: Car) -> Coded:
-		return _unrecorded(car.interior) or self._coded("interior", car.interior)
+		return self._unrecorded(car.interior) or self._coded("interior", car.interior)
 
 	def gap(self, vin: str) -> Gap | None:
 		"""The nearest cars on record either side of an unrecorded VIN's serial, in its model year and series."""
@@ -532,8 +529,8 @@ class ProductionRecords:
 		}
 
 	def names_of_paint(self, code: str) -> tuple[MakerName, ...]:
-		"""A paint's names: its own, else its plain code's where the code is an alias (CAPS writes R25, Morocco Red
-		Mica, as RA5 too), so an alias is never shown as undecoded when its paint is named."""
+		"""A paint's names: its own, else its plain code's where the code is an alias (one paint recorded
+		under two codes), so an alias is never shown as undecoded when its paint is named."""
 		return self._names(code) or self._names(self.paint_family(code)[0])
 
 	def _names(self, code: str) -> tuple[MakerName, ...]:
@@ -694,7 +691,7 @@ class ProductionRecords:
 		else:
 			return ()
 		pairings = [
-			Pairing("", MISSING, n) if c.strip() in NOT_RECORDED_CODES else Pairing(c, d, n)
+			Pairing("", MISSING, n) if self._is_placeholder(c) else Pairing(c, d, n)
 			for c, d, n in found
 		]
 		return tuple(sorted(pairings, key=lambda p: (-p.count, p.code)))
@@ -758,7 +755,7 @@ class ProductionRecords:
 		rows = self._rows(
 			f"SELECT {scope}, {column}, m.Model, COUNT(*) FROM Production p LEFT JOIN Model m ON m.ModelCode = p.Model "
 			f"WHERE p.{self.factory} AND {column} <> %s GROUP BY {scope}, {column}, m.Model",
-			(*self.platform.factory_sources, PLACEHOLDER_CODES[kind]),
+			(*self.platform.factory_sources, self.platform.placeholders.get(kind, "")),
 		)
 		aliases: dict[str, str] = self._paint_aliases() if kind == "paint" else {}
 		models: dict[tuple[str, str], dict[str, int]] = {}
@@ -773,7 +770,7 @@ class ProductionRecords:
 			for model_code, code, n in self._rows(
 				f"SELECT p.ModelCode, p.Equipment, COUNT(*) FROM Production p WHERE p.{self.catalogue} AND p.Equipment <> %s "
 				"GROUP BY p.ModelCode, p.Equipment",
-				(*self.platform.catalogue_sources, PLACEHOLDER_CODES[kind]),
+				(*self.platform.catalogue_sources, self.platform.placeholders.get(kind, "")),
 			):
 				catalogue[(model_code, code.strip())] = int(n)
 				models.setdefault((model_code, code.strip()), {})
@@ -847,8 +844,8 @@ class ProductionRecords:
 		)
 
 	def stats_catalogue(self) -> Catalogue:
-		"""Mitsubishi's labels the stats page needs: grade texts and destinations, the market items of the export
-		option codes (ASA General), paint aliases, and paint and interior names."""
+		"""The maker's labels the stats page needs: grade texts and destinations, the market items of the export
+		option codes, paint aliases, and paint and interior names."""
 		grades: dict[tuple[str, str], str] = {}
 		destinations: dict[tuple[str, str], str] = {}
 		for model_code, grade, description, destination in self._rows(
@@ -904,7 +901,7 @@ class ProductionRecords:
 		)
 
 	def _sources(self, query: str) -> tuple[str, ...]:
-		"""Each source once; a name found in two catalogues names both ("ASA Japan 2008, ASA USA 2007")."""
+		"""Each source once; a name found in two catalogues names both ("Catalogue 2008, Catalogue 2007")."""
 		named = (part for (source,) in self._rows(query, ()) for part in (source or "").split(", "))
 		return tuple(sorted({source for source in named if source}))
 
@@ -972,14 +969,14 @@ class ProductionRecords:
 			"SELECT p.VIN, p.ModelYear, p.Model, m.Manufacturer, m.Model, m.Trim, p.ModelCode, p.Classification, "
 			"p.Equipment, p.Exterior, p.Interior, p.DateOfManufacture, p.Provenance FROM Production p "
 			f"LEFT JOIN Model m ON m.ModelCode = p.Model WHERE {' AND '.join(where)} "
-			# Calendar order: a 2000 GTO ('00') after the 1990s.
+			# Calendar order: a 2000 car ('00') after the 1990s.
 			f"ORDER BY CASE WHEN p.ModelYear < '50' THEN 1 ELSE 0 END, p.ModelYear, p.VIN LIMIT {MAX_SCAN + 1}",
 			tuple(params),
 		)
 		truncated = len(rows) > MAX_SCAN
 		rows = rows[:MAX_SCAN]
 		catalogue = self.stats_catalogue()
-		digits = destination_digits(catalogue.destinations)
+		digits = destination_digits(catalogue.destinations, self.platform)
 		cars: list[FoundCar] = []
 		for row in rows:
 			key, model_code, grade, option = (
@@ -991,7 +988,7 @@ class ProductionRecords:
 			region = self.platform.region_of(
 				key,
 				row[0][:1],
-				catalogue.destination(model_code, grade, digits),
+				catalogue.destination(model_code, grade, digits, self.platform.destination_digit),
 				catalogue.market_items.get((model_code, option, grade), ()),
 				catalogue.grade(model_code, grade),
 			)

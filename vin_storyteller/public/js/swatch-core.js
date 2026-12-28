@@ -6,7 +6,8 @@
 /** @typedef {{r: number, g: number, b: number}} RGB A colour in 0..1 */
 /** @typedef {{h: number, s: number, l: number}} HSL */
 /** @typedef {{flakeDensity?: number, flakeSize?: number, flakeStrength?: number, pearl?: number, gloss?: number, peel?: number}} SurfaceParams */
-/** @typedef {{hex?: string, dodge_hex?: string, dodge_source?: string, source?: string, models?: string[], mitsubishi_name?: string, dodge_name?: string, dodge_name_source?: string, name?: string, finish?: string, flake_hex?: string, approximate?: boolean, sampled?: boolean, also_codes?: string[]}} PaintEntry A paint's entry in swatches.json */
+/** @typedef {{hex?: string, source?: string, models?: string[], name?: string, finish?: string, flake_hex?: string, approximate?: boolean, sampled?: boolean, also_codes?: string[]}} PaintEntry A paint's entry in swatches.json. What one maker published is in "<maker>_hex", "<maker>_source", "<maker>_name" and "<maker>_name_source", the maker in lower case */
+/** @typedef {Record<string, string[]>} Makers Each maker's models, in display order: swatches.json's `makers` */
 /** @typedef {{description?: string, material?: string, confidence?: string, basis?: string, colour?: string, colour_confidence?: string, sampled_hex?: string, sampled_cars?: number}} InteriorEntry An interior's entry in swatches.json */
 /**
  * @typedef {{
@@ -24,12 +25,12 @@
  *   rgbToHsl: (c: RGB) => HSL, hslToRgb: (c: HSL) => RGB, rotateHue: (c: RGB, degrees: number) => RGB,
  *   finishFromName: (name: unknown) => string, FINISHES: Record<"solid" | "metallic" | "pearl", SurfaceParams>,
  *   NOT_ON_FILE: string, NEUTRAL: string, derivedFlake: (base: RGB, finish: string) => RGB,
- *   paintSwatch: (entry: PaintEntry | undefined, description: string | null | undefined, make?: string) => Swatch,
+ *   paintSwatch: (entry: PaintEntry | undefined, description: string | null | undefined, make?: string, makers?: Makers) => Swatch,
  *   interiorMaterial: (entry: InteriorEntry | undefined, description: unknown) => {material: "leather" | "cloth" | "unknown", confidence: string, basis: string},
  *   interiorTone: (description: unknown, tones?: [string, string][]) => {word: string, hex: string} | null,
  *   interiorSwatch: (entry: InteriorEntry | undefined, description: string | null | undefined, tones?: [string, string][]) => Swatch,
- *   paintValue: (entry: PaintEntry | undefined, make: string | undefined) => {base: RGB | null, source: string},
- *   paintName: (entry: PaintEntry | undefined, make: string | undefined) => string,
+ *   paintValue: (entry: PaintEntry | undefined, make: string | undefined, makers?: Makers) => {base: RGB | null, source: string},
+ *   paintName: (entry: PaintEntry | undefined, make: string | undefined, makers?: Makers) => string,
  *   MODES: Record<"paint" | "leather" | "cloth" | "plain", number>, shaderMode: (swatch: Swatch) => number,
  *   uniformsFor: (swatch: Swatch, seed?: number) => {mode: number, base: number[], flake: number[], finish: number[], surface: number[], uvMap: number, seed: number},
  *   seedFor: (text: unknown) => number, staticBackground: (swatch: Swatch) => string, REST_LIGHT: Readonly<Light>,
@@ -170,7 +171,7 @@
 		return hslToRgb({ ...hsl, h: hsl.h + degrees });
 	};
 
-	// Finish from a paint name: Mitsubishi calls its pearls "Mica" or "Pearl"; Dodge says "Pearl" or "Metallic".
+	// Finish from a paint name: some makers call their pearls "Mica".
 	/**
 	 * @param {unknown} name
 	 * @returns {string}
@@ -221,18 +222,39 @@
 		return mix(base, { r: 1, g: 1, b: 1 }, 0.45);
 	}
 
-	// Which published value to draw: where Mitsubishi and Dodge publish different values for one code, a Dodge
-	// car is drawn in Dodge's (operator 2026-10-27: by the car's brand). With no car (a code page), a code only
-	// Stealths wore is Dodge's; any other is Mitsubishi's.
+	// What a maker says of a paint: its "hex", "source", "name" or "name_source".
+	/**
+	 * @param {PaintEntry | undefined} entry
+	 * @param {string} maker
+	 * @param {string} field
+	 * @returns {string}
+	 */
+	const makersOwn = (entry, maker, field) => String(/** @type {Record<string, unknown>} */ (entry || {})[`${maker.toLowerCase()}_${field}`] || "");
+
+	// The one maker whose models alone wore a paint, "" when there is none.
+	/**
+	 * @param {PaintEntry | undefined} entry
+	 * @param {Makers} makers
+	 * @returns {string}
+	 */
+	function onlyMaker(entry, makers) {
+		const wore = entry?.models || [];
+		const found = Object.entries(makers).find(([, models]) => wore.length && wore.every((model) => models.includes(model)));
+		return found ? found[0] : "";
+	}
+
+	// Which published value to draw: where makers publish different values for one code, a car is drawn in its own
+	// maker's. With no car (a code page), a code that only one maker's models wore is that maker's.
 	/**
 	 * @param {PaintEntry | undefined} entry
 	 * @param {string | undefined} make
+	 * @param {Makers} [makers]
 	 * @returns {{base: RGB | null, source: string}}
 	 */
-	function paintValue(entry, make) {
-		const dodge = parseHex(entry?.dodge_hex);
-		const stealthOnly = Array.isArray(entry?.models) && entry.models.length === 1 && entry.models[0] === "Stealth";
-		if (dodge && (make === "Dodge" || (!make && stealthOnly))) return { base: dodge, source: /** @type {PaintEntry} */ (entry).dodge_source || "" };
+	function paintValue(entry, make, makers = {}) {
+		const maker = make || onlyMaker(entry, makers);
+		const own = maker ? parseHex(makersOwn(entry, maker, "hex")) : null;
+		if (own) return { base: own, source: makersOwn(entry, maker, "source") };
 		return { base: parseHex(entry?.hex), source: entry?.source || "" };
 	}
 
@@ -240,44 +262,43 @@
 	// than the table) and the car's make. `status` is "sourced" with a published hex, "derived" with an
 	// approximate value derived from named evidence (it says so); otherwise the swatch is the neutral
 	// "colour not on file" panel and never a guess.
-	// The paint's name: a car's own brand's name (Dodge's for a Stealth); with no car, both brands' names when they
-	// differ, since one paint is one swatch (operator 2026-10-27: same colour, merged, both names).
+	// The paint's name: its own maker's for a car; with no car, every maker's where they differ, since one paint is one
+	// swatch.
 	/**
 	 * @param {PaintEntry | undefined} entry
 	 * @param {string | undefined} make
+	 * @param {Makers} [makers]
 	 * @returns {string}
 	 */
-	function paintName(entry, make) {
-		const mitsubishi = entry?.mitsubishi_name || "";
-		const dodge = entry?.dodge_name || "";
-		if (make === "Dodge") return dodge || mitsubishi || entry?.name || "";
-		if (make === "Mitsubishi") return mitsubishi || dodge || entry?.name || "";
-		if (mitsubishi && dodge && mitsubishi !== dodge) return `${mitsubishi} / ${dodge}`;
-		return mitsubishi || dodge || entry?.name || "";
+	function paintName(entry, make, makers = {}) {
+		const names = [...new Set(Object.keys(makers).map((maker) => makersOwn(entry, maker, "name")))].filter(Boolean);
+		if (make && make in makers) return makersOwn(entry, make, "name") || names[0] || entry?.name || "";
+		return names.join(" / ") || entry?.name || "";
 	}
 
-	// Where paintName's answer comes from: Dodge's names from its brochure say so (up to the comma), no other does.
+	// Where paintName's answer comes from: a maker's name that has a source says so (up to the comma).
 	/**
 	 * @param {PaintEntry | undefined} entry
 	 * @param {string} make
 	 * @returns {string}
 	 */
 	function paintNameSource(entry, make) {
-		const cited = make === "Dodge" && entry?.dodge_name ? entry.dodge_name_source : "";
-		return cited?.split(",")[0] || "Not recorded";
+		const cited = make && makersOwn(entry, make, "name") ? makersOwn(entry, make, "name_source") : "";
+		return cited.split(",")[0] || "Not recorded";
 	}
 
 	/**
 	 * @param {PaintEntry | undefined} entry
 	 * @param {string | null | undefined} description
 	 * @param {string} [make]
+	 * @param {Makers} [makers]
 	 * @returns {Swatch}
 	 */
-	function paintSwatch(entry, description, make = "") {
+	function paintSwatch(entry, description, make = "", makers = {}) {
 		const named = description && description !== "MISSING" ? description : "";
-		const name = named || paintName(entry, make);
+		const name = named || paintName(entry, make, makers);
 		const finish = finishFromName(named) || entry?.finish || finishFromName(name) || "solid";
-		const { base, source } = paintValue(entry, make);
+		const { base, source } = paintValue(entry, make, makers);
 		if (!base) {
 			return { kind: "paint", status: "missing", name, finish, label: NOT_ON_FILE, base: /** @type {RGB} */ (parseHex(NEUTRAL)), flake: null, params: null };
 		}

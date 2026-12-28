@@ -1,6 +1,7 @@
 {% extends "vin_storyteller/templates/pages/lostvins.html" %}
 {#- SPDX-License-Identifier: AGPL-3.0-or-later. The Lost VINs page's wording for the 3000GT, Stealth and
     GTO; its layout is the page it extends. Text goes through _() so it can be translated later. -#}
+{% set storyteller_example = 'JA3AM84J3NY000001' %}
 {% block kicker %}3000GT &middot; Stealth &middot; GTO{% endblock %}
 {% block send_tag %}<strong>{{ _("Send a photo of the VIN tag") }}</strong> {{ _("(the door sticker or the build plate under the hood, the one with the paint, trim and option codes) with {0}, or by email to {1}, with anything else you know about the car: its colour, options and history.").format('<a href="#vst-lost-report-h">' + _("the form below") + '</a>', '<a class="vst-lost-address" href="mailto:lostvin@3shub.ca">lostvin@3shub.ca</a>') }}{% endblock %}
 {% block ranges_note %}{{ _("Every run of serial numbers the factory records skip, for the North American, Australian and Japanese cars, by model year. Open a year to see its ranges. A range written with {0} stands for the characters that vary from car to car; a Japanese GTO's range is of chassis numbers.").format('<code>*</code>') }}{% endblock %}

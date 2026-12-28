@@ -21,7 +21,8 @@ from werkzeug.wrappers import Request
 import frappe
 from frappe.tests import IntegrationTestCase
 from vin_storyteller import platforms
-from vin_storyteller.tests.cars_3s.updates import migrate
+from vin_storyteller.migrations import migrate_platform
+from vin_storyteller.tests.cars_3s.platform import THREE_S
 from vin_storyteller.tests.production_record import add_history, load_caps
 
 
@@ -104,7 +105,7 @@ class ProductionRecordTestCase(IntegrationTestCase):
 		with closing(admin_connection()) as connection:
 			load_caps(connection, "mariadb")
 			if cls.migrated:
-				migrate(connection, "mariadb")
+				migrate_platform(connection, "mariadb", THREE_S)
 				add_history(connection, "mariadb")
 
 	@classmethod

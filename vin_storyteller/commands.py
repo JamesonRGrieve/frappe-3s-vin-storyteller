@@ -2,7 +2,7 @@
 """Production-record maintenance from bench, with admin credentials from the environment only:
 
 - `bench --site <site> vin-storyteller-migrate [--platform <key>]`: apply pending schema migrations, to every
-  platform's record or to one.
+  platform's record or to one, and count its cars anew for the statistics page. Run it after every load of data.
 
 - `bench --site <site> vin-storyteller-example [--cars <n>] [--remove]`: made-up cars with their pages, on a site with no
   real ones. They go into the site's own database, so this one needs no credentials.
@@ -93,11 +93,14 @@ def on_records[T](
 )
 @pass_context
 def migrate_production_record(context: _dict[str, object], platform: str) -> None:
-	"""Apply pending VIN Storyteller schema migrations."""
+	"""Apply pending VIN Storyteller schema migrations, and count the cars anew for the statistics page."""
 	from vin_storyteller.migrations import migrate_platform
+	from vin_storyteller.summary import make_summary
 
 	def migrated(of: Platform, connection: Connection) -> tuple[str, list[str]]:
-		return of.key, migrate_platform(connection, "mariadb", of)
+		ran = migrate_platform(connection, "mariadb", of)
+		make_summary(connection, "mariadb", of)
+		return of.key, ran
 
 	every = on_records(context, migrated, lambda: [_of_key(platform)] if platform else _every())
 	for key, ran in every:

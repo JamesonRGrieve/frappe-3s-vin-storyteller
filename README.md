@@ -408,6 +408,9 @@ that app's: `vin_storyteller_3s/templates/includes/...`.
 3. **Migrate the schema**: `bench --site <site> vin-storyteller-migrate`. The command needs a user allowed to
    `ALTER` and `CREATE`, given only through the environment (`VIN_STORYTELLER_DB_ADMIN_USER`,
    `VIN_STORYTELLER_DB_ADMIN_PASSWORD`), never in site config or on the command line.
+   It also counts the cars for the statistics page, which reads those counts instead of the whole record. So run it
+   after every load of data too; until then the page counts anew on a visit when cars were added.
+
 4. **Site config** (`site_config.json`):
 
    | Key | Default |

@@ -63,7 +63,9 @@ class TestCommands(ProductionRecordTestCase):
 		with self.admin_environment():
 			ran = self.invoke(commands.migrate_production_record)
 			self.assertEqual(ran.exit_code, 0, ran.output)
-			self.assertEqual(ran.output.strip(), "applied: " + ", ".join(path.stem for path in available()))
+			files = [*(path.stem for path in available()), "shared/0002_production_summary"]
+			self.assertEqual(ran.output.strip(), "applied: " + ", ".join(files))
+			self.assertEqual(self.query("SELECT Cars FROM SummaryStamp"), [(len(CARS),)])
 			self.assertEqual(self.invoke(commands.migrate_production_record).output.strip(), "up to date")
 
 	def test_a_platforms_app_works_on_its_own_record(self) -> None:

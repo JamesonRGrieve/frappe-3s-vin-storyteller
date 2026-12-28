@@ -18,6 +18,7 @@ from vin_storyteller.example import record
 from vin_storyteller.example.platform import EXAMPLE
 from vin_storyteller.messages import _
 from vin_storyteller.migrations import SCHEMA_DIR, available, migrate_platform
+from vin_storyteller.summary import make_summary
 
 if TYPE_CHECKING:
 	from collections.abc import Callable
@@ -82,6 +83,7 @@ def put_on(cars: int = record.CARS) -> list[str]:
 	with closing(_connection()) as connection:
 		migrate_platform(connection, "mariadb", EXAMPLE)
 		record.load(connection, "mariadb", cars)
+		make_summary(connection, "mariadb", EXAMPLE)
 	for route, (title, template) in PAGES.items():
 		page = {
 			"doctype": "Web Page",

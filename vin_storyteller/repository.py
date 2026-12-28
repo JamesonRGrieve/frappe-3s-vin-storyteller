@@ -799,16 +799,25 @@ class ProductionRecords:
 	# The production statistics page (stats.py): factory-record cars only, every model and market.
 
 	def stats_rows(self) -> tuple[StatsRow, ...]:
-		"""Factory-record cars grouped by every dimension the stats page counts by."""
+		"""Factory-record cars grouped by every dimension the stats page counts by: as counted after the last load
+		(summary.py), or counted now where cars were added since."""
 		columns = (
 			"p.ModelYear, p.Model, m.Manufacturer, m.Model, m.Trim, p.ModelCode, p.Classification, p.Equipment, "
-			"p.Exterior, p.Interior, SUBSTR(p.DateOfManufacture, 1, 4), SUBSTR(p.VIN, 1, 1)"
+			"p.Exterior, p.Interior"
 		)
-		rows = self._rows(
-			f"SELECT {columns}, COUNT(*) FROM Production p LEFT JOIN Model m ON m.ModelCode = p.Model "
-			f"WHERE p.{self.factory} GROUP BY {columns}",
-			self.platform.factory_sources,
-		)
+		if self._summary_is_new():
+			rows = self._rows(
+				f"SELECT {columns}, p.BuiltMonth, p.VinRegion, p.Cars FROM ProductionSummary p "
+				"LEFT JOIN Model m ON m.ModelCode = p.Model",
+				(),
+			)
+		else:
+			columns += ", SUBSTR(p.DateOfManufacture, 1, 4), SUBSTR(p.VIN, 1, 1)"
+			rows = self._rows(
+				f"SELECT {columns}, COUNT(*) FROM Production p LEFT JOIN Model m ON m.ModelCode = p.Model "
+				f"WHERE p.{self.factory} GROUP BY {columns}",
+				self.platform.factory_sources,
+			)
 		return tuple(
 			StatsRow(
 				year or "",
@@ -840,6 +849,12 @@ class ProductionRecords:
 				vin_region,
 				n,
 			) in rows
+		)
+
+	def _summary_is_new(self) -> bool:
+		"""Whether the counts were made after the newest car was loaded. A record that was emptied has none."""
+		return bool(
+			self._rows("SELECT 1 FROM SummaryStamp WHERE NewestCar = (SELECT MAX(ID) FROM Production)", ())
 		)
 
 	def stats_catalogue(self) -> Catalogue:

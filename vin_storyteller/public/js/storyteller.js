@@ -477,7 +477,7 @@
 		const button = element("button", "vst-print", __("What does it mean?"));
 		const answer = element("div", "vst-label-answer");
 		input.id = `vst-label-${field.key}`;
-		input.maxLength = 30;
+		input.maxLength = 24;
 		input.autocomplete = "off";
 		label.htmlFor = input.id;
 		button.type = "submit";

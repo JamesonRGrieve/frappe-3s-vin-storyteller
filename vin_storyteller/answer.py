@@ -88,7 +88,7 @@ def answer(
 # A code that the owner reads off the car's own label.
 CODE_NOT_TYPED = _lt("Type the code as the label shows it.")
 CODE_NOT_IN_SOURCES = _lt("That code isn't in our sources.")
-CODE_MAX = 30
+CODE_MAX = 24  # CodeMeaning.Code
 
 
 def meaning_answer(

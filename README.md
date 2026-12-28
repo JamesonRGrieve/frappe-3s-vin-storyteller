@@ -491,7 +491,8 @@ Some cars have no factory record that lists them one by one. A platform's profil
 - **its parts**: what each piece of the number means. A piece nobody can explain is shown as such.
 - **its range**: the runs of serials it falls in, from the table `NumberRange`. Where sources disagree, each is shown.
 - **codes from the car's own label**: the owner types one, and `CodeMeaning` says what each source calls it. A source for
-  other model years of the same generation is shown with its years, never as confirmed. Nothing typed is kept.
+  other model years of the same generation is shown with its years, never as confirmed. The app stores nothing typed there; the web server's log
+  has it, as it has every address.
 
 Every line names its source and says when it isn't confirmed. Nothing is counted: a range's width isn't a number of cars
 built. The platform's own data files fill both tables.

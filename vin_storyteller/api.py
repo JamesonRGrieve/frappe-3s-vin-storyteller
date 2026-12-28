@@ -155,7 +155,7 @@ def tell(vin: str = "", name: str = "", platform: str = "") -> dict[str, object]
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def meaning(vin: str = "", field: str = "", code: str = "", platform: str = "") -> dict[str, object]:
-	"""What a code on the car's own label means. Nothing typed is stored."""
+	"""What a code on the car's own label means. The app stores nothing of it."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	cars = of_request(platform)
 	try:

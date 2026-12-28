@@ -36,7 +36,9 @@ def told(number: str, open_records: Opened) -> dict[str, object]:
 	return cast("dict[str, object]", reply["explanation"])
 
 
-def meant(code: str, open_records: Opened, number: str = "FL 1234", field: str = "paint") -> dict[str, object]:
+def meant(
+	code: str, open_records: Opened, number: str = "FL 1234", field: str = "paint"
+) -> dict[str, object]:
 	return meaning_answer(number, field, code, LOOP, open_records, DB_ERRORS)
 
 
@@ -85,7 +87,13 @@ def test_a_code_means_what_its_generations_sources_say(open_records: Opened) -> 
 	assert (reply["status"], reply["code"]) == ("found", "19")
 	# The red of the other generation and the row without a year aren't shown; another year's is never confirmed.
 	assert reply["meanings"] == [
-		{"meaning": "Old white", "correction": "", "source": "Paint card", "status": "confirmed", "only_years": ""},
+		{
+			"meaning": "Old white",
+			"correction": "",
+			"source": "Paint card",
+			"status": "confirmed",
+			"only_years": "",
+		},
 		{
 			"meaning": "Cream",
 			"correction": "Old white",

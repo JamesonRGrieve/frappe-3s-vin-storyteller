@@ -61,7 +61,7 @@
  *   `placeholders` and `modelCode` are as in the app's Platform
  */
 /**
- * @typedef {{model: string, model_year: string, built_from: string, built_to: string, note: string, no_car: boolean,
+ * @typedef {{model: string, model_year: string, built_from: string, built_to: string, what_changed: string, disagreement: string,
  *   approximate: boolean, source: string, status: string}} NumberRange A run of serials that the car's falls in
  */
 /** @typedef {{label: string, text: string, meaning: string, source: string}} NumberPart A piece of the number */
@@ -778,7 +778,7 @@
 
 	// --- a car that no factory record lists: what its number says ---
 
-	const STATUSES = { reported: __("reported, not confirmed"), unconfirmed: __("not confirmed") };
+	const STATUSES = { decoded: __("from a VIN decoder: it doesn't show that such a car was built"), reported: __("reported, not confirmed"), unconfirmed: __("not confirmed") };
 	/**
 	 * Where a line comes from, and how sure it is when it isn't confirmed.
 	 * @param {string} source
@@ -793,11 +793,12 @@
 	 * @returns {string}
 	 */
 	function rangeText(range) {
-		if (range.no_car) return [__("No car was built with this number."), range.note].filter(Boolean).join(" ");
+		const notes = [range.what_changed, range.disagreement && __("Sources differ: {0}", [range.disagreement])];
+		if (!range.model) return [__("No car was given this number"), ...notes].filter(Boolean).join(". ");
 		const span = range.built_to && range.built_to !== range.built_from ? `${range.built_from} – ${range.built_to}` : range.built_from;
 		const built = span && (range.approximate ? __("built from about {0}", [span]) : __("built {0}", [span]));
 		const car = [range.model_year, range.model].filter(Boolean).join(" ");
-		return [[car, built].filter(Boolean).join(", "), range.note].filter(Boolean).join(". ");
+		return [[car, built].filter(Boolean).join(", "), ...notes].filter(Boolean).join(". ");
 	}
 
 	/**

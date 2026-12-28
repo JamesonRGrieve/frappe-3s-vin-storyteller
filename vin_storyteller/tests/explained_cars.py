@@ -24,7 +24,9 @@ def read(number: str) -> ReadNumber:
 	assert found
 	prefix, serial, suffix = found["prefix"], int(found["serial"]), found["suffix"]
 	if suffix == "E":
-		return ReadNumber(number, not_a_car="That is an engine's number. The car's own is on the bulkhead plate.")
+		return ReadNumber(
+			number, not_a_car="That is an engine's number. The car's own is on the bulkhead plate."
+		)
 	return ReadNumber(
 		display=f"{prefix} {serial} {suffix}".strip(),
 		parts=(
@@ -55,7 +57,20 @@ LOOP = replace(
 )
 RANGES = (
 	("FL", 1, 4999, "Loop", "1961", "1960-10", "1961-09", "", 0, 0, "Works ledger", "confirmed"),
-	("FL", 1000, 1999, "Loop", "1961", "1961", "", "First with the wide wheels", 0, 1, "Club register", "reported"),
+	(
+		"FL",
+		1000,
+		1999,
+		"Loop",
+		"1961",
+		"1961",
+		"",
+		"First with the wide wheels",
+		0,
+		1,
+		"Club register",
+		"reported",
+	),
 	("FL", 5000, 5999, "", "", "", "", "The plant moved.", 1, 0, "Works ledger", "confirmed"),
 )
 MEANINGS = (
@@ -71,5 +86,8 @@ FILL = (
 		"Source, Status)",
 		RANGES,
 	),
-	("CodeMeaning (Field, Code, Meaning, FirstYear, LastYear, AppliesTo, Correction, Source, Status)", MEANINGS),
+	(
+		"CodeMeaning (Field, Code, Meaning, FirstYear, LastYear, AppliesTo, Correction, Source, Status)",
+		MEANINGS,
+	),
 )

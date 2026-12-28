@@ -48,19 +48,21 @@ class Explains:
 	"""How a platform without a factory record explains a number."""
 
 	read: Callable[[str], ReadNumber]  # from the number as NumberKind.parse gives it
-	same_generation: Callable[[str, str], bool]  # whether a code read in one model year may be shown for the other
+	same_generation: Callable[
+		[str, str], bool
+	]  # whether a code read in one model year may be shown for the other
 	fields: tuple[LabelField, ...] = ()
 	not_said: str = ""  # marked with _lt: what the number doesn't say, and where the owner reads it
 
 
 @dataclass(frozen=True)
 class NumberRange:
-	model: str
+	model: str  # "" for numbers that no car was given
 	model_year: str
 	built_from: str  # as exactly as the source has it: a year, a month or a day
 	built_to: str
-	note: str
-	no_car: bool  # these numbers were never used
+	what_changed: str
+	disagreement: str  # where sources differ, and how
 	approximate: bool
 	source: str
 	status: str

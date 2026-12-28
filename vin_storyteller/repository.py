@@ -356,13 +356,13 @@ class ProductionRecords:
 	def number_ranges(self, prefix: str, serial: int) -> tuple[NumberRange, ...]:
 		"""Every run of serials that holds this one, the narrowest first."""
 		rows = self._rows(
-			"SELECT Model, ModelYear, BuiltFrom, BuiltTo, Note, NoCar, Approximate, Source, Status FROM NumberRange "
+			"SELECT Model, ModelYear, BuiltFrom, BuiltTo, WhatChanged, Disagreement, Approximate, Source, Status FROM NumberRange "
 			"WHERE Prefix = %s AND FirstSerial <= %s AND LastSerial >= %s ORDER BY LastSerial - FirstSerial, ID",
 			(prefix, serial, serial),
 		)
 		return tuple(
-			NumberRange(model, year, first, last, note, bool(no_car), bool(about), source, status)
-			for model, year, first, last, note, no_car, about, source, status in rows
+			NumberRange(model, year, first, last, changed, disagreement, bool(about), source, status)
+			for model, year, first, last, changed, disagreement, about, source, status in rows
 		)
 
 	def code_meanings(self, field: str, code: str, applies_to: str) -> tuple[CodeRow, ...]:

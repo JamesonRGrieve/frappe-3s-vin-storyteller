@@ -50,11 +50,35 @@ def test_touch_screens_get_44px_tap_targets() -> None:
 	"""Screen Standard rule 21: on a touch screen every link and control is at least 44 px tall."""
 	story = coarse_block("storyteller.css")
 	stats = coarse_block("stats.css")
-	for target in (".vst-code-nav a", ".vst-code-link", ".vst-print", ".vst-actions a"):
+	for target in (".vst-code-nav a", ".vst-code-link", ".vst-print", ".vst-chart-view", ".vst-actions a"):
 		assert target in story
 	for target in (".vst-stats-chip span", ".vst-lost-send", ".vst-stats-reset", ".vst-help-button::after"):
 		assert target in stats
 	assert "min-height: 44px" in story and "min-height: 44px" in stats
+
+
+def test_no_colour_name_is_set_twice_on_the_card() -> None:
+	"""The tiers' dark grey took the name of the text's light one, so the later rule dimmed the text everywhere."""
+	named = [
+		name
+		for selector, body in rules("storyteller.css")
+		if selector == ".vst"
+		for name in re.findall(r"(--[\w-]+)\s*:", body)
+	]
+	assert {"--vst-grey", "--vst-tier-grey"} <= set(named)
+	assert sorted(named) == sorted(set(named))
+
+
+def test_only_a_told_story_prints_as_the_build_sheet() -> None:
+	"""The print rules left everything but the sheet out on every page, so stats, code and Lost VINs pages printed blank."""
+	text = (CSS / "storyteller.css").read_text()
+	printed = text[text.index("@media print {") :]
+	blocks = re.findall(r"\n\t([^{}\n]+)\{([^{}]*)\}", printed)
+	hiding = [head for head, body in blocks if "display: none" in body]
+	assert len(hiding) == 1 and hiding[0].startswith("body:has(.vst-sheet[data-filled]) ")
+	assert "print-color-adjust: exact" in printed
+	script = (APP_ROOT / "vin_storyteller" / "public" / "js" / "storyteller.js").read_text()
+	assert script.count("dataset.filled") == 2  # set when a story fills the sheet, taken away with the story
 
 
 def test_a_phone_sees_the_form_without_scrolling_past_the_header() -> None:

@@ -177,11 +177,12 @@ def _material_from_description(description: str) -> str:
 	return ""
 
 
-MATERIAL_SOURCES = frozenset({"document", "listings"})
+MATERIAL_SOURCES = frozenset({"document", "listings", "options"})
 
 
 def interior_materials(rows: Iterable[Mapping[str, str]]) -> dict[str, Decision]:
-	"""code -> leather or cloth from a car's factory document or its sellers' agreeing words (interior_materials.tsv)."""
+	"""code -> leather or cloth from a car's factory document, its sellers' agreeing words or its cars' own option lists
+	(interior_materials.tsv). Lists count only where all of them name leather: leather can be standard and unlisted."""
 	materials: dict[str, Decision] = {}
 	for row in rows:
 		code = (row.get("code") or "").strip().upper()

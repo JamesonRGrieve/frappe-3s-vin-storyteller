@@ -21,6 +21,10 @@ class TestLostVINReport(ProductionRecordTestCase):
 		self.assertEqual(report.get("status"), "New")
 		self.assertIsNone(report.get("closed_on"))
 		report.set("status", "Added")
+		with self.assertRaises(frappe.ValidationError):
+			report.save(ignore_permissions=True)
+		report.reload()
+		report.update({"status": "Added", "record": VIN})
 		report.save(ignore_permissions=True)
 		closed = report.get("closed_on")
 		self.assertIsNotNone(closed)

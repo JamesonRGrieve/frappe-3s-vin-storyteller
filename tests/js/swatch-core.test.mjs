@@ -99,6 +99,13 @@ test("paintSwatch: the story's description names it and sets the finish when it 
 	assert.equal(core.paintSwatch({ hex: "#3060A0" }, "").finish, "solid");
 });
 
+test("paintSwatch says where the name it brings comes from", () => {
+	const entry = { hex: "#182D58", mitsubishi_name: "Danube Blue Mica", dodge_name: "Dark Blue Pearl", dodge_name_source: "1994 Dodge Stealth brochure, Exterior Colors chart" };
+	assert.equal(core.paintSwatch(entry, "MISSING", "Dodge").nameSource, "1994 Dodge Stealth brochure");
+	assert.equal(core.paintSwatch(entry, "MISSING", "Mitsubishi").nameSource, "Not recorded");
+	assert.equal(core.paintSwatch({ hex: "#112233", dodge_name: "Blue" }, "MISSING", "Dodge").nameSource, "Not recorded");
+});
+
 test("derivedFlake: metallic lifts toward white; a white pearl gets a warm tint", () => {
 	const base = core.parseHex("#204080");
 	assert.ok(core.luminance(core.derivedFlake(base, "metallic")) > core.luminance(base));

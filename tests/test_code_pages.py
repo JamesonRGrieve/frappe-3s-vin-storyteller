@@ -75,6 +75,21 @@ def test_a_colour_not_on_record_pairs_as_no_code(
 	assert Pairing("", MISSING, 1) in cast(CodePage, records.code_page("interior", "12A")).pairings
 
 
+def test_a_paint_known_only_by_its_a_form_pairs_by_name(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
+	connection.execute(
+		"INSERT INTO PaintAlias (Code, PaintCode, Source) VALUES ('RA5', 'R25', 'ASA USA 2007')"
+	)
+	connection.execute(
+		"INSERT INTO Production (SerialNumber, VIN, Model, ModelCode, Classification, Equipment, Exterior, Interior, "
+		"DateOfManufacture, ModelYear, Provenance) VALUES ('MY003001', 'JA3XE74C0MY003001', 'M1', 'Z16A', 'MNGFL7M', "
+		"'XA1', 'RA5', '77Z', '90081', '91', 'CAPS 1999')"
+	)
+	page = cast(CodePage, records.code_page("interior", "77Z"))
+	assert page.pairings == (Pairing("R25", "Morocco Red", 1),)
+
+
 def test_an_option_page_is_per_chassis_model_code(records: ProductionRecords) -> None:
 	page = cast(CodePage, records.code_page("option", "XA1", "Z16A"))
 	assert (page.code, page.model_code, page.description, page.total) == ("XA1", "Z16A", "Leather", 6)

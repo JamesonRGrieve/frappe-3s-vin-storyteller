@@ -48,5 +48,11 @@ pvc_personal_data: list[dict[str, object]] = [
 		"doctype": "Lost VIN Report",
 		"person": ["email"],
 		"fields": ["reporter_name", "email", "details", "photo"],
-	}
+	},
+	# The log of stories told knows a visitor only by the name they typed, so a person decides whose a lookup is.
+	{
+		"look_through": "Open the report Stories Told and search for the person's name. It lists the cars looked up in the"
+		" VIN Storyteller, each with the name the visitor typed, so decide whether it is the same person. For a copy,"
+		" give them what is theirs. For an erasure, choose Kept: the site's owner ordered that this log is kept."
+	},
 ]

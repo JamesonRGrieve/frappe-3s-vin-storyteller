@@ -70,6 +70,7 @@ from vin_storyteller.story import (
 	paint_names,
 	safe_url,
 	tally,
+	told_search,
 	year_code,
 )
 
@@ -94,6 +95,7 @@ LANGUAGE = "en"
 CODE_COLUMNS = {"paint": "p.Exterior", "interior": "p.Interior"}
 INDEX_COLUMNS = {"paint": "p.Exterior", "interior": "p.Interior", "option": "p.Equipment"}
 LABEL_TABLES = {"interior": ("Interior", "InteriorCode"), "option": ("Equipment", "EquipmentCode")}
+TOLD_MAX = 500  # logged lookups one search shows
 # Where the names on the stats page come from, by what is named.
 NAME_SOURCES = {
 	"models": "SELECT DISTINCT Provenance FROM Model",
@@ -673,6 +675,9 @@ class ProductionRecords:
 				if entry[1] == MISSING:
 					entry[1] = paint_names(m, d)[0]
 				entry[2] = cast("int", entry[2]) + int(n)
+			for entry in merged.values():  # every car under the "A" form, whose own row has no name
+				if entry[1] == MISSING and (named := self.paint_row(str(entry[0]))):
+					entry[1] = paint_names(named[0], named[1])[0]
 			found = [cast("tuple[str, str, int]", tuple(e)) for e in merged.values()]
 		else:
 			return ()
@@ -892,7 +897,9 @@ class ProductionRecords:
 		)
 
 	def _sources(self, query: str) -> tuple[str, ...]:
-		return tuple(sorted(source for (source,) in self._rows(query, ()) if source))
+		"""Each source once; a name found in two catalogues names both ("ASA Japan 2008, ASA USA 2007")."""
+		named = (part for (source,) in self._rows(query, ()) for part in (source or "").split(", "))
+		return tuple(sorted({source for source in named if source}))
 
 	# Car search on the stats page (search.py): every provenance, full VINs, region named as the charts name it.
 
@@ -1039,6 +1046,25 @@ class ProductionRecords:
 			tuple(params),
 		)
 		return tuple(missing_entry(row, whole if named else "") for row in rows)
+
+	def stories_told(self, raw: str) -> tuple[tuple[str, str, str], ...]:
+		"""The logged lookups (time, VIN, name) of a whole VIN or of a part of a name, newest first; none without
+		enough to search for (told_search)."""
+		wanted = told_search(raw)
+		if not wanted:
+			return ()
+		kind, word = wanted
+		where = "VIN = %s"
+		if kind == "Name":
+			where = "Name LIKE %s ESCAPE '!'"
+			for special in "!%_":
+				word = word.replace(special, f"!{special}")
+			word = f"%{word}%"
+		rows = self._rows(
+			f"SELECT Time, VIN, Name FROM StoriesTold WHERE {where} ORDER BY Time DESC, ID DESC LIMIT %s",
+			(word, TOLD_MAX),
+		)
+		return tuple((str(at), vin.strip(), name) for at, vin, name in rows)
 
 	def record_story(self, vin: str, name: str, at: datetime) -> None:
 		"""Log a story told, as the original storyteller did: the VIN, the visitor's name, the hour and the time."""

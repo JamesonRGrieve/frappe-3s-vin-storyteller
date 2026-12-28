@@ -69,7 +69,7 @@ The code tables (`public/data/swatches.json`) are rebuilt with
   Dodge car is drawn in Dodge's (`render(..., { make })`, `data-make`); a code page draws a Stealth-only code in
   Dodge's, any other in Mitsubishi's. A code with no published value or name may be `derived` from evidence that
   names its colour (BA4/HA8 = B34/H28 on the 1993 Stealth R/T grades; W9X = the white/black patrol-car GTOs); it
-  is captioned "approximate colour" and records its derivation (operator, 2026-10-27).
+  is captioned "approximate colour" and records its derivation.
 - **Interior material:** the description if it says leather or cloth; else a car's factory document (window sticker,
   equipment list) or its sellers' agreeing words (`interior_materials.tsv`); else, for GTOs, Mitsubishi's leather option
   K03 on every car with the code (or on none); else the code's last letter, when at least 90% of the decided cars
@@ -80,7 +80,7 @@ The code tables (`public/data/swatches.json`) are rebuilt with
   *catalogue* (the colour ASA's parts catalogue gives the trim parts specific to the code), or
   *letter* (the US trim letter: H/W charcoal, T tan, U red, D ivory; shown as *likely*). Otherwise the
   neutral panel. Where `interior_sampled.tsv` has a colour measured from listing photos of cars with the code, that
-  colour is drawn instead, captioned with the number of cars (operator 2026-10-27: sampled everywhere).
+  colour is drawn instead, captioned with the number of cars.
 
 ## API
 
@@ -106,14 +106,14 @@ total, tier, description}`, rarest first), `rarest` (the top tier or null), and 
 positions and totals count within). The story's identical-car, same-period and same-month counts each link to the
 stats page's search for exactly those cars (`storyteller-core.js` `exploreHref`), whose totals equal the counts.
 
-**Build sheet** (card 391): *Print build sheet* on a story prints only a one-page sheet of the car's factory record
+**Build sheet**: *Print build sheet* on a story prints only a one-page sheet of the car's factory record
 (key, model year, model, grade, colours, option code and contents, build date, positions, record source) with a
 reference and a QR code. The reference is `3SH-` and the first 8 hex digits of a SHA-256 of the key and every printed
 factory field (`referenceSource`); the story shows it too, so anyone holding a sheet can scan the code (the story's
 address) and check the reference still matches. The QR library (`vendor/qrcode-generator.js`, MIT) loads only when
 printing.
 
-**Share card** (card 391): *Share* on a story shares (or copies) `GET /api/method/vin_storyteller.api.share?vin=<key>`,
+**Share card**: *Share* on a story shares (or copies) `GET /api/method/vin_storyteller.api.share?vin=<key>`,
 a small page with Open Graph and Twitter card tags that sends people on to `/storyteller?vin=<key>`. Its image,
 `GET /api/method/vin_storyteller.api.share_image?vin=<key>`, is a 1200x630 PNG drawn with Pillow (`share.py`). Left:
 the car's name, build date, place in the model year, its rarest run (one line: "1 of 20 in this exact specification")
@@ -121,7 +121,7 @@ and its **factory options**, the items its option code fits plus part-level feat
 names wrapping, and "+N more" past the space ("Not yet decoded" / "Not recorded" otherwise). Right: its paint over its
 interior, each chip under its name and code. The interior chip is perforated leather, cloth weave or plain, in the
 colour the animated swatch uses (`share.interior_look` follows `swatch-core.js` `interiorSwatch`; an unnamed interior
-is named by its colour and material, e.g. "Red leather"). Card 390 will add a factory render of the car. The interior tones are one table, `swatches.INTERIOR_TONES`, shipped in
+is named by its colour and material, e.g. "Red leather"). The interior tones are one table, `swatches.INTERIOR_TONES`, shipped in
 `swatches.json` as `interior_tones` for both the swatches and the card. Both
 take any key the storyteller does, are never logged and never count as a lookup (they show only the story's
 headline); they count apart, `SHARES_PER_WINDOW` (600) an hour per client, and the image is cached per key for an
@@ -135,7 +135,7 @@ model year and model line; the first and last build; for a paint, its interiors 
 and for an option code, what Mitsubishi's catalogue says it fits per grade and model year (ASA, so GTOs only).
 An option code means something per chassis model code (Z11A, Z15A, Z16A), so its page is per model code. Each
 kind has an index page too, and a story's exterior, interior and equipment rows link to their code pages. The paint and
-interior index pages open as a **colour chart** (card 391): a card per paint or interior with its animated swatch
+interior index pages open as a **colour chart**: a card per paint or interior with its animated swatch
 (`swatch.js`, drawn as each card scrolls into view), Mitsubishi and Dodge names, finish or material, model years and
 cars by model, ordered by most built, colour (greys light to dark, then by hue) or code; a paint's "A" form is shown on
 its plain code's card. *List* switches back to the table.
@@ -187,7 +187,7 @@ and checksums), so the page needs no build step or CDN.
 
 **Find cars** searches every car on record (every provenance, each labelled) by any part of its VIN or chassis
 number, or by a paint, interior or option code, together with the page's model, market, region and year filters.
-Results show full VINs (operator, 2026-11-12), 50 a page, each VIN linking to the storyteller with the VIN filled in
+Results show full VINs, 50 a page, each VIN linking to the storyteller with the VIN filled in
 (`/storyteller?vin=…`; the visitor still gives a name and submits, so stories stay counted and logged) and each paint
 and interior code to its page; a page of results downloads as CSV. `GET /api/method/vin_storyteller.api.search` takes
 `q`, `model`, `market`, `region` (comma lists), `from`, `to`, `paint`, `interior`, `option` and `page`, plus `line`
@@ -240,6 +240,10 @@ Its **Send a VIN tag** form posts to `vin_storyteller.api.report_lost_vin` (gues
 - where Privacy Compliance is installed, a report is in the copy its sender can ask for, and an erasure takes out their
   name, email, notes and photo. The VIN stays: it is the car's.
 
+The desk report **Stories Told** searches the log of lookups by a whole VIN or at least three letters of a name, for
+answering a privacy request. Only a System Manager can open it and, where Privacy Compliance is installed, a Privacy
+Officer; only a System Manager can export it. It deletes nothing.
+
 The photo is checked by its first bytes (JPEG or PNG only; the file input's `accept` makes iOS convert HEIC), at
 most 10 MB and 50 megapixels, turned upright and re-encoded from its pixels, so no EXIF (GPS), XMP or ICC data is
 kept (`lost_reports.clean_photo`). The form needs a Cloudflare Turnstile token verified by
@@ -277,8 +281,7 @@ The CAPS dump provides `Production` (one row per car) and the lookup tables `Mod
 - **`ClassificationLabel`**, **`OptionContent`**, **`OptionItem`** (migration 0006): what Mitsubishi's own catalogues
   say the codes mean, per source build and language: a model code's grade (classification) text, which option
   items an option (equipment) code fits per model, grade and model year, and each option item's text. Loaded by
-  one-off host jobs from CAPS 2004 and ASA Japan 2008 (formats: 3S Hub SOP → *Mitsubishi CAPS and ASA Data
-  Formats*).
+  one-off host jobs from CAPS 2004 and ASA Japan 2008.
 - **Label provenance** (migration 0015): where each name in the lookup tables comes from, as `Provenance` on
   `Interior`, `Equipment` and `Model`, and `MitsubishiProvenance` / `DodgeProvenance` on `Exterior`. A car's codes are
   Mitsubishi's, but neither CAPS nor ASA holds a paint or trim name, so a name nobody can cite is `Not recorded`.
@@ -317,13 +320,13 @@ stories and count in positions and totals:
   no ISO check digit) or, for 1992–94 cars, a 14-character frame number such as `DMNZ16APY00001`; the model year
   is the year letter in either.
 
-**JDM GTOs take a US model year** (migration 0011, operator 2026-11-13): Japanese-market cars have no model year
+**JDM GTOs take a US model year** (migration 0011): Japanese-market cars have no model year
 of their own, so a GTO takes the US model year whose production window its build date falls in. `ModelYearStart`
 holds each US model year's first build (1992: June 1991, 1995: May 1994, ...). A GTO takes the latest year that had
 started by its build date, the newer one where windows overlap. After US production ended (last build August 1999)
 the yearly June changeover continues, so GTOs built from June 1999 are 2000s.
 
-The **model year** position counts the whole plant's output for that year (operator 2026-11-13): every 3000GT,
+The **model year** position counts the whole plant's output for that year: every 3000GT,
 Stealth and GTO of every market, ordered by build date (2000 after 1999) and then by VIN or chassis number within a
 production period, since the markets' numbering schemes don't interleave. Every other position and total (model
 line, colours, interior, exact specification, production period and month) counts within the car's own market
@@ -371,7 +374,7 @@ not in Mitsubishi's ASA Japan record of GTOs.
 
 A car is rated on three runs within its model year: its **exact specification** (model, trim, colour,
 interior and equipment), its **colour** within its model, and its **model**. Each run's size maps to a tier
-(`story.RARITY_TIERS`, the one table the story, the stats page and the share card use; operator 2026-11-13):
+(`story.RARITY_TIERS`, the one table the story, the stats page and the share card use):
 
 | Cars in the run | Tier | Look |
 |---|---|---|

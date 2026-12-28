@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, cast
 
-from vin_storyteller.messages import _
+from vin_storyteller.messages import _, _lt
 from vin_storyteller.story import CODE_PATTERN, full_year, model_name
 
 if TYPE_CHECKING:
@@ -93,26 +93,42 @@ class SearchQuery:
 		)
 
 
+# What the page calls each field a visitor can fill or pick, for an answer that refuses it.
+FIELDS = {
+	"paint": _lt("Paint"),
+	"interior": _lt("Interior"),
+	"option": _lt("Option"),
+	"from": _lt("From"),
+	"to": _lt("To"),
+	"model": _lt("Model"),
+	"market": _lt("Market"),
+	"region": _lt("Region"),
+	"line": _lt("Model line"),
+}
+# A part of the search only the page itself sets.
+UNREADABLE = _lt("That search can't be read. Please start it again from the form.")
+
+
 def _list(params: Mapping[str, object], name: str) -> tuple[str, ...]:
 	raw = params.get(name) or ""
 	values = cast("Sequence[str]", raw) if isinstance(raw, (list, tuple)) else str(raw).split(",")
 	out = tuple(dict.fromkeys(v.strip() for v in values if v and v.strip()))
 	if len(out) > LIST_MAX:
-		raise InvalidSearch(_("too many values for {0}").format(name))
+		raise InvalidSearch(_("{0}: choose at most {1} at once.").format(_(FIELDS[name]), LIST_MAX))
 	return out
 
 
 def _code(params: Mapping[str, object], name: str) -> str:
 	code = str(params.get(name) or "").strip().upper()
 	if code and not CODE_PATTERN.match(code):
-		raise InvalidSearch(_("{0} must be a 2-4 character code").format(name))
+		raise InvalidSearch(_("{0}: type a code of 2 to 4 letters and digits.").format(_(FIELDS[name])))
 	return code
 
 
 def _built(params: Mapping[str, object], name: str) -> str:
 	built = str(params.get(name) or "").strip()
 	if built and not BUILT_PATTERN.match(built):
-		raise InvalidSearch(_("{0} must be a build month YYMM or production period YYMMP").format(name))
+		raise InvalidSearch(_(UNREADABLE))
 	return built
 
 
@@ -122,33 +138,33 @@ def parse_query(params: Mapping[str, object]) -> SearchQuery:
 	text = re.sub(r"\s+", "", str(params.get("q") or "")).upper()
 	if text and not TEXT_PATTERN.match(text):
 		raise InvalidSearch(
-			_("search text is a VIN or chassis-number fragment or a code: 2-17 letters and digits")
+			_("VIN or code: type 2 to 17 letters and digits of a VIN, a chassis number or a code.")
 		)
 	years: dict[str, str] = {}
 	for name in ("from", "to"):
 		year = str(params.get(name) or "").strip()
 		if year and not YEAR_PATTERN.match(year):
-			raise InvalidSearch(_("{0} must be a year").format(name))
+			raise InvalidSearch(_("{0}: choose a year, such as 1992.").format(_(FIELDS[name])))
 		years[name] = year
 	models = _list(params, "model")
 	if any(m not in MODEL_NAMES for m in models):
-		raise InvalidSearch(_("model must be 3000GT, Stealth or GTO"))
+		raise InvalidSearch(_("Model: choose 3000GT, Stealth or GTO."))
 	try:
 		page = max(1, int(cast("str | int", params.get("page") or 1)))
 	except ValueError as error:
-		raise InvalidSearch(_("page must be a number")) from error
+		raise InvalidSearch(_(UNREADABLE)) from error
 	lines = tuple(line.upper() for line in _list(params, "line"))
 	if any(not LINE_PATTERN.match(line) for line in lines):
-		raise InvalidSearch(_("line must be a 2-character model line code"))
+		raise InvalidSearch(_(UNREADABLE))
 	built_from, built_to = _built(params, "built_from"), _built(params, "built_to")
 	if params.get("built"):
 		built_from = built_to = _built(params, "built")
 	series = str(params.get("series") or "").strip().lower()
 	if series and series not in SERIES:
-		raise InvalidSearch(_("series must be one of {0}").format(", ".join(SERIES)))
+		raise InvalidSearch(_(UNREADABLE))
 	sort = str(params.get("sort") or "").strip().lower()
 	if sort not in SORTS:
-		raise InvalidSearch(_("sort must be one of {0}").format(", ".join(s for s in SORTS if s)))
+		raise InvalidSearch(_(UNREADABLE))
 	return SearchQuery(
 		text=text,
 		models=models,

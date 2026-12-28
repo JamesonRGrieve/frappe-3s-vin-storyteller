@@ -167,11 +167,13 @@
 			mark.dataset.swatchKind = page.kind;
 			mark.dataset.swatchCode = page.code;
 		}
-		/** @type {HTMLElement} */ (section.querySelector(".vst-code-names")).textContent = core.codeNamesText(page);
+		const names = /** @type {HTMLElement} */ (section.querySelector(".vst-code-names"));
+		names.textContent = core.codeNamesText(page);
+		linkAddress(names);
 		/** @type {HTMLElement} */ (section.querySelector(".vst-code-source")).textContent = core.codeSourceText(page);
 		/** @type {HTMLElement} */ (section.querySelector('[data-field="total"]')).textContent = core.formatNumber(page.total);
 		/** @type {HTMLElement} */ (section.querySelector('[data-field="total_label"]')).textContent =
-			`${page.total === 1 ? "car" : "cars"} built with this code in the factory records`;
+			page.total === 1 ? __("car built with this code in the factory records") : __("cars built with this code in the factory records");
 		/** @type {HTMLElement} */ (section.querySelector(".vst-code-span")).textContent = core.spanText(page);
 
 		/** @type {HTMLElement} */ (section.querySelector(".vst-code-models .vst-breakdowns")).replaceChildren(
@@ -386,6 +388,26 @@
 		return true;
 	}
 
+	// The storyteller's e-mail address inside a text becomes a link, as it is on a story.
+	/** @param {HTMLElement} text */
+	function linkAddress(text) {
+		const address = "storyteller@3shub.com";
+		const [before, after] = (text.textContent || "").split(address);
+		if (after === undefined) return;
+		const link = document.createElement("a");
+		link.href = `mailto:${address}`;
+		link.textContent = address;
+		text.replaceChildren(before || "", link, after);
+	}
+
+	// On a phone the page links scroll sideways: bring the current page's link into view, the page itself staying put.
+	/** @param {HTMLElement} root */
+	function showCurrentLink(root) {
+		const nav = /** @type {HTMLElement | null} */ (root.querySelector(".vst-code-nav"));
+		const link = /** @type {HTMLElement | null | undefined} */ (nav?.querySelector('[aria-current="page"]'));
+		if (nav && link) nav.scrollLeft += link.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+	}
+
 	/**
 	 * @param {HTMLElement} root
 	 * @param {CodeRoute} route
@@ -396,6 +418,7 @@
 		/** @type {NodeListOf<HTMLAnchorElement>} */ (root.querySelectorAll(".vst-code-nav a")).forEach((link) => {
 			if (link.dataset.kind === route.kind) link.setAttribute("aria-current", "page");
 		});
+		showCurrentLink(root);
 		try {
 			if (route.code && (await showCode(root, route))) return;
 			const reply = await fetchJson(`${root.dataset.indexEndpoint}?${new URLSearchParams({ kind: route.kind })}`);

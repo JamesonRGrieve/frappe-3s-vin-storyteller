@@ -152,7 +152,7 @@ def test_a_build_month_that_isnt_one_has_no_calendar_month() -> None:
 
 
 def test_a_filter_takes_at_most_twenty_values() -> None:
-	with pytest.raises(InvalidSearch, match="too many values for region"):
+	with pytest.raises(InvalidSearch, match="Region: choose at most 20 at once"):
 		parse_query({"region": ",".join(f"Region {i}" for i in range(21))})
 
 

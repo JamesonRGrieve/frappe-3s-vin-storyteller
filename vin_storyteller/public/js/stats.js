@@ -684,7 +684,7 @@
 					summary.firstYear === summary.lastYear ? summary.firstYear : `${summary.firstYear}–${summary.lastYear}`,
 					__("model years"),
 				);
-			tile(core.formatNumber(summary.regions), __("regions"), __("Markets and destinations the factory records name."));
+			tile(core.formatNumber(summary.regions), summary.regions === 1 ? __("region") : __("regions"), __("Markets and destinations the factory records name."));
 			tile(core.formatNumber(summary.paints), __("paint codes"), __("A paint's earlier \"A\"-form codes count as the same paint."));
 			tile(core.formatNumber(summary.interiors), __("interior codes"));
 			if (summary.total) this.renderHighlights(tile);
@@ -750,7 +750,7 @@
 			const c = this.colours;
 			const selected = new Set(this.filter.region);
 			return baseOption(c, {
-				grid: { left: 8, right: 56, top: 36, bottom: 8, containLabel: true },
+				grid: { left: 24, right: 56, top: 36, bottom: 8, containLabel: true },
 				tooltip: {
 					...baseOption(c).tooltip,
 					trigger: "item",
@@ -938,7 +938,7 @@
 			// Horizontal bars, rarest on top: nine tier names never fit side by side under a phone-width axis.
 			const rows = [...tiers].reverse();
 			return baseOption(c, {
-				grid: { left: 8, right: 64, top: 36, bottom: 8, containLabel: true },
+				grid: { left: 24, right: 64, top: 36, bottom: 8, containLabel: true },
 				tooltip: {
 					...baseOption(c).tooltip,
 					trigger: "item",
@@ -971,7 +971,7 @@
 			/** @param {{code?: string, name?: string}} v */
 			const noteOf = (v) => (!v.code ? NOT_RECORDED_NOTES[facet] : v.name === MISSING ? NO_NAME_NOTE : "") + (codeHref(facet, v.code) ? ` ${__("Click for this code's page.")}` : "");
 			return baseOption(c, {
-				grid: { left: 8, right: 56, top: 36, bottom: 8, containLabel: true },
+				grid: { left: 24, right: 56, top: 36, bottom: 8, containLabel: true },
 				tooltip: {
 					...baseOption(c).tooltip,
 					trigger: "item",
@@ -1109,7 +1109,7 @@
 			/** @param {string} name */
 			const modelOf = (name) => core.MODEL_ORDER.find((m) => name.includes(m)) || core.OTHER;
 			return baseOption(c, {
-				grid: { left: 8, right: 56, top: 36, bottom: 8, containLabel: true },
+				grid: { left: 24, right: 56, top: 36, bottom: 8, containLabel: true },
 				tooltip: { ...baseOption(c).tooltip, trigger: "item", formatter: (p) => tooltipRows(/** @type {NamedEntry} */ (entries[p.dataIndex]).value.name, [[CARS, core.formatNumber(p.value)]]) },
 				xAxis: { type: "value", ...axisStyle(c), axisLabel: { show: false }, splitLine: { show: false } },
 				yAxis: { type: "category", data: entries.map((e) => e.value.name), ...axisStyle(c), axisLabel: { color: c.text, width: this.labelWidth(260), overflow: "truncate", interval: 0 } },
@@ -1192,7 +1192,7 @@
 			const c = this.colours;
 			const reversed = [...rows].reverse();
 			return baseOption(c, {
-				grid: { left: 8, right: 64, top: 36, bottom: 8, containLabel: true },
+				grid: { left: 24, right: 64, top: 36, bottom: 8, containLabel: true },
 				tooltip: {
 					...baseOption(c).tooltip,
 					trigger: "item",
@@ -1287,7 +1287,7 @@
 			const chip = (text, clear, also = () => {}) => {
 				const button = element("button", "vst-stats-chip vst-stats-narrowed-chip", `${text}\u00a0✕`);
 				button.type = "button";
-				button.setAttribute("aria-label", `Remove: ${text}`);
+				button.setAttribute("aria-label", __("Remove: {0}", [text]));
 				button.addEventListener("click", () => {
 					const form = /** @type {SearchFormElement} */ (/** @type {SearchState} */ (this.search).section.querySelector(".vst-stats-search-form"));
 					clear.forEach((name) => {
@@ -1337,12 +1337,11 @@
 			try {
 				body = /** @type {{message?: StatsSearchReply}} */ (await fetchJson(`${this.root.dataset.searchEndpoint}?${query}`)).message;
 			} catch (error) {
-				status.textContent = /** @type {{status?: number}} */ (error).status === HTTP_TOO_MANY_REQUESTS ? MESSAGES.limited : MESSAGES.failed;
+				this.showNoResults(/** @type {{status?: number}} */ (error).status === HTTP_TOO_MANY_REQUESTS ? MESSAGES.limited : MESSAGES.failed);
 				return;
 			}
 			if (body?.status !== "found") {
-				status.textContent = body?.message || MESSAGES.failed;
-				this.showResults([], 0, 1, 1, false, [], 0);
+				this.showNoResults(body?.message || MESSAGES.failed);
 				return;
 			}
 			this.showResults(body.cars, body.total, body.page, body.pages, body.truncated, body.missing || [], body.missing_total || 0);
@@ -1351,6 +1350,16 @@
 			const exportLink = /** @type {HTMLAnchorElement} */ (section.querySelector(".vst-stats-search-export"));
 			exportLink.href = core.exportHref(/** @type {string} */ (this.root.dataset.exportEndpoint), this.filter, fields);
 			exportLink.hidden = !body.total;
+		}
+
+		// A search that failed or was refused: why, and nothing left of the search before it.
+		/** @param {string} why */
+		showNoResults(why) {
+			const { section } = /** @type {SearchState} */ (this.search);
+			this.showResults([], 0, 1, 1, false, [], 0);
+			this.showBreakdown({}, 0);
+			/** @type {HTMLElement} */ (section.querySelector(".vst-stats-search-export")).hidden = true;
+			/** @type {HTMLElement} */ (section.querySelector(".vst-stats-search-status")).textContent = why;
 		}
 
 		// How the matching cars split: a short bar list per facet; a click narrows the search to that value.
@@ -1451,7 +1460,7 @@
 			/** @type {HTMLButtonElement} */ (section.querySelector(".vst-stats-search-csv")).hidden = !cars.length;
 			const pager = /** @type {HTMLElement} */ (section.querySelector(".vst-stats-pager"));
 			pager.hidden = pages <= 1;
-			/** @type {HTMLElement} */ (pager.querySelector(".vst-stats-page-label")).textContent = `Page ${page} of ${pages}`;
+			/** @type {HTMLElement} */ (pager.querySelector(".vst-stats-page-label")).textContent = __("Page {0} of {1}", [page, pages]);
 			/** @type {HTMLButtonElement} */ (pager.querySelector('[data-page="prev"]')).disabled = page <= 1;
 			/** @type {HTMLButtonElement} */ (pager.querySelector('[data-page="next"]')).disabled = page >= pages;
 		}

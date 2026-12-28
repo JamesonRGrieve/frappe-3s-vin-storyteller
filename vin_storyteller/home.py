@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 ROLES = frozenset({EDITOR_ROLE, "System Manager"})
 OPEN = ("New", "Read")
-ORANGE, BLUE, GREEN, RED = "orange", "blue", "green", "red"
+ORANGE, BLUE, GREEN, GREY = "orange", "blue", "green", "gray"
 
 
 class Step(TypedDict):
@@ -56,7 +56,7 @@ def next_step(report: Document) -> Step:
 		say = _("Done. The car is on the record as {0}.").format(report.get("record") or report.get("vin"))
 		return {"say": say, "colour": GREEN, "then": ""}
 	if status == "Rejected":
-		return {"say": _("Rejected. Nothing more to do."), "colour": RED, "then": ""}
+		return {"say": _("Rejected. Nothing more to do."), "colour": GREY, "then": ""}
 	if status == "Read":
 		say = _("Ask {0} to add this car to the production record. Then mark it added.")
 		return {"say": say.format(administrators()), "colour": BLUE, "then": "Added"}

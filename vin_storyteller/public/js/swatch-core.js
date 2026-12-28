@@ -6,13 +6,13 @@
 /** @typedef {{r: number, g: number, b: number}} RGB A colour in 0..1 */
 /** @typedef {{h: number, s: number, l: number}} HSL */
 /** @typedef {{flakeDensity?: number, flakeSize?: number, flakeStrength?: number, pearl?: number, gloss?: number, peel?: number}} SurfaceParams */
-/** @typedef {{hex?: string, dodge_hex?: string, dodge_source?: string, source?: string, models?: string[], mitsubishi_name?: string, dodge_name?: string, name?: string, finish?: string, flake_hex?: string, approximate?: boolean, sampled?: boolean, also_codes?: string[]}} PaintEntry A paint's entry in swatches.json */
+/** @typedef {{hex?: string, dodge_hex?: string, dodge_source?: string, source?: string, models?: string[], mitsubishi_name?: string, dodge_name?: string, dodge_name_source?: string, name?: string, finish?: string, flake_hex?: string, approximate?: boolean, sampled?: boolean, also_codes?: string[]}} PaintEntry A paint's entry in swatches.json */
 /** @typedef {{description?: string, material?: string, confidence?: string, basis?: string, colour?: string, colour_confidence?: string, sampled_hex?: string, sampled_cars?: number}} InteriorEntry An interior's entry in swatches.json */
 /**
  * @typedef {{
  *   kind: "paint" | "interior", status: string, name: string, label: string, base: RGB, flake?: RGB | null,
  *   params?: SurfaceParams | null, finish?: string, approximate?: boolean, sampled?: boolean, alsoCodes?: string[],
- *   source?: string, material?: string, confidence?: string, basis?: string, colour?: string,
+ *   source?: string, nameSource?: string, material?: string, confidence?: string, basis?: string, colour?: string,
  *   colourConfidence?: string, sampledCars?: number,
  * }} Swatch What a swatch draws and says
  */
@@ -257,6 +257,17 @@
 		return mitsubishi || dodge || entry?.name || "";
 	}
 
+	// Where paintName's answer comes from: Dodge's names from its brochure say so (up to the comma), no other does.
+	/**
+	 * @param {PaintEntry | undefined} entry
+	 * @param {string} make
+	 * @returns {string}
+	 */
+	function paintNameSource(entry, make) {
+		const cited = make === "Dodge" && entry?.dodge_name ? entry.dodge_name_source : "";
+		return cited?.split(",")[0] || "Not recorded";
+	}
+
 	/**
 	 * @param {PaintEntry | undefined} entry
 	 * @param {string | null | undefined} description
@@ -273,7 +284,7 @@
 		}
 		const flake = parseHex(/** @type {PaintEntry} */ (entry).flake_hex) || derivedFlake(base, finish);
 		const status = /** @type {PaintEntry} */ (entry).approximate ? "derived" : "sourced";
-		return { kind: "paint", status, approximate: Boolean(/** @type {PaintEntry} */ (entry).approximate), sampled: Boolean(/** @type {PaintEntry} */ (entry).sampled), alsoCodes: /** @type {PaintEntry} */ (entry).also_codes || [], name, finish, label: name, base, flake, params: FINISHES[/** @type {keyof typeof FINISHES} */ (finish)] || FINISHES.solid, source };
+		return { kind: "paint", status, approximate: Boolean(/** @type {PaintEntry} */ (entry).approximate), sampled: Boolean(/** @type {PaintEntry} */ (entry).sampled), alsoCodes: /** @type {PaintEntry} */ (entry).also_codes || [], name, finish, label: name, base, flake, params: FINISHES[/** @type {keyof typeof FINISHES} */ (finish)] || FINISHES.solid, source, nameSource: paintNameSource(entry, make) };
 	}
 
 	// Interior material. An explicit "Leather" / "Cloth" in the description wins; then the shipped table's

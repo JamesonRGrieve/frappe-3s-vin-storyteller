@@ -437,7 +437,7 @@ def _options(draw: ImageDraw.ImageDraw, text: CardText, y: int) -> None:
 	if more_at:
 		draw.text(
 			(LEFT + more_at[0] * (width + gutter) + indent, y + more_at[1] * pitch),
-			f"+{hidden} more",
+			_("+{0} more").format(hidden),
 			font=font,
 			fill=KICKER,
 		)
@@ -564,5 +564,16 @@ def preview_html(story: Story, page_url: str, image_url: str, interior_hint: str
 		f'<meta name="twitter:title" content="{title}"><meta name="twitter:description" content="{description}">'
 		f'<meta name="twitter:image" content="{image}">'
 		f'<link rel="canonical" href="{page}"><meta http-equiv="refresh" content="0; url={page}">'
-		f'</head><body><p><a href="{page}">{escape(text.title)}: open its story on 3S Hub</a></p></body></html>'
+		f'</head><body><p><a href="{page}">{escape(_("{0}: open its story on 3S Hub").format(text.title))}</a></p></body></html>'
+	)
+
+
+def notice_html(message: str, page_url: str, label: str) -> str:
+	"""The page for a link that has nothing to show: why, and a way on. Every value is escaped."""
+	return (
+		"<!doctype html><html lang=en><head><meta charset=utf-8>"
+		'<meta name="viewport" content="width=device-width, initial-scale=1">'
+		"<title>3S Hub VIN Storyteller</title>"
+		"<style>body{font:18px/1.6 system-ui,sans-serif;max-width:36em;margin:15vh auto;padding:0 20px}</style>"
+		f'</head><body><p>{escape(message)}</p><p><a href="{escape(page_url)}">{escape(label)}</a></p></body></html>'
 	)

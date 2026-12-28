@@ -185,6 +185,24 @@ def normalize_chassis(raw: str | None) -> str:
 	return f"{family}-{digits}"
 
 
+TOLD_MIN_LETTERS = 3
+
+
+def told_search(raw: str | None) -> tuple[str, str] | None:
+	"""What to look for in the log of stories told: ("VIN", a whole number) or ("Name", part of a name). None for less
+	than TOLD_MIN_LETTERS of a name, so that nobody pages through every visitor."""
+	if is_chassis_number(raw):
+		return "VIN", normalize_chassis(raw)
+	if is_frame_number(raw):
+		return "VIN", normalize_frame(raw)
+	try:
+		return "VIN", normalize_vin(raw)
+	except InvalidVin:
+		name = " ".join((raw or "").split())
+	letters = sum(c.isalnum() for c in name)
+	return ("Name", name) if letters >= TOLD_MIN_LETTERS else None
+
+
 # What a VIN that isn't on record can still tell us (positions 1-3, 10 and 12-17).
 MANUFACTURER_CODES = {
 	"JA3": "Mitsubishi",
@@ -337,8 +355,8 @@ BREAKDOWN_SCOPES = {
 	"colour_year": _lt("in the same exterior colour for the same model year"),
 	"interior": _lt("with the same interior, every year"),
 	"colours": _lt("with the same exterior and interior colours, every year"),
-	"period": _lt("built in the same production period"),
-	"month": _lt("built in the same production month"),
+	"period": _lt("built in the same production period, every market"),
+	"month": _lt("built in the same production month, every market"),
 }
 
 

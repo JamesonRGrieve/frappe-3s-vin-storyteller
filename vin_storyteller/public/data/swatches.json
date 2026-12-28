@@ -822,13 +822,13 @@
 			]
 		},
 		"14D": {
-			"basis": "suffix letter D: 276 of 276 decided cars ending D are cloth (08D)",
+			"basis": "leather seats in the option lists of all 1,631 cars with this code whose list is on record (PartsSouq 2026-11)",
 			"colour": "Charcoal",
 			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 142 of the 142 seat parts for 14D are listed D-GRAY",
 			"colour_confidence": "catalogue",
-			"confidence": "inferred",
+			"confidence": "decided",
 			"description": "",
-			"material": "cloth",
+			"material": "leather",
 			"model_years": [
 				"93",
 				"94"
@@ -1404,13 +1404,13 @@
 			]
 		},
 		"20J": {
-			"basis": "suffix letter J is mixed: leather 113 cars (63J, 64J), cloth 703 (06J, 07J)",
+			"basis": "leather seats in the option lists of all 180 cars with this code whose list is on record (PartsSouq 2026-11)",
 			"colour": "Black",
 			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 67 of the 67 seat parts for 20J are listed BLACK",
 			"colour_confidence": "catalogue",
-			"confidence": "",
+			"confidence": "decided",
 			"description": "",
-			"material": "unknown",
+			"material": "leather",
 			"model_years": [
 				"96"
 			],
@@ -1983,13 +1983,13 @@
 			"sampled_hex": "#5E606B"
 		},
 		"40A": {
-			"basis": "suffix letter A is mixed: leather 126 cars (51A, 52A), cloth 163 (08A)",
+			"basis": "leather seats in the option lists of all 41 cars with this code whose list is on record (PartsSouq 2026-11)",
 			"colour": "Charcoal",
 			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 60 of the 60 seat parts for 40A are listed D-GRAY",
 			"colour_confidence": "catalogue",
-			"confidence": "",
+			"confidence": "decided",
 			"description": "",
-			"material": "unknown",
+			"material": "leather",
 			"model_years": [
 				"94"
 			],
@@ -2124,13 +2124,13 @@
 			]
 		},
 		"50A": {
-			"basis": "suffix letter A is mixed: leather 126 cars (51A, 52A), cloth 163 (08A)",
+			"basis": "leather seats in the option lists of all 105 cars with this code whose list is on record (PartsSouq 2026-11)",
 			"colour": "Charcoal",
 			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 83 of the 83 seat parts for 50A are listed D-GRAY",
 			"colour_confidence": "catalogue",
-			"confidence": "",
+			"confidence": "decided",
 			"description": "",
-			"material": "unknown",
+			"material": "leather",
 			"model_years": [
 				"95"
 			],
@@ -2669,13 +2669,13 @@
 			]
 		},
 		"87J": {
-			"basis": "suffix letter J is mixed: leather 113 cars (63J, 64J), cloth 703 (06J, 07J)",
+			"basis": "leather seats in the option lists of all 199 cars with this code whose list is on record (PartsSouq 2026-11)",
 			"colour": "Black",
 			"colour_basis": "ASA parts catalogues (B808K409A+BNB8K408A): 185 of the 185 seat parts for 87J are listed BLACK",
 			"colour_confidence": "catalogue",
-			"confidence": "",
+			"confidence": "decided",
 			"description": "",
-			"material": "unknown",
+			"material": "leather",
 			"model_years": [
 				"97",
 				"98"

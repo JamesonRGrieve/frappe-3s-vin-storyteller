@@ -42,7 +42,7 @@ from vin_storyteller.lost_reports import PHOTO_MAX_BYTES, InvalidReport, clean_p
 from vin_storyteller.messages import _, _lt
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.search import InvalidSearch, parse_query
-from vin_storyteller.share import interior_look, preview_html, render_card, swatch_hints
+from vin_storyteller.share import interior_look, notice_html, preview_html, render_card, swatch_hints
 from vin_storyteller.story import (
 	CODE_KINDS,
 	CODE_PAGE_ROUTES,
@@ -99,6 +99,17 @@ def _record_story(vin: str, name: str) -> None:
 		frappe.log_error(title="VIN Storyteller: could not log a story told")
 
 
+def stories_told(search: str) -> tuple[tuple[str, str, str], ...] | None:
+	"""For the desk report Stories Told, which checks who asks; never a web function. None when the record can't be
+	read."""
+	try:
+		with _records() as records:
+			return records.stories_told(search)
+	except pymysql.MySQLError:
+		frappe.log_error(title="VIN Storyteller: production record unavailable")
+		return None
+
+
 # Messages are marked with _lt and translated with _ where they are answered (messages.py); {0} is the limit.
 LIMITED = _lt("You've used your {0} lookups for this hour. Please try again later.")
 
@@ -116,9 +127,11 @@ def _count_lookup(
 	its {0} the limit (or `shown`, the limit the message names)."""
 	client = client_address(frappe.local.request_ip)
 	key = frappe.cache.make_key(f"vin_storyteller:{counter}:{client}")
-	if not frappe.cache.get(key):
-		frappe.cache.setex(key, WINDOW_S, 0)
-	if cast("int", frappe.cache.incrby(key, 1)) > limit:
+	count = cast("int", frappe.cache.incrby(key, 1))
+	# A counter that has no end, a new one included, gets its hour here: without one it would refuse the client for good.
+	if cast("int", frappe.cache.ttl(key)) < 0:
+		frappe.cache.expire(key, WINDOW_S)
+	if count > limit:
 		frappe.throw(_(message).format(limit if shown is None else shown), frappe.RateLimitExceededError)
 
 
@@ -207,24 +220,29 @@ def search(**params: str) -> dict[str, object]:
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def search_export(**params: str) -> dict[str, object] | None:
+def search_export(**params: str) -> Response | None:
 	"""The same search as `search`, every matching car (up to the scan limit) as a CSV download. Counted with the
-	code pages; not cached (a download is a one-off)."""
+	code pages; not cached (a download is a one-off). A visitor's browser opens it, so a refusal is a page."""
 	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
 	params = {k: v for k, v in params.items() if k != "cmd"}
 	try:
 		result = search_csv(params, _records, (pymysql.MySQLError,))
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
-		return {"status": "error", "message": _(RECORD_UNAVAILABLE)}
+		return _notice(_(RECORD_UNAVAILABLE), 503, "/storyteller/stats#find", _("Back to the search"))
 	if isinstance(result, dict):
-		return result
+		return _notice(str(result["message"]), 400, "/storyteller/stats#find", _("Back to the search"))
 	filename, text = result
 	frappe.response["type"] = "download"
 	frappe.response["filename"] = filename
 	frappe.response["filecontent"] = text.encode("utf-8")
 	frappe.response["content_type"] = "text/csv; charset=utf-8"
 	return None
+
+
+def _notice(message: str, status: int, path: str, label: str) -> Response:
+	page = notice_html(message, frappe.utils.get_url(path), label)
+	return Response(page, status=status, mimetype="text/html")
 
 
 SHARES_PER_WINDOW = 600  # link-preview crawlers fetch from few addresses; the card is cached per key
@@ -267,7 +285,7 @@ def share(vin: str = "") -> Response:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
 		return Response(_(UNAVAILABLE), status=503, mimetype="text/plain")
 	if found is None:
-		return Response(_(NOT_ON_RECORD), status=404, mimetype="text/plain")
+		return _notice(_(NOT_ON_RECORD), 404, "/storyteller", _("Look up a car in the VIN Storyteller"))
 	story, (_paint, hint), _interior = found
 	page, image = _share_urls(story.vin)
 	return Response(preview_html(story, page, image, hint), mimetype="text/html")

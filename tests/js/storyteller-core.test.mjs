@@ -66,6 +66,19 @@ test("badgeParts names the tier and the run", () => {
 	assert.equal(core.badgeParts({ tier: "mystery", total: 3, description: "" }).tier, "mystery"); // no name sent: the key
 });
 
+test("builtLabel names the market a story's own counts stay within", () => {
+	assert.equal(core.builtLabel({ series: "us" }, "period"), "built in the same production period for North America");
+	assert.equal(core.builtLabel({ series: "jdm" }, "month"), "built in the same production month for Japan");
+	assert.equal(core.builtLabel({}, "month"), "built in the same production month");
+});
+
+test("dateText writes a stored day out and leaves anything else alone", () => {
+	assert.equal(core.dateText("2021-05-01"), "May 1, 2021");
+	assert.equal(core.dateText("May 2021"), "May 2021");
+	assert.equal(core.dateText("2021-13-45"), "2021-13-45");
+	assert.equal(core.dateText(null), "");
+});
+
 test("historyParts builds meta, keeps safe links and drops unsafe ones", () => {
 	const parts = core.historyParts({
 		kind: "auction",
@@ -76,7 +89,7 @@ test("historyParts builds meta, keeps safe links and drops unsafe ones", () => {
 		provenance: "3S Hub",
 	});
 	assert.deepEqual({ ...parts }, {
-		meta: "2021-05-01 · Auction",
+		meta: "May 1, 2021 · Auction",
 		title: "Sold at auction",
 		url: "https://example.com/lot/1",
 		source: "Source: BaT · Added by: 3S Hub",

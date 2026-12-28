@@ -2,6 +2,7 @@
 """The public endpoints on a real site, reading a real MariaDB production record (base.py): every answer, the
 per-client limits, the cache, the story log, and the generic answer when the record can't be read."""
 
+import html
 import importlib
 import socket
 from typing import cast
@@ -140,6 +141,15 @@ class TestCodePages(ProductionRecordTestCase):
 		with self.assertRaises(frappe.RateLimitExceededError):
 			api.codes(kind="paint")
 
+	def test_a_count_always_ends(self) -> None:
+		key = frappe.cache.make_key(f"vin_storyteller:code_pages:{CLIENT}")
+		api.codes(kind="paint")
+		self.assertTrue(0 < cast("int", frappe.cache.ttl(key)) <= api.WINDOW_S)
+		frappe.cache.set(key, api.CODE_PAGES_PER_WINDOW)  # one that lost its end
+		with self.assertRaises(frappe.RateLimitExceededError):
+			api.codes(kind="paint")
+		self.assertTrue(0 < cast("int", frappe.cache.ttl(key)) <= api.WINDOW_S)
+
 	def test_a_forged_cloudflare_header_never_takes_another_clients_count(self) -> None:
 		key = frappe.cache.make_key(f"vin_storyteller:code_pages:{FORGED}")
 		frappe.cache.setex(key, api.WINDOW_S, api.CODE_PAGES_PER_WINDOW)
@@ -177,8 +187,14 @@ class TestSearch(ProductionRecordTestCase):
 		self.assertEqual(frappe.response["content_type"], "text/csv; charset=utf-8")
 		self.assertIn(VIN.encode(), frappe.response["filecontent"])
 
-	def test_an_invalid_export_is_answered_as_a_search_would_be(self) -> None:
-		self.assertEqual(cast("dict[str, object]", api.search_export(page="x"))["status"], "invalid")
+	def test_a_refused_export_is_a_page_that_says_why_and_leads_back(self) -> None:
+		for asked, why in (({"paint": "!"}, "Paint: type a code"), ({}, "Narrow the search")):
+			refused = api.search_export(**asked)
+			assert refused is not None
+			self.assertEqual((refused.status_code, refused.mimetype), (400, "text/html"))
+			page = refused.get_data(as_text=True)
+			self.assertIn(why, page)
+			self.assertIn("/storyteller/stats#find", page)
 
 	def test_an_unreadable_record_gets_the_generic_answer(self) -> None:
 		with (
@@ -186,8 +202,10 @@ class TestSearch(ProductionRecordTestCase):
 			patch.object(frappe, "log_error") as log_error,
 		):
 			self.assertEqual(api.search(q="JA3AM84J3NY")["status"], "error")
-			unavailable = {"status": "error", "message": RECORD_UNAVAILABLE}
-			self.assertEqual(api.search_export(q="JA3AM84J3NY"), unavailable)
+			unavailable = api.search_export(q="JA3AM84J3NY")
+			assert unavailable is not None
+			self.assertEqual(unavailable.status_code, 503)
+			self.assertIn(html.escape(RECORD_UNAVAILABLE), unavailable.get_data(as_text=True))
 		self.assertEqual(log_error.call_count, 2)
 
 
@@ -214,6 +232,9 @@ class TestShare(ProductionRecordTestCase):
 		for endpoint in (api.share, api.share_image):
 			self.assertEqual(endpoint(vin="JA3AM84J3NY999999").status_code, 404)
 			self.assertEqual(endpoint(vin="not a vin").status_code, 404)
+		page = api.share(vin="JA3AM84J3NY999999")  # opened by a person, so it leads on
+		self.assertEqual(page.mimetype, "text/html")
+		self.assertIn('/storyteller">', page.get_data(as_text=True))
 
 	def test_an_unreadable_record_answers_503(self) -> None:
 		with (

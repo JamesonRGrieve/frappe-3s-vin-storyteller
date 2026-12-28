@@ -158,6 +158,32 @@ def test_paramstyles() -> None:
 		ProductionRecords(no_connection, paramstyle="named")
 
 
+def test_stories_told_are_found_by_a_whole_vin_or_part_of_a_name(connection: sqlite3.Connection) -> None:
+	from datetime import datetime
+
+	from vin_storyteller.repository import ProductionRecords
+
+	records = ProductionRecords(connection, "qmark")
+	for vin, name, day in (
+		("JA3AM84J3NY000004", "Trevor Macken", 1),
+		("JA3AM84J3NY000004", "Ana 100% Real", 2),
+		("Z16A-0011452", "trevor m", 3),
+	):
+		records.record_story(vin, name, datetime(2026, 10, day, 15, 42, 7))
+
+	def names(word: str) -> list[str]:
+		return [name for _at, _vin, name in records.stories_told(word)]
+
+	assert names("ja3am84j3ny000004") == ["Ana 100% Real", "Trevor Macken"]  # newest first
+	assert names("z16a 0011452") == ["trevor m"]
+	assert names("DMNZ16APY00001") == []
+	assert names(" Trevor ") == ["trevor m", "Trevor Macken"]
+	assert names("100%") == ["Ana 100% Real"] and names("a%Real") == []  # a % is a %, not a wildcard
+	for too_little in ("", "  ", "tr", "%%%", "___", "a%_"):
+		assert names(too_little) == []
+	assert records.stories_told("macken")[0][:2] == ("2026-10-01 15:42:07", "JA3AM84J3NY000004")
+
+
 def test_record_story_logs_vin_name_hour_and_time(connection: sqlite3.Connection) -> None:
 	from datetime import datetime
 

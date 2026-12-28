@@ -549,7 +549,7 @@
 		return {
 			commonestPaint: paints[0] || null,
 			scarcestPaints: paints.filter((e) => e.count === scarcest),
-			mostRegion: regions[0] || null,
+			mostRegion: regions.length > 1 ? /** @type {RegionTotal} */ (regions[0]) : null, // one region is no contest
 			fewestRegion: regions.length > 1 ? /** @type {RegionTotal} */ (regions[regions.length - 1]) : null,
 			generations,
 		};

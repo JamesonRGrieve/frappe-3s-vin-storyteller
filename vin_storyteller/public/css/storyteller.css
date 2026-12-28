@@ -71,6 +71,7 @@
 	--vst-text: #eef0f6;
 	--vst-soft: #b3b9cf;
 	--vst-line: rgba(203, 201, 198, 0.2);
+	--vst-field-line: rgba(203, 201, 198, 0.55);
 	max-width: 960px;
 	margin: 0 auto;
 	padding: 40px 32px;
@@ -215,17 +216,20 @@
 .vst-spec th { width: 38%; font-weight: 600; color: var(--vst-soft); }
 .vst-spec td { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .vst-spec-source { display: block; margin-top: 4px; font-family: inherit; font-size: 13px; font-weight: 400; color: var(--vst-soft); }
-.vst-code-source { max-width: 80ch; }
+.vst-code-source { max-width: 80ch; margin-bottom: 16px; }
 /* Phones: a narrower label column and tighter cells, so values wrap inside the table instead of running off it. */
 @media (max-width: 480px) {
 	.vst-spec { table-layout: fixed; }
 	.vst-spec th, .vst-spec td { padding: 9px 8px; }
 	.vst-spec th { width: 34%; }
+	/* A VIN stays whole: its last character alone on a second line is easily lost. */
+	.vst-spec [data-field="number"] td { white-space: nowrap; font-size: 14px; }
 	/* The found cars' table scrolls sideways in its box, so its columns stay as wide as their text. */
 	.vst-spec.vst-stats-results { table-layout: auto; }
 	.vst-spec.vst-stats-results th { width: auto; }
 }
 .vst-note { margin: 0; font-size: 14px; color: var(--vst-soft); }
+.vst-note code { padding: 0 2px; background: none; color: var(--vst-text); font-size: inherit; font-weight: 700; }
 
 /* Provenance + history */
 .vst-provenance { margin: 0 0 20px; font-size: 14px; color: var(--vst-soft); }
@@ -248,7 +252,7 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-badge-scope { font-size: 13px; color: var(--vst-soft); max-width: 26ch; }
 /* Tiers (story.RARITY_TIERS, operator 2026-11-13): 1 holographic, 2 platinum with a hint of iridescence, 3 platinum,
    5 gold, 10 silver, 25 copper, 50 Fiji Blue, 100 Morocco Red, more than 100 grey. */
-.vst { --vst-platinum: var(--vst-c-e5e4e2); --vst-gold: var(--vst-c-d4af37); --vst-silver: var(--vst-c-c0c0c4); --vst-copper: var(--vst-c-b87333); --vst-grey: var(--vst-c-80848e);
+.vst { --vst-platinum: var(--vst-c-e5e4e2); --vst-gold: var(--vst-c-d4af37); --vst-silver: var(--vst-c-c0c0c4); --vst-copper: var(--vst-c-b87333); --vst-tier-grey: var(--vst-c-80848e);
 	--vst-holo: linear-gradient(115deg, #ff78aa, #ffd278, #96f0aa, #6ed2ff, #aa8cff, #ff78aa); }
 .vst-tier-one_of_one { --vst-tier: var(--vst-c-f4f4f8); --vst-tier-text: var(--vst-c-fff); border-color: transparent;
 	background: linear-gradient(var(--vst-c-rgba-10-17-50-0-72), var(--vst-c-rgba-10-17-50-0-72)) padding-box, var(--vst-holo) border-box;
@@ -262,7 +266,7 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-tier-twenty_five { --vst-tier: var(--vst-copper); --vst-tier-text: var(--vst-c-e4a574); }
 .vst-tier-fifty { --vst-tier: var(--vst-fiji); --vst-tier-text: var(--vst-fiji-hi); }
 .vst-tier-hundred { --vst-tier: var(--vst-morocco); --vst-tier-text: var(--vst-c-ff9db0); }
-.vst-tier-common { --vst-tier: var(--vst-grey); --vst-tier-text: var(--vst-c-c4c7cf); }
+.vst-tier-common { --vst-tier: var(--vst-tier-grey); --vst-tier-text: var(--vst-c-c4c7cf); }
 
 /* The whole result for the rarest tier: a ring and glow in the tier's colour; more for the top three. */
 .vst-result[data-rarity]:not([data-rarity="common"]) { padding: 28px 24px; margin-left: -8px; margin-right: -8px; }
@@ -345,6 +349,13 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
    tables, and the index's Cars column. */
 .vst-code-table:is(.vst-code-years, .vst-code-lines, .vst-code-pairings, .vst-code-catalogue-lines) :is(td, thead th:not(:first-child)),
 .vst-code-index .vst-code-table :is(td, th):nth-child(3) { text-align: right; }
+/* "3000GTs" stays whole: the table's break-anywhere left its s alone on a line. */
+.vst-code-index .vst-code-table td:is(:nth-child(2), :nth-child(4)) { overflow-wrap: normal; }
+/* Phones: the names get the room, the counts and shares only what they need. */
+@media (max-width: 480px) {
+	.vst-code-table:is(.vst-code-years, .vst-code-lines, .vst-code-pairings, .vst-code-catalogue-lines) thead th:first-child { width: 56%; }
+	.vst-code-table:is(.vst-code-years, .vst-code-lines, .vst-code-pairings, .vst-code-catalogue-lines) thead th:not(:first-child) { width: 22%; }
+}
 .vst-code-models { margin-bottom: 24px; }
 .vst-code-fits-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .vst-code-fits .vst-note { margin-bottom: 12px; }
@@ -404,7 +415,7 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 .vst-chart-view[aria-pressed="true"] { background: var(--vst-c-rgba-255-255-255-0-1); color: var(--vst-text); }
 .vst-chart-view:focus-visible { outline: 3px solid var(--vst-fiji-hi); outline-offset: -3px; }
 .vst-chart-sort { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--vst-soft); }
-.vst-chart-sort select { min-height: 34px; padding: 4px 10px; border: 1px solid var(--vst-line); border-radius: 8px; background: transparent; color: var(--vst-text); font-family: inherit; font-size: 14px; }
+.vst-chart-sort select { min-height: 34px; padding: 4px 10px; border: 1px solid var(--vst-field-line); border-radius: 8px; background: transparent; color: var(--vst-text); font-family: inherit; font-size: 14px; }
 /* The code pages' colour chart. Not .vst-chart: that is a stats chart's box, and sharing the name made every stats
    chart a two-column grid with its plot squeezed into the second column. */
 .vst-colour-chart { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 18px; }
@@ -447,18 +458,21 @@ a.vst-history-title { color: var(--vst-fiji-hi); }
 /* Touch screens: every tap target at least 44 px (Screen Standard rule 21). A mouse keeps the denser sizes above. */
 @media (pointer: coarse) {
 	.vst-code-nav a, .vst-code-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
-	.vst-print, .vst-chart-sort select { min-height: 44px; }
+	.vst-print, .vst-chart-view, .vst-chart-sort select { min-height: 44px; }
 	.vst-actions a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 @media print {
 	@page { size: auto; margin: 14mm; }
-	/* Everything but the sheet and the elements that hold it is left out, so the page is one sheet long. */
-	body *:not(:has(.vst-sheet)):not(.vst-sheet):not(.vst-sheet *) { display: none !important; }
-	:has(> .vst-sheet), :has(.vst-sheet) {
+	/* The page's light text needs its navy card on paper too. */
+	.vst { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	/* A told story prints as its build sheet: everything but the sheet and the elements that hold it is left out, so
+	   the page is one sheet long. Without a story, and on the other pages, the page itself prints. */
+	body:has(.vst-sheet[data-filled]) *:not(:has(.vst-sheet)):not(.vst-sheet):not(.vst-sheet *) { display: none !important; }
+	html:has(.vst-sheet[data-filled]), body:has(.vst-sheet[data-filled]), body:has(.vst-sheet[data-filled]) :has(.vst-sheet) {
 		margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important;
 		background: var(--vst-c-fff) !important; max-width: none !important; min-height: 0 !important;
 	}
-	.vst-sheet { display: block !important; width: 100%; color: var(--vst-c-000); background: var(--vst-c-fff); font: 11pt/1.4 Georgia, "Times New Roman", serif; }
+	.vst-sheet[data-filled] { display: block !important; width: 100%; color: var(--vst-c-000); background: var(--vst-c-fff); font: 11pt/1.4 Georgia, "Times New Roman", serif; }
 	.vst-sheet-brand { margin: 0; font: 600 9pt/1.2 system-ui, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: var(--vst-c-444); }
 	.vst-sheet-title { margin: 4pt 0 2pt; font: 700 20pt/1.1 system-ui, sans-serif; }
 	.vst-sheet-name { margin: 0 0 12pt; font-size: 13pt; }

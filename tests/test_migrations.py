@@ -35,6 +35,7 @@ SHIPPED = [
 	"0014_listed_australian_cars",
 	"0015_label_provenance",
 	"0016_export_paint_codes",
+	"0017_paint_names",
 ]
 
 
@@ -280,3 +281,27 @@ def test_jdm_gtos_take_the_us_model_year_of_their_build_date(connection: sqlite3
 		).fetchone()[0]
 		== 0
 	)
+
+
+def test_paint_names_fill_only_what_the_record_leaves_blank(connection: sqlite3.Connection) -> None:
+	"""0017: a paint named on the colour chart gets that name and its source; a name already there stays."""
+	connection.execute("DELETE FROM Exterior WHERE ExteriorCode IN ('H28', 'W20')")
+	connection.executemany(
+		"INSERT INTO Exterior (ExteriorCode, MitsubishiDescription, DodgeDescription) VALUES (?, ?, ?)",
+		[("H28", "MISSING", "Dark Silver Metallic"), ("W20", "MISSING", "Ice White")],
+	)
+	connection.execute(
+		"INSERT INTO Interior (InteriorCode, Description, Basis) VALUES "
+		"('Q1Q', 'Tan', '1 factory document(s): a sticker'), ('Q2Q', 'Tan', '2 factory document(s): two')"
+	)
+	connection.execute("DELETE FROM SchemaMigration WHERE Version = '0017_paint_names'")
+	assert migrate(connection, "sqlite") == ["0017_paint_names"]
+	names = "SELECT MitsubishiDescription, MitsubishiProvenance, DodgeDescription FROM Exterior WHERE ExteriorCode = ?"
+	assert connection.execute(names, ("H28",)).fetchone() == (
+		"Gentile Silver Metallic",
+		"PaintScratch",
+		"Dark Silver Metallic",
+	)
+	assert connection.execute(names, ("W20",)).fetchone()[2] == "Ice White"
+	found = connection.execute("SELECT Basis FROM Interior WHERE InteriorCode IN ('Q1Q', 'Q2Q') ORDER BY 1")
+	assert [basis for (basis,) in found] == ["1 factory document: a sticker", "2 factory documents: two"]

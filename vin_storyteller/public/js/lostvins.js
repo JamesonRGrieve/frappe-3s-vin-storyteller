@@ -487,8 +487,17 @@
 		});
 	}
 
+	// On a phone the page links scroll sideways: bring the current page's link into view, the page itself staying put.
+	/** @param {HTMLElement} root */
+	function showCurrentLink(root) {
+		const nav = /** @type {HTMLElement | null} */ (root.querySelector(".vst-code-nav"));
+		const link = /** @type {HTMLElement | null | undefined} */ (nav?.querySelector('[aria-current="page"]'));
+		if (nav && link) nav.scrollLeft += link.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+	}
+
 	function boot() {
 		/** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".vst-lost[data-search-endpoint]")).forEach((root) => {
+			showCurrentLink(root);
 			checkVin(root);
 			listMissing(root);
 			reportForm(/** @type {HTMLElement} */ (root));

@@ -17,6 +17,7 @@ from vin_storyteller.share import (
 	WIDTH,
 	card_text,
 	interior_look,
+	notice_html,
 	preview_html,
 	render_card,
 	swatch_hints,
@@ -36,6 +37,12 @@ def session_of(records: ProductionRecords):
 		yield records
 
 	return session
+
+
+def test_a_link_with_nothing_to_show_says_why_and_leads_on() -> None:
+	page = notice_html("<b>No</b> car", "https://example.com/storyteller?a=1&b=2", "Look up & see")
+	assert "<p>&lt;b&gt;No&lt;/b&gt; car</p>" in page
+	assert '<a href="https://example.com/storyteller?a=1&amp;b=2">Look up &amp; see</a>' in page
 
 
 def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records: ProductionRecords) -> None:

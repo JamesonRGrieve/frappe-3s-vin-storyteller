@@ -124,7 +124,7 @@ class TestNextStep(ScreenTestCase):
 	def test_a_rejected_report_needs_nothing_more(self) -> None:
 		report = self.report()
 		report.mark("Rejected")
-		self.assertEqual((home.next_step(report)["colour"], home.next_step(report)["then"]), (home.RED, ""))
+		self.assertEqual((home.next_step(report)["colour"], home.next_step(report)["then"]), (home.GREY, ""))
 
 	def test_finishing_a_report_closes_everybodys_to_do(self) -> None:
 		editor, colleague = self.user(EDITOR, EDITOR_ROLE), self.user(OTHER, "Website Manager")

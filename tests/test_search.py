@@ -12,7 +12,14 @@ import pytest
 from vin_storyteller.answer import SEARCH_TOO_BROAD, RecordsUnavailable, search_answer
 from vin_storyteller.records import add_record
 from vin_storyteller.repository import ProductionRecords
-from vin_storyteller.search import InvalidSearch, MissingEntry, SearchQuery, missing_groups, parse_query
+from vin_storyteller.search import (
+	UNREADABLE,
+	InvalidSearch,
+	MissingEntry,
+	SearchQuery,
+	missing_groups,
+	parse_query,
+)
 from vin_storyteller.story import Story
 from vin_storyteller.tests.shapes import SearchBody, search_of
 
@@ -28,6 +35,20 @@ def run(records: ProductionRecords, **params: str) -> SearchBody:
 		yield records
 
 	return search_of(search_answer(params, session, (sqlite3.Error,)))
+
+
+def test_a_refused_search_speaks_in_the_pages_own_words() -> None:
+	for params, said in (
+		({"q": "!"}, "VIN or code: type 2 to 17 letters and digits of a VIN, a chassis number or a code."),
+		({"paint": "x"}, "Paint: type a code of 2 to 4 letters and digits."),
+		({"from": "92"}, "From: choose a year, such as 1992."),
+		({"model": "Eclipse"}, "Model: choose 3000GT, Stealth or GTO."),
+		({"built_from": "March"}, UNREADABLE),
+		({"sort": "x"}, UNREADABLE),
+	):
+		with pytest.raises(InvalidSearch) as refused:
+			parse_query(params)
+		assert str(refused.value) == said
 
 
 def test_queries_parse_and_refuse_what_isnt_a_search() -> None:

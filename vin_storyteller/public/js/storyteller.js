@@ -125,6 +125,17 @@
 		return row;
 	}
 
+	// The car's number, marked so the styles keep it on one line.
+	/**
+	 * @param {Story} story
+	 * @returns {HTMLTableRowElement}
+	 */
+	function numberRow(story) {
+		const row = specRow(core.keyLabel(story.vin), story.vin);
+		row.dataset.field = "number";
+		return row;
+	}
+
 	// The paint's specification row, marked so a swatch that knows the paint's name can fill it in.
 	/**
 	 * @param {HTMLElement} root
@@ -209,17 +220,24 @@
 
 	// The record names some paints only by code, while the swatch table has their published name (H28, Gentile
 	// Silver Metallic): the specification then gives that name too, so the table and the swatch beside it agree.
+	/** @type {WeakMap<Story, Story["exterior"]>} The paint names so found, for the build sheet. */
+	const foundPaints = new WeakMap();
+
 	/**
 	 * @param {HTMLElement} result
+	 * @param {Story} story
 	 * @param {SwatchRequest} request
 	 * @param {Swatch} model
 	 */
-	function nameUndecodedPaint(result, request, model) {
+	function nameUndecodedPaint(result, story, request, model) {
 		const named = request.description && request.description !== "MISSING";
 		if (named || !model.name || model.status === "missing") return;
+		foundPaints.set(story, { ...story.exterior, description: model.name, source: model.nameSource });
 		const cell = result.querySelector('.vst-spec [data-field="exterior"] td');
 		const target = cell?.querySelector("a") || cell;
-		if (target) target.textContent = `${model.name} · ${request.code}`;
+		if (!cell || !target) return;
+		target.textContent = `${model.name} · ${request.code}`;
+		cell.append(element("span", "vst-spec-source", core.nameSourceText(model.nameSource)));
 	}
 
 	// The car's paint and interior, drawn by swatch.js (globalThis.VinSwatch) when it has loaded; the
@@ -245,7 +263,7 @@
 					const parts = /** @type {SwatchCoreApi} */ (swatchCore).captionParts(model, request.code);
 					/** @type {HTMLElement} */ (figure.querySelector(".vst-swatch-title")).textContent = parts.title;
 					/** @type {HTMLElement} */ (figure.querySelector(".vst-swatch-detail")).textContent = parts.detail;
-					if (request.kind === "paint") nameUndecodedPaint(result, request, model);
+					if (request.kind === "paint") nameUndecodedPaint(result, story, request, model);
 				})
 				.catch(() => {
 					figure.hidden = true;
@@ -303,10 +321,11 @@
 	 */
 	async function fillSheet(root, story) {
 		const sheet = /** @type {HTMLElement} */ (root.querySelector(".vst-sheet"));
+		sheet.dataset.filled = "true"; // the print styles leave everything else out only now
 		const address = core.storyAddress(location.origin, story.vin);
 		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-name")).textContent = story.vehicle_name;
 		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-table tbody")).replaceChildren(
-			...core.sheetRows(story).map(([label, value]) => {
+			...core.sheetRows({ ...story, exterior: foundPaints.get(story) || story.exterior }).map(([label, value]) => {
 				const tr = element("tr");
 				const th = element("th", "", label);
 				th.scope = "row";
@@ -317,7 +336,7 @@
 		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-reference")).textContent = await reference(story).catch(() => "");
 		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-address")).textContent = address;
 		/** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-printed")).textContent = __("Printed {0}.", [
-			new Date().toISOString().slice(0, 10),
+			core.dateText(new Date().toISOString().slice(0, 10)),
 		]);
 		const qrHolder = /** @type {HTMLElement} */ (sheet.querySelector(".vst-sheet-qr"));
 		try {
@@ -342,6 +361,7 @@
 		/** @type {HTMLElement} */ (result.querySelector(".vst-built")).textContent = core.builtText(story);
 		/** @type {HTMLElement} */ (result.querySelector(".vst-stats")).hidden = Boolean(story.partial);
 		/** @type {HTMLElement} */ (result.querySelector(".vst-timeline")).hidden = Boolean(story.partial);
+		/** @type {HTMLElement} */ (result.querySelector(".vst-vin-label")).textContent = core.keyLabel(story.vin);
 		/** @type {HTMLElement} */ (result.querySelector(".vst-vin-value")).textContent = story.vin;
 		root.currentStory = story;
 		showReference(root, story);
@@ -382,6 +402,8 @@
 		setText(result, "among_identical", core.positionText(story.among_identical));
 		setText(result, "built_in_period", core.formatNumber(story.built_in_period));
 		setText(result, "built_in_month", core.formatNumber(story.built_in_month));
+		setText(result, "built_in_period_label", core.builtLabel(story, "period"));
+		setText(result, "built_in_month_label", core.builtLabel(story, "month"));
 		// Card 391: each count opens the stats page's search for exactly those cars.
 		/** @type {NodeListOf<HTMLAnchorElement>} */ (result.querySelectorAll(".vst-explore[data-explore]")).forEach((link) => {
 			const href = core.exploreHref(story, /** @type {string} */ (link.dataset.explore));
@@ -411,7 +433,7 @@
 				core.equipmentCodeText(story),
 				codeLink(root, "option", story.equipment.code, story.model_code),
 			),
-			specRow(core.keyLabel(story.vin), story.vin),
+			numberRow(story),
 		);
 		const items = [...core.equipmentItemsText(story.equipment_items || []), ...core.featuresText(story.features)];
 		const fitted = /** @type {HTMLElement} */ (result.querySelector(".vst-equipment"));
@@ -447,6 +469,7 @@
 	 */
 	async function tell(root, vin, name) {
 		/** @type {HTMLElement} */ (root.querySelector(".vst-result")).hidden = true;
+		delete /** @type {HTMLElement} */ (root.querySelector(".vst-sheet")).dataset.filled;
 		setStatus(root, MESSAGES.busy, "busy");
 		setBusy(root, true);
 		try {

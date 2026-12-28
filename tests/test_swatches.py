@@ -304,6 +304,20 @@ def test_us_leather_seat_items_decide_leather_but_their_absence_decides_nothing(
 	assert cast("Decision", decide_material(described))["material"] == "cloth"  # a description still wins
 
 
+def test_the_cars_own_option_lists_overrule_the_suffix_letter() -> None:
+	from vin_storyteller.swatches import interior_table
+
+	rows = [
+		{"code": "08D", "description": "White Cloth, Power Seats", "Stealth": "276"},
+		{"code": "14D", "description": "", "3000GT": "1631"},
+		{"code": "05D", "description": "", "Stealth": "5000"},
+	]
+	listed = {"code": "14D", "material": "leather", "source": "options", "basis": "every list"}
+	table = interior_table(rows, material_rows=[listed])
+	assert (table["14D"]["material"], table["14D"]["confidence"]) == ("leather", "decided")
+	assert table["05D"]["material"] == "cloth"  # one code's lists say nothing about another's letter
+
+
 def test_us_evidence_does_not_vote_in_the_suffix_letter_rule() -> None:
 	from vin_storyteller.swatches import interior_table
 

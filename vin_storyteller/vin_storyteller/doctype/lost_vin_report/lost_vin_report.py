@@ -19,6 +19,9 @@ class LostVINReport(Document):
 		self.set_onload("next_report", next_report(self))
 
 	def validate(self) -> None:
+		# Also when somebody picks the status on the form instead of pressing the button.
+		if self.get("status") == "Added" and self.has_value_changed("status") and not self.get("record"):
+			frappe.throw(_("Type the VIN the car was added under."))
 		# A datetime from the database, or the 'YYYY-MM-DD HH:MM:SS[.ffffff]' text a form sends.
 		current = self.get("closed_on")
 		if isinstance(current, str) and current:
@@ -38,9 +41,6 @@ class LostVINReport(Document):
 		if status not in ("Read", "Added", "Rejected"):
 			frappe.throw(_("A report can be marked Read, Added or Rejected."))
 		if status == "Added":
-			vin = (record or "").strip().upper()
-			if not vin:
-				frappe.throw(_("Type the VIN the car was added under."))
-			self.set("record", vin)
+			self.set("record", (record or "").strip().upper())
 		self.set("status", status)
 		self.save()

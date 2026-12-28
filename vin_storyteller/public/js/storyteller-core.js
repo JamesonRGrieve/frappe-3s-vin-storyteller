@@ -73,6 +73,8 @@
  *   equipmentItemsText: (items: Coded[]) => string[], equipmentSourceText: (source: string) => string,
  *   featuresText: (features: string[] | null | undefined) => string[],
  *   badgeParts: (rarity: Rarity) => {tier: string, count: string, scope: string},
+ *   dateText: (day: string | null | undefined) => string,
+ *   builtLabel: (story: Story, kind: "period" | "month") => string,
  *   historyParts: (record: HistoryRecord) => {meta: string, title: string, url: string | null, source: string},
  *   timelineText: (story: Story) => string, swatchesShown: (story: Story) => boolean,
  *   swatchRequests: (story: Story) => SwatchRequest[],
@@ -214,13 +216,13 @@
 	 * @param {ModelCount} c
 	 * @returns {string}
 	 */
-	const modelNoun = (c) => (c.count === 1 ? c.model : MODEL_PLURALS[c.model] || `${c.model}s`);
+	const modelNoun = (c) => (c.count === 1 ? c.model : MODEL_PLURALS[c.model] || c.model);
 	/**
 	 * @param {ModelCount} c
 	 * @returns {string}
 	 */
 	const modelCountText = (c) =>
-		`${formatNumber(c.count)} ${c.count === 1 ? c.model : MODEL_PLURALS[c.model] || `${c.model}s`}`;
+		`${formatNumber(c.count)} ${modelNoun(c)}`;
 	// "and"-joined list: "a", "a and b", "a, b and c".
 	/**
 	 * @param {string[]} items
@@ -312,13 +314,25 @@
 		};
 	}
 
+	// A stored day (2021-05-01) as a reader writes it (May 1, 2021), in the page's language; anything else stays as it is.
+	/**
+	 * @param {string | null | undefined} day
+	 * @returns {string}
+	 */
+	function dateText(day) {
+		const text = String(day || "");
+		const at = /^\d{4}-\d{2}-\d{2}$/.test(text) ? new Date(`${text}T00:00:00Z`) : null;
+		if (!at || Number.isNaN(at.getTime())) return text;
+		return at.toLocaleDateString(LOCALE, { dateStyle: "long", timeZone: "UTC" });
+	}
+
 	/**
 	 * @param {HistoryRecord} record
 	 * @returns {{meta: string, title: string, url: string | null, source: string}}
 	 */
 	function historyParts(record) {
 		return {
-			meta: [record.date, HISTORY_KINDS[record.kind] || HISTORY_KINDS.other].filter(Boolean).join(" · "),
+			meta: [dateText(record.date), HISTORY_KINDS[record.kind] || HISTORY_KINDS.other].filter(Boolean).join(" · "),
 			title: record.title,
 			url: isSafeUrl(record.url) ? record.url : null,
 			source: [record.source && __("Source: {0}", [record.source]), record.provenance && __("Added by: {0}", [record.provenance])]
@@ -414,6 +428,19 @@
 			find_exact: "1",
 			find_sort: "vin",
 		};
+	}
+
+	// The market a story's own counts stay within; the breakdowns below them cover every market.
+	/** @type {Record<string, string>} */
+	const SERIES_MARKETS = { us: __("for North America"), jdm: __("for Japan"), export: __("for the export markets"), au: __("for Australia") };
+	/**
+	 * @param {Story} story
+	 * @param {"period" | "month"} kind
+	 * @returns {string}
+	 */
+	function builtLabel(story, kind) {
+		const label = kind === "period" ? __("built in the same production period") : __("built in the same production month");
+		return [label, SERIES_MARKETS[story.series || ""]].filter(Boolean).join(" ");
 	}
 
 	// The search for the cars built in the same production period, or the same month.
@@ -1043,6 +1070,8 @@
 		equipmentSourceText,
 		featuresText,
 		badgeParts,
+		dateText,
+		builtLabel,
 		historyParts,
 		timelineText,
 		swatchesShown,

@@ -11,6 +11,7 @@ import pytest
 from PIL import Image
 
 from vin_storyteller.answer import RecordsUnavailable, share_story
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.share import (
 	HEIGHT,
@@ -28,7 +29,7 @@ from vin_storyteller.swatches import INTERIOR_TONES
 
 @pytest.fixture
 def records(connection: sqlite3.Connection) -> ProductionRecords:
-	return ProductionRecords(connection, "qmark")
+	return ProductionRecords(connection, THREE_S, "qmark")
 
 
 def session_of(records: ProductionRecords):
@@ -40,22 +41,22 @@ def session_of(records: ProductionRecords):
 
 
 def test_a_link_with_nothing_to_show_says_why_and_leads_on() -> None:
-	page = notice_html("<b>No</b> car", "https://example.com/storyteller?a=1&b=2", "Look up & see")
+	page = notice_html("<b>No</b> car", "https://example.com/storyteller?a=1&b=2", "Look up & see", THREE_S)
 	assert "<p>&lt;b&gt;No&lt;/b&gt; car</p>" in page
 	assert '<a href="https://example.com/storyteller?a=1&amp;b=2">Look up &amp; see</a>' in page
 
 
 def test_a_share_finds_any_key_the_storyteller_takes_and_nothing_else(records: ProductionRecords) -> None:
-	story = cast(Story, share_story(" ja3am84j3ny000001 ", session_of(records), (sqlite3.Error,)))
+	story = cast(Story, share_story(" ja3am84j3ny000001 ", THREE_S, session_of(records), (sqlite3.Error,)))
 	assert story.vin == "JA3AM84J3NY000001"
-	assert share_story("not a vin", session_of(records), (sqlite3.Error,)) is None
-	assert share_story("JA3AM84J3NY999999", session_of(records), (sqlite3.Error,)) is None
+	assert share_story("not a vin", THREE_S, session_of(records), (sqlite3.Error,)) is None
+	assert share_story("JA3AM84J3NY999999", THREE_S, session_of(records), (sqlite3.Error,)) is None
 
 	def broken() -> AbstractContextManager[ProductionRecords]:
 		raise sqlite3.OperationalError("down")
 
 	with pytest.raises(RecordsUnavailable):
-		share_story("JA3AM84J3NY000001", broken, (sqlite3.Error,))
+		share_story("JA3AM84J3NY000001", THREE_S, broken, (sqlite3.Error,))
 
 
 def test_the_card_says_what_the_storys_headline_says(records: ProductionRecords) -> None:
@@ -94,11 +95,11 @@ def test_a_plain_colour_name_keeps_the_swatch_tables_material(records: Productio
 
 
 def test_the_card_is_a_1200_by_630_png(records: ProductionRecords) -> None:
-	png = render_card(cast(Story, records.story("JA3AM84J3NY000001")), "#4F8EBF", "red leather")
+	png = render_card(cast(Story, records.story("JA3AM84J3NY000001")), THREE_S, "#4F8EBF", "red leather")
 	image = Image.open(io.BytesIO(png))
 	assert image.format == "PNG" and image.size == (WIDTH, HEIGHT)
 	# no colour on file: a neutral panel
-	assert render_card(cast(Story, records.story("JA3AM84J3NY000001")), None)
+	assert render_card(cast(Story, records.story("JA3AM84J3NY000001")), THREE_S, None)
 
 
 def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(
@@ -106,7 +107,11 @@ def test_the_preview_page_escapes_everything_and_sends_people_to_the_story(
 ) -> None:
 	story = cast(Story, records.story("JA3AM84J3NY000001"))
 	html = preview_html(
-		story, 'https://3shub.ca/storyteller?vin=X"><script>', "https://3shub.ca/i.png?a=1&b=2", "<b>"
+		story,
+		THREE_S,
+		'https://3shub.ca/storyteller?vin=X"><script>',
+		"https://3shub.ca/i.png?a=1&b=2",
+		"<b>",
 	)
 	assert "<script>" not in html and "<b>" not in html
 	assert 'og:image" content="https://3shub.ca/i.png?a=1&amp;b=2"' in html
@@ -133,7 +138,7 @@ def test_the_interior_tile_is_resolved_as_the_animated_swatch_resolves_it(record
 		None,
 		"unknown",
 	)  # nothing on file
-	png = render_card(story, "#4F8EBF", "Red leather", interior_look(named, story))
+	png = render_card(story, THREE_S, "#4F8EBF", "Red leather", interior_look(named, story))
 	assert Image.open(io.BytesIO(png)).size == (WIDTH, HEIGHT)
 
 
@@ -166,7 +171,8 @@ def test_the_card_lists_the_factory_options_and_keeps_the_rarity_to_one_line(
 	many = replace(
 		story, equipment_items=tuple(Coded(f"X{i:02}", f"OPTION ITEM NUMBER {i}") for i in range(30))
 	)
-	png = render_card(many, "#4F8EBF", "Red leather", ("#7E1F24", "leather"))  # overflow: '+N more', no error
+	# Overflow: '+N more', no error.
+	png = render_card(many, THREE_S, "#4F8EBF", "Red leather", ("#7E1F24", "leather"))
 	assert Image.open(io.BytesIO(png)).size == (WIDTH, HEIGHT)
 
 

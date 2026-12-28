@@ -9,8 +9,8 @@ import pytest
 
 from vin_storyteller.assets import APP_ROOT
 from vin_storyteller.messages import _, _lt
+from vin_storyteller.tests.pages import GAP, PAGES, layout, page_source, wording
 
-TEMPLATES = APP_ROOT / "vin_storyteller" / "templates" / "includes"
 JS = APP_ROOT / "vin_storyteller" / "public" / "js"
 # Text that is the same in every language: the model names, the brand and the VIN counter's starting value.
 # "Website" labels the hidden spam trap, which no visitor sees.
@@ -24,15 +24,24 @@ def visible_text(page: str) -> list[str]:
 
 
 def test_the_templates_have_no_untranslated_text() -> None:
-	for name in ("storyteller.html", "stats.html", "lostvins.html", "codes.html"):
-		page = (TEMPLATES / name).read_text()
+	for name in PAGES:
+		page = page_source(name)
 		assert set(visible_text(page)) <= UNTRANSLATED, name
 		assert not re.findall(r'\b(?:aria-label|placeholder|title)="[^"{]', page), name
 
 
+def test_the_platforms_page_fills_every_gap_in_the_shared_layout() -> None:
+	for name in PAGES:
+		shared = layout(name)
+		assert set(GAP.findall(shared)) == set(wording(name)), name
+		# A gap is page text: inside an expression Jinja would print the block's own tags.
+		assert not any("{%" in expression for expression in re.findall(r"\{\{(.*?)\}\}", shared, re.S)), name
+		assert not re.search(r"3000GT|Stealth|GTO|3shub|Mitsubishi|Dodge", shared), name
+
+
 def test_every_page_loads_the_translation_shim_first() -> None:
-	for name in ("storyteller.html", "stats.html", "lostvins.html", "codes.html"):
-		page = (TEMPLATES / name).read_text()
+	for name in PAGES:
+		page = page_source(name)
 		apps = re.findall(r'src="/assets/vin_storyteller/js/([\w-]+)\.js', page)
 		assert apps[0] == "translate", name
 	shim = (JS / "translate.js").read_text()

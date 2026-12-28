@@ -40,6 +40,20 @@
 /** @typedef {{paint?: Record<string, SwatchInfo>, interior?: Record<string, SwatchInfo>}} SwatchData */
 /** @typedef {{code: string, also: string[], name: string, dodge_name: string, detail: string, years: string, hex: string, total: number, by_model: ModelCount[]}} ChartEntry A chart card */
 /** @typedef {{kind: string, code: string, description: string, make?: string}} SwatchRequest */
+/** @typedef {{label: string, ready: string, typing: string, pattern: RegExp, soFar: RegExp | null, ignoreDashes: boolean}} PlatformNumber A number a platform's cars carry besides a VIN */
+/**
+ * @typedef {{
+ *   models: readonly string[], plurals: Readonly<Record<string, string>>, recordNames: Readonly<Record<string, string>>,
+ *   optionSources: Readonly<Record<string, string>>, numbers: readonly PlatformNumber[], missingNumber: RegExp,
+ *   catalogueSources: Readonly<Record<string, string>>, seriesNames: Readonly<Record<string, string>>,
+ *   seriesMarkets: Readonly<Record<string, string>>,
+ *   missingMarkets: Readonly<Record<string, string>>, marketOrder: readonly string[],
+ *   text: {invalidNumber: string, uncounted: (recordedIn: string) => string, unknownBuild: (recordedIn: string) => string,
+ *     catalogueCars: (count: number) => string, catalogueSource: (name: string) => string,
+ *     everyModel: (year: string) => string, optionShares: string, noPaintCode: string, noInteriorCode: string},
+ *   storytellerAddress: string, lostVinAddress: string, sheetReference: string,
+ * }} PlatformProfile What a platform's own script (platform-3s.js) says of its cars, on globalThis.VinPlatform
+ */
 /**
  * @typedef {{
  *   CODE_KINDS: readonly string[], KIND_NAMES: Record<string, string>, KIND_PLURALS: Record<string, string>,
@@ -63,7 +77,7 @@
  *   catalogueParts: (catalogue: CatalogueOption) => {total: string, label: string, span: string, lines: [string, string, string][], rule: string, items: string[], some: string[], source: string},
  *   equipmentHeading: (story: Story) => string, equipmentCodeText: (story: Story) => string,
  *   normalizeVin: (raw: unknown) => string, normalizeName: (raw: unknown) => string,
- *   isValidVin: (vin: string) => boolean, isChassisNumber: (raw: unknown) => boolean, isFrameNumber: (raw: unknown) => boolean,
+ *   isValidVin: (vin: string) => boolean, isCarNumber: (vin: string) => boolean,
  *   vinFromAddress: (search: string | undefined) => string, keyLabel: (key: string) => string,
  *   vinCheck: (raw: unknown) => VinCheck, isSafeUrl: (url: unknown) => boolean,
  *   formatNumber: (n: number | string) => string, positionText: (p: Position) => string, codedText: (c: Coded) => string,
@@ -83,6 +97,7 @@
 (() => {
 	"use strict";
 
+	const platform = /** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform;
 	const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/;
 	const SAFE_URL = /^https?:\/\/[^\s<>"']+$/i;
 
@@ -97,36 +112,10 @@
 		article: __("Article"),
 		other: __("Record"),
 	};
-	/** @type {Record<string, string>} */
-	const PROVENANCE_NAMES = {
-		"CAPS 1999": __("Mitsubishi's factory production record (the 1999 CAPS export)"),
-		"CAPS 2004": __("Mitsubishi's factory production record (the 2004 CAPS build, which holds cars the 1999 export lost)"),
-		"ASA Japan 2008": __("Mitsubishi's factory record of every Japanese-market GTO (the 2008 ASA Japan parts catalogue)"),
-		"PartsSouq EU": __("Mitsubishi's European parts catalogue, read per VIN on PartsSouq in November 2026"),
-	};
-	// Where a car's own option list was read (VehicleOption.Source), when it stands in for the catalogue's contents.
-	/** @type {Record<string, string>} */
-	const OPTION_SOURCES = {
-		"PartsSouq 2026-11": __("this car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)"),
-	};
-	// Model.Model as a count: "1 GTO", "2 Stealths".
-	/** @type {Record<string, string>} */
-	const MODEL_PLURALS = { "3000GT": __("3000GTs"), Stealth: __("Stealths"), GTO: __("GTOs") };
 	const LOCALE = "en-CA";
 	const VIN_LENGTH = 17;
 	const LOOK_ALIKES = /[IOQ]/;
 	const NOT_VIN_CHARACTER = /[^A-Z0-9]/;
-	// Japanese-market GTO chassis number (Z15A-/Z16A- and seven digits): not a VIN, and not in the record yet.
-	const CHASSIS = /^Z1[56]A-?[0-9]{7}$/;
-	const CHASSIS_SO_FAR = /^Z(1([56](A(-?[0-9]{0,7})?)?)?)?$/;
-	// Export-market 3000GT frame number (1992-94 cars, e.g. DMNZ16APY00001): 14 characters, dashes ignored.
-	const FRAME = /^(?=[A-Z0-9]{14}$)[A-Z]{2,3}Z16A[A-Z0-9]+$/;
-	/**
-	 * @param {unknown} raw
-	 * @returns {boolean}
-	 */
-	const isFrameNumber = (raw) => FRAME.test(normalizeVin(raw).replace(/-/g, ""));
-
 	/**
 	 * @param {unknown} raw
 	 * @returns {string}
@@ -147,11 +136,21 @@
 	 * @returns {boolean}
 	 */
 	const isValidVin = (vin) => VIN_PATTERN.test(vin);
+	// Which of the platform's other numbers this is (a GTO's chassis number, say), if any.
 	/**
 	 * @param {unknown} raw
+	 * @returns {PlatformNumber | undefined}
+	 */
+	function otherNumber(raw) {
+		const text = normalizeVin(raw);
+		return platform.numbers.find((kind) => kind.pattern.test(kind.ignoreDashes ? text.replace(/-/g, "") : text));
+	}
+	// Whether this is a number a car can be looked up by: a VIN or one of the platform's own.
+	/**
+	 * @param {string} vin
 	 * @returns {boolean}
 	 */
-	const isChassisNumber = (raw) => CHASSIS.test(normalizeVin(raw));
+	const isCarNumber = (vin) => isValidVin(vin) || otherNumber(vin) !== undefined;
 	// A VIN, chassis or frame number handed in the address (?vin=…, e.g. from the stats page's search), or "".
 	/**
 	 * @param {string | undefined} search
@@ -159,7 +158,7 @@
 	 */
 	const vinFromAddress = (search) => {
 		const vin = normalizeVin(new URLSearchParams(search || "").get("vin"));
-		return isValidVin(vin) || isChassisNumber(vin) || isFrameNumber(vin) ? vin : "";
+		return isCarNumber(vin) ? vin : "";
 	};
 	/**
 	 * @param {unknown} url
@@ -199,24 +198,24 @@
 	 */
 	const builtText = (story) => {
 		if (!story.partial) return __("Built in {0}.", [story.built]);
-		const source = PROVENANCE_NAMES[story.provenance] || story.provenance;
+		const source = platform.recordNames[story.provenance] || story.provenance;
 		if (story.built || story.exterior?.code) {
-			const uncounted = __("Not in Mitsubishi's factory export: this car is on record from {0}, so it isn't counted in the production totals.", [source]);
+			const uncounted = platform.text.uncounted(source);
 			return story.built ? `${__("Built in {0}.", [story.built])} ${uncounted}` : uncounted;
 		}
-		return __("Not in Mitsubishi's factory export: this car is on record from {0}, so its build date, colours and equipment aren't known yet.", [source]);
+		return platform.text.unknownBuild(source);
 	};
 	/**
 	 * @param {string} p
 	 * @returns {string}
 	 */
-	const provenanceText = (p) => __("Production record source: {0}.", [PROVENANCE_NAMES[p] || p]);
+	const provenanceText = (p) => __("Production record source: {0}.", [platform.recordNames[p] || p]);
 	// A model count's noun alone: "3000GT", "Stealths".
 	/**
 	 * @param {ModelCount} c
 	 * @returns {string}
 	 */
-	const modelNoun = (c) => (c.count === 1 ? c.model : MODEL_PLURALS[c.model] || c.model);
+	const modelNoun = (c) => (c.count === 1 ? c.model : platform.plurals[c.model] || `${c.model}s`);
 	/**
 	 * @param {ModelCount} c
 	 * @returns {string}
@@ -240,17 +239,17 @@
 		if (b.by_model.length > 1) models = __("of which {0}", [listText(b.by_model.map(modelCountText))]);
 		else if (b.by_model.length === 1 && b.total > 1) {
 			const only = /** @type {ModelCount} */ (b.by_model[0]).model;
-			models = __("all {0}", [MODEL_PLURALS[only] || only]);
+			models = __("all {0}", [platform.plurals[only] || only]);
 		}
 		const label = b.total === 1 ? __("car {0}", [b.description]) : __("cars {0}", [b.description]);
 		return { total: formatNumber(b.total), label, models };
 	}
-	// What the record key is called: a VIN, a JDM chassis number or an export frame number.
+	// What the record key is called: a VIN, or the platform's name for its other numbers.
 	/**
 	 * @param {string} key
 	 * @returns {string}
 	 */
-	const keyLabel = (key) => (key.length === 17 ? __("VIN") : /^Z1[56]A-/.test(key) ? __("Chassis number") : __("Frame number"));
+	const keyLabel = (key) => (key.length === 17 ? __("VIN") : otherNumber(key)?.label || __("VIN"));
 	// What the equipment code fits, item by item, for the spec table.
 	/**
 	 * @param {Coded[]} items
@@ -263,7 +262,7 @@
 	 * @returns {string}
 	 */
 	const equipmentSourceText = (source) =>
-		source ? __("Option contents from {0}.", [OPTION_SOURCES[source] || source]) : "";
+		source ? __("Option contents from {0}.", [platform.optionSources[source] || source]) : "";
 	// Factory-fitted equipment the parts catalogue gives the car's grade and build date (e.g. headlamp washers).
 	/**
 	 * @param {string[] | null | undefined} features
@@ -290,11 +289,10 @@
 	 */
 	function vinCheck(raw) {
 		const vin = normalizeVin(raw);
-		if (CHASSIS.test(vin)) return { count: __("JDM chassis"), state: "ready", ready: true, message: "" };
-		if (isFrameNumber(vin)) return { count: __("frame no."), state: "ready", ready: true, message: "" };
-		if (vin.length > 1 && CHASSIS_SO_FAR.test(vin)) {
-			return { count: __("chassis?"), state: "typing", ready: false, message: "" };
-		}
+		const whole = otherNumber(vin);
+		if (whole) return { count: whole.ready, state: "ready", ready: true, message: "" };
+		const begun = vin.length > 1 ? platform.numbers.find((kind) => kind.soFar?.test(vin)) : undefined;
+		if (begun) return { count: begun.typing, state: "typing", ready: false, message: "" };
 		const count = `${vin.length} / ${VIN_LENGTH}`;
 		const message = vinProblem(vin);
 		if (message) return { count, state: "bad", ready: false, message };
@@ -431,8 +429,6 @@
 	}
 
 	// The market a story's own counts stay within; the breakdowns below them cover every market.
-	/** @type {Record<string, string>} */
-	const SERIES_MARKETS = { us: __("for North America"), jdm: __("for Japan"), export: __("for the export markets"), au: __("for Australia") };
 	/**
 	 * @param {Story} story
 	 * @param {"period" | "month"} kind
@@ -440,7 +436,7 @@
 	 */
 	function builtLabel(story, kind) {
 		const label = kind === "period" ? __("built in the same production period") : __("built in the same production month");
-		return [label, SERIES_MARKETS[story.series || ""]].filter(Boolean).join(" ");
+		return [label, platform.seriesMarkets[story.series || ""]].filter(Boolean).join(" ");
 	}
 
 	// The search for the cars built in the same production period, or the same month.
@@ -541,7 +537,7 @@
 		if (page.names?.length) return page.names.map((n) => `${n.manufacturer}: ${n.name}`).join(" · ") + also;
 		if (page.description && page.description !== UNDECODED) return page.description + also;
 		if (page.catalogue?.items?.some((item) => item.decoded)) return __("Decoded from the parts catalogue, below.") + also;
-		return __("Not yet decoded. If you know what this code means, please email storyteller@3shub.com.") + also;
+		return __("Not yet decoded. If you know what this code means, please email {0}.", [platform.storytellerAddress]) + also;
 	}
 
 	// Where a paint's or interior's name comes from: the codes are Mitsubishi's, the names often aren't.
@@ -643,10 +639,6 @@
 	// An option code's cars on record from a parts catalogue (card 388), decoded from their own option lists by
 	// the 3-cars rule: an item counts when at least CATALOGUE_MIN_CARS of the cars, and at least half, list it.
 	const CATALOGUE_MIN_CARS = 3;
-	/** @type {Record<string, string>} */
-	const CATALOGUE_SOURCES = {
-		"PartsSouq 2026-11": __("each car's own page in Mitsubishi's online parts catalogue (PartsSouq, November 2026)"),
-	};
 	/**
 	 * @param {CatalogueOption} catalogue
 	 * @returns {{total: string, label: string, span: string, lines: [string, string, string][], rule: string, items: string[], some: string[], source: string}}
@@ -678,19 +670,14 @@
 				: spanText(catalogue);
 		return {
 			total: formatNumber(catalogue.cars),
-			label:
-				catalogue.cars === 1
-					? __("car with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records")
-					: __("cars with this code on record from Mitsubishi's online parts catalogue, counted apart from the factory records"),
+			label: platform.text.catalogueCars(catalogue.cars),
 			span,
 			lines: catalogue.by_line.map((line) => [`${line.name} (${line.model_code})`, formatNumber(line.count), line.source || ""]),
 			rule,
 			items: decoded.map(itemText),
 			some: catalogue.items.filter((item) => !item.decoded).map(itemText),
 			source: catalogue.source
-				? __("Source: {0}. These cars are not in Mitsubishi's factory production records.", [
-						CATALOGUE_SOURCES[catalogue.source] || catalogue.source,
-					])
+				? platform.text.catalogueSource(platform.catalogueSources[catalogue.source] || catalogue.source)
 				: "",
 		};
 	}
@@ -725,7 +712,7 @@
 	 */
 	function referenceSource(story) {
 		return [
-			"3shub-build-sheet-v1",
+			platform.sheetReference,
 			story.vin,
 			story.model_year,
 			story.line_code,
@@ -809,7 +796,7 @@
 		const items = equipmentItemsText(story.equipment_items || []);
 		if (items.length) rows.push([__("Option contents"), items.join("; ")]);
 		if (items.length && story.equipment_source) {
-			rows.push([__("Option contents from"), OPTION_SOURCES[story.equipment_source] || story.equipment_source]);
+			rows.push([__("Option contents from"), platform.optionSources[story.equipment_source] || story.equipment_source]);
 		}
 		if (story.built) rows.push([__("Built"), story.built]);
 		if (!story.partial) {
@@ -820,7 +807,7 @@
 				[__("Among identical cars"), positionText(story.among_identical)],
 			);
 		}
-		rows.push(...sheetSources(story), [__("Record"), PROVENANCE_NAMES[story.provenance] || story.provenance]);
+		rows.push(...sheetSources(story), [__("Record"), platform.recordNames[story.provenance] || story.provenance]);
 		return rows;
 	}
 
@@ -1048,8 +1035,7 @@
 		normalizeVin,
 		normalizeName,
 		isValidVin,
-		isChassisNumber,
-		isFrameNumber,
+		isCarNumber,
 		vinFromAddress,
 		keyLabel,
 		vinCheck,

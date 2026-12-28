@@ -8,6 +8,7 @@ from collections.abc import Mapping
 import frappe
 from vin_storyteller import api
 from vin_storyteller.messages import _
+from vin_storyteller.platform_3s import THREE_S
 from vin_storyteller.repository import TOLD_MAX
 from vin_storyteller.story import TOLD_MIN_LETTERS, told_search
 
@@ -27,7 +28,7 @@ def execute(filters: Mapping[str, object] | None = None) -> tuple[Rows, Rows, st
 	if not may_read():
 		frappe.throw(_("Only a System Manager or Privacy Officer can open this."), frappe.PermissionError)
 	search = str((filters or {}).get("search") or "")
-	if not told_search(search):
+	if not told_search(search, THREE_S):
 		ask = _("Enter a whole VIN or chassis number, or {0} letters of a name.").format(TOLD_MIN_LETTERS)
 		return columns(), [], ask
 	told = api.stories_told(search)

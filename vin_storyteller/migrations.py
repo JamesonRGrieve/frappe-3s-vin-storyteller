@@ -1,19 +1,25 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Versioned schema migrations for the production-record database.
 
-Each `sql/migrations/NNNN_name.sql` file runs once, in order, and is recorded in `SchemaMigration`. The
-files are plain SQL; `{autoincrement}` is the one dialect token (MariaDB needs AUTO_INCREMENT, SQLite's
-INTEGER PRIMARY KEY already is).
+Each `NNNN_name.sql` file runs once, in order, and is recorded in `SchemaMigration`. The shared tables come from
+`sql/schema`, recorded as `shared/NNNN_name`; a platform's own files bring its data. They are plain SQL, and
+`{autoincrement}` is the one dialect token (MariaDB needs AUTO_INCREMENT, SQLite's INTEGER PRIMARY KEY already is).
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vin_storyteller.dbapi import Connection, Row
 
+if TYPE_CHECKING:
+	from vin_storyteller.platform import Platform
+
 MIGRATIONS_DIR = Path(__file__).parent / "sql" / "migrations"
+SCHEMA_DIR = Path(__file__).parent / "sql" / "schema"  # the tables every platform's record has
+SHARED = "shared/"
 ADMIN_USER_ENV = "VIN_STORYTELLER_DB_ADMIN_USER"
 ADMIN_PASSWORD_ENV = "VIN_STORYTELLER_DB_ADMIN_PASSWORD"
 DIALECT_TOKENS = {"mariadb": {"autoincrement": "AUTO_INCREMENT"}, "sqlite": {"autoincrement": ""}}
@@ -67,18 +73,38 @@ def applied(connection: Connection) -> set[str]:
 	return {row[0] for row in _execute(connection, "SELECT Version FROM SchemaMigration")}
 
 
-def migrate(connection: Connection, dialect: str, directory: Path = MIGRATIONS_DIR) -> list[str]:
+def _record(connection: Connection, dialect: str, version: str) -> None:
+	_execute(connection, f"INSERT INTO SchemaMigration (Version) VALUES ({PARAMS[dialect]})", (version,))
+	connection.commit()
+
+
+def migrate(
+	connection: Connection, dialect: str, directory: Path = MIGRATIONS_DIR, prefix: str = ""
+) -> list[str]:
 	"""Apply every pending migration in order; returns the versions applied this run."""
 	done = applied(connection)
 	ran: list[str] = []
 	for path in available(directory):
-		if path.stem in done:
+		version = f"{prefix}{path.stem}"
+		if version in done:
 			continue
 		for statement in statements(path.read_text(), dialect):
 			_execute(connection, statement)
-		_execute(
-			connection, f"INSERT INTO SchemaMigration (Version) VALUES ({PARAMS[dialect]})", (path.stem,)
-		)
-		connection.commit()
-		ran.append(path.stem)
+		_record(connection, dialect, version)
+		ran.append(version)
 	return ran
+
+
+def migrate_platform(connection: Connection, dialect: str, platform: Platform) -> list[str]:
+	"""Bring a platform's record up to date: the shared tables, then the platform's own data.
+
+	A platform older than the shared tables built them itself: its files run first, and the first shared file is
+	recorded as done, not run."""
+	if not platform.builds_shared_tables:
+		shared = migrate(connection, dialect, SCHEMA_DIR, SHARED)
+		return [*shared, *migrate(connection, dialect, platform.migrations)]
+	ran = migrate(connection, dialect, platform.migrations)
+	first = f"{SHARED}{available(SCHEMA_DIR)[0].stem}"
+	if first not in applied(connection):
+		_record(connection, dialect, first)
+	return [*ran, *migrate(connection, dialect, SCHEMA_DIR, SHARED)]

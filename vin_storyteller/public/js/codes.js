@@ -9,13 +9,14 @@
 /** @typedef {import("./storyteller-core.js").CodeRoute} CodeRoute */
 /** @typedef {import("./storyteller-core.js").ModelCount} ModelCount */
 /** @typedef {import("./swatch.js").SwatchApi} SwatchApi */
-/** @typedef {typeof globalThis & {VinStorytellerCore: StoryCoreApi, VinSwatch?: SwatchApi}} CodesGlobals */
+/** @typedef {typeof globalThis & {VinStorytellerCore: StoryCoreApi, VinPlatform: PlatformProfile, VinSwatch?: SwatchApi}} CodesGlobals */
 /** @typedef {{status: string, message?: string, page?: CodePage, codes?: CodeIndexEntry[]}} CodeReply The API's answer to a code or index request */
 (() => {
 	"use strict";
 
 	const globals = /** @type {CodesGlobals} */ (globalThis);
 	const core = globals.VinStorytellerCore;
+	const platform = globals.VinPlatform;
 	// Every visitor-facing string goes through __() (translate.js), so the page can be translated later.
 	const MESSAGES = {
 		busy: __("Reading the production record…"),
@@ -391,7 +392,7 @@
 	// The storyteller's e-mail address inside a text becomes a link, as it is on a story.
 	/** @param {HTMLElement} text */
 	function linkAddress(text) {
-		const address = "storyteller@3shub.com";
+		const address = platform.storytellerAddress;
 		const [before, after] = (text.textContent || "").split(address);
 		if (after === undefined) return;
 		const link = document.createElement("a");

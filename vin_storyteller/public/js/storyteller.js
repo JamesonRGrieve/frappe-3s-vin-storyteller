@@ -23,8 +23,7 @@
 	const core = globals.VinStorytellerCore;
 	// Every visitor-facing string goes through __() (translate.js), so the page can be translated later.
 	const MESSAGES = {
-		// One literal per __(): Frappe's message extractor reads no concatenation.
-		invalid: __("Check the number: a VIN has 17 characters and never the letters I, O or Q; a Japanese-market GTO's chassis number starts with Z15A- or Z16A-; an export car's frame number has 14 characters."),
+		invalid: /** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform.text.invalidNumber,
 		name: __("Please enter your name. Every story told is logged with the name given."),
 		busy: __("Reading the production record…"),
 		failed: __("The storyteller is unavailable right now. Please try again later."),
@@ -393,7 +392,7 @@
 		setText(
 			result,
 			"in_year_label",
-			__("built for the {0} model year (every 3000GT, Stealth and GTO, every market)", [story.model_year]),
+			/** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform.text.everyModel(story.model_year),
 		);
 		setText(result, "in_model", core.positionText(story.in_model));
 		setText(result, "in_model_label", __("{0}s built", [story.vehicle_name]));
@@ -513,7 +512,7 @@
 			const vin = core.normalizeVin(input.value);
 			input.value = vin;
 			showCheck(root, input);
-			if (!core.isValidVin(vin) && !core.isChassisNumber(vin) && !core.isFrameNumber(vin)) {
+			if (!core.isCarNumber(vin)) {
 				input.setAttribute("aria-invalid", "true");
 				setStatus(root, MESSAGES.invalid, "error");
 				input.focus();

@@ -8,13 +8,14 @@ COUNT), so the same queries are tested against a real SQLite database and served
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import cast
 
 from vin_storyteller.dbapi import Connection, Row
+from vin_storyteller.platform import Platform
 from vin_storyteller.search import (
-	AUSTRALIAN_YEARS,
 	MAX_SCAN,
 	MISSING_MAX,
 	PAGE_SIZE,
@@ -22,26 +23,18 @@ from vin_storyteller.search import (
 	MissingEntry,
 	MissingGroup,
 	SearchQuery,
-	chassis_on_record_key,
 	found_car,
 	in_built_range,
 	missing_entry,
 	missing_groups,
-	missing_markets,
-	searched_serial,
 	sorted_cars,
 )
-from vin_storyteller.stats import Catalogue, StatsRow, destination_code, destination_digits, region_of
+from vin_storyteller.stats import Catalogue, StatsRow, destination_code, destination_digits
 from vin_storyteller.story import (
-	ASA_GENERAL,
-	CATALOGUE_PROVENANCES,
 	CODE_KINDS,
-	FACTORY_PROVENANCES,
 	GROUP_MARKER,
-	MARKET_MODELS,
 	MISSING,
 	PLACEHOLDER_CODES,
-	YEAR_CODES,
 	Breakdown,
 	CatalogueOption,
 	Coded,
@@ -61,17 +54,15 @@ from vin_storyteller.story import (
 	build_span,
 	catalogue_items,
 	describe_production_date,
-	exterior_description,
 	full_year,
 	label_text,
-	market_of,
 	model_name,
 	month_span,
+	name_by,
 	paint_names,
 	safe_url,
 	tally,
 	told_search,
-	year_code,
 )
 
 SECOND_SERIES = (
@@ -79,18 +70,27 @@ SECOND_SERIES = (
 )
 
 PARAMSTYLES = {"format": "%s", "qmark": "?"}  # PyMySQL uses %s, sqlite3 uses ?
-FACTORY = "Provenance IN (" + ", ".join(["%s"] * len(FACTORY_PROVENANCES)) + ")"
-CATALOGUE = "Provenance IN (" + ", ".join(["%s"] * len(CATALOGUE_PROVENANCES)) + ")"
-# Positions and totals stay within a car's own market and numbering (17-character VINs or JDM chassis numbers),
-# so the original storyteller's counts are unchanged; the cross-model breakdowns span both.
-_NON_US = "(" + ", ".join(f"'{m}'" for models in MARKET_MODELS.values() for m in models) + ")"
-MARKETS = {
-	"us": f"Model NOT IN {_NON_US}",
-	**{
-		market: "Model IN (" + ", ".join(f"'{m}'" for m in models) + ")"
-		for market, models in MARKET_MODELS.items()
-	},
-}
+
+
+def _from(sources: tuple[str, ...]) -> str:
+	"""An SQL condition that a record comes from one of `sources`, a placeholder for each; none matches nothing."""
+	return f"Provenance IN ({', '.join(['%s'] * len(sources)) or 'NULL'})"
+
+
+def market_conditions(platform: Platform) -> dict[str, str]:
+	"""Each market's SQL condition on Production.Model. Positions and totals stay within a car's own market and
+	numbering, so the original storyteller's counts are unchanged. The cross-model breakdowns span every market."""
+
+	def keys(models: Iterable[str]) -> str:
+		return "(" + (", ".join(f"'{m}'" for m in models) or "''") + ")"
+
+	elsewhere = keys(m for models in platform.markets.values() for m in models)
+	return {
+		platform.home_market: f"Model NOT IN {elsewhere}",
+		**{market: f"Model IN {keys(models)}" for market, models in platform.markets.items()},
+	}
+
+
 LANGUAGE = "en"
 CODE_COLUMNS = {"paint": "p.Exterior", "interior": "p.Interior"}
 INDEX_COLUMNS = {"paint": "p.Exterior", "interior": "p.Interior", "option": "p.Equipment"}
@@ -100,7 +100,7 @@ TOLD_MAX = 500  # logged lookups one search shows
 NAME_SOURCES = {
 	"models": "SELECT DISTINCT Provenance FROM Model",
 	"grades": "SELECT DISTINCT Source FROM ClassificationLabel",
-	"paint": "SELECT MitsubishiProvenance FROM Exterior UNION SELECT DodgeProvenance FROM Exterior",
+	"paint": "SELECT DISTINCT Provenance FROM PaintName",
 	"interior": "SELECT DISTINCT Provenance FROM Interior",
 	"options": "SELECT DISTINCT Source FROM OptionItem",
 }
@@ -137,8 +137,12 @@ def _full_date(built: str) -> str:
 
 
 class ProductionRecords:
-	def __init__(self, connection: Connection, paramstyle: str = "format") -> None:
+	def __init__(self, connection: Connection, platform: Platform, paramstyle: str = "format") -> None:
 		self.connection = connection
+		self.platform = platform
+		self.factory = _from(platform.factory_sources)
+		self.catalogue = _from(platform.catalogue_sources)
+		self.markets = market_conditions(platform)
 		self.placeholder: str = PARAMSTYLES[paramstyle]
 
 	def _rows(self, sql: str, params: tuple[object, ...]) -> list[Row]:
@@ -158,8 +162,8 @@ class ProductionRecords:
 		row: Row = cast(
 			"Row",
 			self._one(
-				f"SELECT COUNT(*) FROM Production WHERE ({where}) AND {FACTORY}",
-				(*params, *FACTORY_PROVENANCES),
+				f"SELECT COUNT(*) FROM Production WHERE ({where}) AND {self.factory}",
+				(*params, *self.platform.factory_sources),
 			),
 		)
 		return int(row[0])
@@ -184,8 +188,8 @@ class ProductionRecords:
 		row: Row = cast(
 			"Row",
 			self._one(
-				f"SELECT COUNT(*) FROM Production WHERE ({where}) AND {FACTORY} AND {MARKETS[market]}",
-				(*params, *FACTORY_PROVENANCES),
+				f"SELECT COUNT(*) FROM Production WHERE ({where}) AND {self.factory} AND {self.markets[market]}",
+				(*params, *self.platform.factory_sources),
 			),
 		)
 		return int(row[0])
@@ -205,8 +209,8 @@ class ProductionRecords:
 		"""Factory-record cars of every model and market matching `where`, by model (3000GT, Stealth, GTO)."""
 		rows = self._rows(
 			"SELECT m.Model, COUNT(*) FROM Production p JOIN Model m ON m.ModelCode = p.Model "
-			f"WHERE ({where}) AND p.{FACTORY} AND m.Model <> %s GROUP BY m.Model",
-			(*params, *FACTORY_PROVENANCES, MISSING),
+			f"WHERE ({where}) AND p.{self.factory} AND m.Model <> %s GROUP BY m.Model",
+			(*params, *self.platform.factory_sources, MISSING),
 		)
 		counts = tuple(
 			sorted((ModelCount(model, int(n)) for model, n in rows), key=lambda c: (-c.count, c.model))
@@ -332,8 +336,8 @@ class ProductionRecords:
 	def car(self, vin: str) -> Car | None:
 		row = self._one(
 			"SELECT SerialNumber, Model, ModelCode, Equipment, Exterior, Interior, DateOfManufacture, ModelYear, "
-			f"Provenance, Classification FROM Production WHERE VIN = %s ORDER BY {FACTORY} DESC LIMIT 1",
-			(vin, *FACTORY_PROVENANCES),
+			f"Provenance, Classification FROM Production WHERE VIN = %s ORDER BY {self.factory} DESC LIMIT 1",
+			(vin, *self.platform.factory_sources),
 		)
 		return Car(*row) if row else None
 
@@ -367,7 +371,7 @@ class ProductionRecords:
 			"SELECT Manufacturer, Model, Trim, Provenance FROM Model WHERE ModelCode = %s", (car.model,)
 		)
 		manufacturer, model_name, trim, name_source = model if model else (MISSING, MISSING, "", "")
-		paint = self.paint_row(car.exterior)
+		paint = self.names_of_paint(car.exterior)
 
 		same_line = "ModelYear = %s AND Model = %s AND ModelCode = %s"
 		line = (car.model_year, car.model, car.model_code)
@@ -381,15 +385,17 @@ class ProductionRecords:
 		colours_run = (*line, car.exterior, car.interior)
 		earlier = " AND SerialNumber < %s"
 
-		chassis = market_of(car.model)  # the car's market: positions and totals count within it
-		market = MARKETS[chassis]
+		chassis = self.platform.market_of(car.model)  # the car's market: positions and totals count within it
+		market = self.markets[chassis]
 		year_start = (
 			self._earliest(
-				f"ModelYear = %s AND {FACTORY} AND {market}", (car.model_year, *FACTORY_PROVENANCES)
+				f"ModelYear = %s AND {self.factory} AND {market}",
+				(car.model_year, *self.platform.factory_sources),
 			),
 		)
-		model_start = (self._earliest(f"{same_line} AND {FACTORY}", (*line, *FACTORY_PROVENANCES)),)
-		if car.provenance not in FACTORY_PROVENANCES:
+		sources = self.platform.factory_sources
+		model_start = (self._earliest(f"{same_line} AND {self.factory}", (*line, *sources)),)
+		if car.provenance not in sources:
 			return Story(
 				vin=vin,
 				provenance=car.provenance,
@@ -474,39 +480,39 @@ class ProductionRecords:
 			breakdowns=self.breakdowns(car),
 		)
 
-	def _coded_exterior(self, car: Car, manufacturer: str, paint: Row | None) -> Coded:
+	def _coded_exterior(self, car: Car, manufacturer: str, paint: tuple[MakerName, ...]) -> Coded:
 		if unrecorded := _unrecorded(car.exterior):
 			return unrecorded
-		name = exterior_description(manufacturer, *paint[:2]) if paint else MISSING
-		if not paint or name in ("", MISSING):
-			return Coded(car.exterior, name)
-		return Coded(car.exterior, name, paint[3] if manufacturer == "Dodge" else paint[2])
+		own = name_by(paint, manufacturer)
+		return Coded(car.exterior, own.name, own.source) if own else Coded(car.exterior, MISSING)
 
 	def _coded_interior(self, car: Car) -> Coded:
 		return _unrecorded(car.interior) or self._coded("interior", car.interior)
 
 	def gap(self, vin: str) -> Gap | None:
 		"""The nearest cars on record either side of an unrecorded VIN's serial, in its model year and series."""
-		year = year_code(vin)
+		year = self.platform.model_year(vin)
 		if year is None:
 			return None
 		serial = vin[11:]
 		# Neighbours come from the factory export only: a car added from another source has no build date.
+		sources = self.platform.factory_sources
+		home = self.markets[self.platform.home_market]
 		if serial >= SECOND_SERIES:
 			occupied = (
 				"SELECT SUBSTR(VIN, 12, 6) AS s, DateOfManufacture AS d FROM Production "
-				f"WHERE ModelYear = %s AND {FACTORY} AND {MARKETS['us']} AND SUBSTR(VIN, 12, 6) >= %s"
+				f"WHERE ModelYear = %s AND {self.factory} AND {home} AND SUBSTR(VIN, 12, 6) >= %s"
 			)
-			params = (year, *FACTORY_PROVENANCES, SECOND_SERIES)
+			params = (year, *sources, SECOND_SERIES)
 		else:
 			# 1995-96's 8xxxxx-VIN cars take their place in the main run by their SerialNumber's digits.
 			occupied = (
 				"SELECT SUBSTR(VIN, 12, 6) AS s, DateOfManufacture AS d FROM Production "
-				f"WHERE ModelYear = %s AND {FACTORY} AND {MARKETS['us']} AND SUBSTR(VIN, 12, 6) < %s "
+				f"WHERE ModelYear = %s AND {self.factory} AND {home} AND SUBSTR(VIN, 12, 6) < %s "
 				"UNION ALL SELECT SUBSTR(SerialNumber, 3, 6) AS s, DateOfManufacture AS d FROM Production "
-				f"WHERE ModelYear = %s AND {FACTORY} AND {MARKETS['us']} AND SUBSTR(VIN, 12, 6) >= %s"
+				f"WHERE ModelYear = %s AND {self.factory} AND {home} AND SUBSTR(VIN, 12, 6) >= %s"
 			)
-			params = (year, *FACTORY_PROVENANCES, SECOND_SERIES, year, *FACTORY_PROVENANCES, SECOND_SERIES)
+			params = (year, *sources, SECOND_SERIES, year, *sources, SECOND_SERIES)
 		before = self._one(
 			f"SELECT s, d FROM ({occupied}) AS run WHERE s < %s ORDER BY s DESC LIMIT 1", (*params, serial)
 		)
@@ -525,20 +531,26 @@ class ProductionRecords:
 			for code, paint in self._rows("SELECT Code, PaintCode FROM PaintAlias", ())
 		}
 
-	def paint_row(self, code: str) -> Row | None:
-		"""A paint's (Mitsubishi, Dodge) names, then where each comes from: its own row, else its plain code's for a
-		CAPS "A" form (RA5 is R25, Morocco Red Mica), so a car or page with an "A" code is never shown as undecoded
-		when its paint is named."""
-		query = (
-			"SELECT MitsubishiDescription, DodgeDescription, MitsubishiProvenance, DodgeProvenance "
-			"FROM Exterior WHERE ExteriorCode = %s"
+	def names_of_paint(self, code: str) -> tuple[MakerName, ...]:
+		"""A paint's names: its own, else its plain code's where the code is an alias (CAPS writes R25, Morocco Red
+		Mica, as RA5 too), so an alias is never shown as undecoded when its paint is named."""
+		return self._names(code) or self._names(self.paint_family(code)[0])
+
+	def _names(self, code: str) -> tuple[MakerName, ...]:
+		rows = self._rows(
+			"SELECT Manufacturer, Description, Provenance FROM PaintName WHERE ExteriorCode = %s", (code,)
 		)
-		row = self._one(query, (code,))
-		if row and any(name and name.strip() not in ("", MISSING) for name in row[:2]):
-			return row
-		# The A form's own row, where there is one, carries only the MISSING placeholder (RA5 in the record).
-		plain = self.paint_family(code)[0] if code and code.strip() else ""
-		return (self._one(query, (plain,)) if plain and plain != code.strip() else None) or row
+		return paint_names(((maker, name, source) for maker, name, source in rows), self.platform.makers)
+
+	def _first_names(self) -> dict[str, str]:
+		"""Every named paint's first name in the platform's order of makers, by code."""
+		named: dict[str, list[tuple[str, str, str]]] = {}
+		for code, maker, name, source in self._rows(
+			"SELECT ExteriorCode, Manufacturer, Description, Provenance FROM PaintName", ()
+		):
+			named.setdefault(code.strip(), []).append((maker, name, source))
+		ordered = {code: paint_names(rows, self.platform.makers) for code, rows in named.items()}
+		return {code: names[0].name for code, names in ordered.items() if names}
 
 	def paint_family(self, code: str) -> tuple[str, ...]:
 		"""Every code that names the same paint as ``code`` (its plain paint code first, then its "A" forms)."""
@@ -576,15 +588,15 @@ class ProductionRecords:
 		"""A code's production stats, or None when no car carries it: no factory-record car, nor (for an option
 		code) a car on record from a parts catalogue, whose cars are counted apart (card 388)."""
 		where, params = self._code_scope(kind, code, model_code)
-		scoped = (*params, *FACTORY_PROVENANCES)
-		counts = self._line_tally(f"({where}) AND p.{FACTORY}", scoped)
+		scoped = (*params, *self.platform.factory_sources)
+		counts = self._line_tally(f"({where}) AND p.{self.factory}", scoped)
 		catalogue = self._catalogue_option(code, model_code) if kind == "option" else None
 		if not counts.total and not catalogue:
 			return None
 		span = build_span(
 			row[0]
 			for row in self._rows(
-				f"SELECT DISTINCT p.DateOfManufacture FROM Production p WHERE ({where}) AND p.{FACTORY}",
+				f"SELECT DISTINCT p.DateOfManufacture FROM Production p WHERE ({where}) AND p.{self.factory}",
 				scoped,
 			)
 		)
@@ -593,8 +605,8 @@ class ProductionRecords:
 		source = basis = ""
 		if kind == "paint":
 			same_paint = tuple(c for c in params if c != code)
-			paint = self.paint_row(code)
-			description, names = paint_names(*paint) if paint else (MISSING, ())
+			names = self.names_of_paint(code)
+			description = names[0].name if names else MISSING
 		else:
 			description, source, basis = self._label(*LABEL_TABLES[kind], code)
 		return CodePage(
@@ -619,8 +631,8 @@ class ProductionRecords:
 
 	def _catalogue_option(self, code: str, model_code: str) -> CatalogueOption | None:
 		"""An option code's cars on record from a parts catalogue, and what their own lists say it fits."""
-		where = f"p.ModelCode = %s AND p.Equipment = %s AND p.{CATALOGUE}"
-		scoped = (model_code, code, *CATALOGUE_PROVENANCES)
+		where = f"p.ModelCode = %s AND p.Equipment = %s AND p.{self.catalogue}"
+		scoped = (model_code, code, *self.platform.catalogue_sources)
 		counts = self._line_tally(where, scoped)
 		if not counts.total:
 			return None
@@ -654,30 +666,30 @@ class ProductionRecords:
 		if kind == "paint":
 			rows = self._rows(
 				"SELECT p.Interior, i.Description, i.Provenance, COUNT(*) FROM Production p "
-				f"LEFT JOIN Interior i ON i.InteriorCode = p.Interior WHERE ({where}) AND p.{FACTORY} "
+				f"LEFT JOIN Interior i ON i.InteriorCode = p.Interior WHERE ({where}) AND p.{self.factory} "
 				"GROUP BY p.Interior, i.Description, i.Provenance",
 				scoped,
 			)
 			found = [(c, label_text(d, source), int(n)) for c, d, source, n in rows]
 		elif kind == "interior":
 			rows = self._rows(
-				"SELECT p.Exterior, e.MitsubishiDescription, e.DodgeDescription, COUNT(*) FROM Production p "
-				f"LEFT JOIN Exterior e ON e.ExteriorCode = p.Exterior WHERE ({where}) AND p.{FACTORY} "
-				"GROUP BY p.Exterior, e.MitsubishiDescription, e.DodgeDescription",
+				f"SELECT p.Exterior, COUNT(*) FROM Production p WHERE ({where}) AND p.{self.factory} "
+				"GROUP BY p.Exterior ORDER BY p.Exterior",
 				scoped,
 			)
+			first = self._first_names()
 			aliases = self._paint_aliases()
 			merged: dict[str, list[str | int]] = {}
-			for c, m, d, n in rows:  # a paint's "A" form counts under its paint code
+			for c, n in rows:  # a paint's "A" form counts under its paint code
 				stripped: str = c.strip()
 				code = aliases.get(stripped, stripped)
-				entry = merged.setdefault(code, [code, paint_names(m, d)[0], 0])
+				entry = merged.setdefault(code, [code, first.get(stripped, MISSING), 0])
 				if entry[1] == MISSING:
-					entry[1] = paint_names(m, d)[0]
+					entry[1] = first.get(stripped, MISSING)
 				entry[2] = cast("int", entry[2]) + int(n)
 			for entry in merged.values():  # every car under the "A" form, whose own row has no name
-				if entry[1] == MISSING and (named := self.paint_row(str(entry[0]))):
-					entry[1] = paint_names(named[0], named[1])[0]
+				if entry[1] == MISSING:
+					entry[1] = first.get(str(entry[0]), MISSING)
 			found = [cast("tuple[str, str, int]", tuple(e)) for e in merged.values()]
 		else:
 			return ()
@@ -703,7 +715,7 @@ class ProductionRecords:
 		cars = {
 			(grade.strip(), year): int(n)
 			for grade, year, n in self._rows(
-				f"SELECT p.Classification, p.ModelYear, COUNT(*) FROM Production p WHERE ({where}) AND p.{FACTORY} "
+				f"SELECT p.Classification, p.ModelYear, COUNT(*) FROM Production p WHERE ({where}) AND p.{self.factory} "
 				"GROUP BY p.Classification, p.ModelYear",
 				scoped,
 			)
@@ -745,8 +757,8 @@ class ProductionRecords:
 		scope = "p.ModelCode" if kind == "option" else "''"
 		rows = self._rows(
 			f"SELECT {scope}, {column}, m.Model, COUNT(*) FROM Production p LEFT JOIN Model m ON m.ModelCode = p.Model "
-			f"WHERE p.{FACTORY} AND {column} <> %s GROUP BY {scope}, {column}, m.Model",
-			(*FACTORY_PROVENANCES, PLACEHOLDER_CODES[kind]),
+			f"WHERE p.{self.factory} AND {column} <> %s GROUP BY {scope}, {column}, m.Model",
+			(*self.platform.factory_sources, PLACEHOLDER_CODES[kind]),
 		)
 		aliases: dict[str, str] = self._paint_aliases() if kind == "paint" else {}
 		models: dict[tuple[str, str], dict[str, int]] = {}
@@ -759,9 +771,9 @@ class ProductionRecords:
 		# Options are counted apart, and listed even where no factory-record car has the code (card 388).
 		if kind == "option":
 			for model_code, code, n in self._rows(
-				f"SELECT p.ModelCode, p.Equipment, COUNT(*) FROM Production p WHERE p.{CATALOGUE} AND p.Equipment <> %s "
+				f"SELECT p.ModelCode, p.Equipment, COUNT(*) FROM Production p WHERE p.{self.catalogue} AND p.Equipment <> %s "
 				"GROUP BY p.ModelCode, p.Equipment",
-				(*CATALOGUE_PROVENANCES, PLACEHOLDER_CODES[kind]),
+				(*self.platform.catalogue_sources, PLACEHOLDER_CODES[kind]),
 			):
 				catalogue[(model_code, code.strip())] = int(n)
 				models.setdefault((model_code, code.strip()), {})
@@ -783,12 +795,7 @@ class ProductionRecords:
 
 	def _descriptions(self, kind: str) -> dict[str, str]:
 		if kind == "paint":
-			return {
-				code: paint_names(m, d)[0]
-				for code, m, d in self._rows(
-					"SELECT ExteriorCode, MitsubishiDescription, DodgeDescription FROM Exterior", ()
-				)
-			}
+			return self._first_names()
 		table, key = LABEL_TABLES[kind]
 		rows = self._rows(f"SELECT {key}, Description, Provenance FROM {table}", ())
 		return {code: label_text(d, source) for code, d, source in rows}
@@ -803,8 +810,8 @@ class ProductionRecords:
 		)
 		rows = self._rows(
 			f"SELECT {columns}, COUNT(*) FROM Production p LEFT JOIN Model m ON m.ModelCode = p.Model "
-			f"WHERE p.{FACTORY} GROUP BY {columns}",
-			FACTORY_PROVENANCES,
+			f"WHERE p.{self.factory} GROUP BY {columns}",
+			self.platform.factory_sources,
 		)
 		return tuple(
 			StatsRow(
@@ -864,7 +871,7 @@ class ProductionRecords:
 		market_items: dict[tuple[str, str, str], set[str]] = {}
 		for model_code, option, grade, items in self._rows(
 			"SELECT ModelCode, OptionCode, Classification, Items FROM OptionContent WHERE Source = %s",
-			(ASA_GENERAL,),
+			(self.platform.market_items_source,),
 		):
 			named = {spec_items[i] for i in (items or "").split(",") if i in spec_items}
 			market_items.setdefault((model_code.strip(), option.strip(), grade.strip()), set()).update(named)
@@ -946,7 +953,7 @@ class ProductionRecords:
 			where.append("p.Equipment = %s")
 			params.append(query.option)
 		if query.series:
-			where.append(f"p.{MARKETS[query.series]}")  # MARKETS conditions start with the Model column
+			where.append(f"p.{self.markets[query.series]}")  # the conditions start with the Model column
 		if query.lines:
 			where.append("p.Model IN (" + ", ".join(["%s"] * len(query.lines)) + ")")
 			params += list(query.lines)
@@ -981,7 +988,7 @@ class ProductionRecords:
 				(row[7] or "").strip(),
 				(row[8] or "").strip(),
 			)
-			region = region_of(
+			region = self.platform.region_of(
 				key,
 				row[0][:1],
 				catalogue.destination(model_code, grade, digits),
@@ -1010,15 +1017,16 @@ class ProductionRecords:
 		return missing_groups(list(self._missing(query)))
 
 	def _missing(self, query: SearchQuery) -> tuple[MissingEntry, ...]:
-		named = searched_serial(query.text) if query.text else None
+		rules = self.platform.missing
+		named = rules.searched(query.text) if query.text else None
 		if not named and not query.missing_only:
 			return ()
-		markets = missing_markets(query)
-		if named and named[0]:
-			markets = tuple(m for m in markets if m == named[0])
+		markets = rules.markets(query)
+		if named and named.market:
+			markets = tuple(m for m in markets if m == named.market)
 		if not markets:
 			return ()
-		whole = query.text if named and len(query.text) == 17 else chassis_on_record_key(query.text)
+		whole = named.key if named else ""
 		if whole and self._one("SELECT 1 FROM Production WHERE VIN = %s", (whole,)):
 			return ()  # on record: not missing
 		where: list[str] = ["Market IN (" + ", ".join(["%s"] * len(markets)) + ")"]
@@ -1027,19 +1035,18 @@ class ProductionRecords:
 			years = list(query.model_years())
 			if not years:
 				return ()
-			australian = bool(set(years) & AUSTRALIAN_YEARS)
+			undated = not rules.undated_years.isdisjoint(years)
 			where.append("(ModelYear IN (" + ", ".join(["%s"] * len(years)) + ") OR ModelYear = %s)")
-			params += [*years, "" if australian else "-"]
+			params += [*years, "" if undated else "-"]
 		if named:
-			market, letter, serial = named
 			where.append("FirstSerial <= %s AND LastSerial >= %s")
-			params += [serial, serial]
-			if letter and market == "us":
+			params += [named.serial, named.serial]
+			if named.model_year is not None:
 				where.append("ModelYear = %s")
-				params.append(YEAR_CODES.get(letter, ""))
-			if market == "jp":
+				params.append(named.model_year)
+			if named.pattern is not None:
 				where.append("VinPattern = %s")
-				params.append(f"{letter}-0")  # Z16A's numbers, not Z15A's
+				params.append(named.pattern)
 		rows = self._rows(
 			"SELECT Market, ModelYear, VinPattern, FirstSerial, LastSerial, Note FROM MissingRange "
 			f"WHERE {' AND '.join(where)} ORDER BY Market DESC, ModelYear, FirstSerial",
@@ -1050,7 +1057,7 @@ class ProductionRecords:
 	def stories_told(self, raw: str) -> tuple[tuple[str, str, str], ...]:
 		"""The logged lookups (time, VIN, name) of a whole VIN or of a part of a name, newest first; none without
 		enough to search for (told_search)."""
-		wanted = told_search(raw)
+		wanted = told_search(raw, self.platform)
 		if not wanted:
 			return ()
 		kind, word = wanted

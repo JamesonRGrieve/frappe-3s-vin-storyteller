@@ -39,7 +39,9 @@ def execute(filters: Mapping[str, object] | None = None) -> tuple[Rows, Rows, st
 		if told is None:
 			# Half an answer would look like a whole one.
 			return columns(), [], _("The production record can't be read right now. Please try again later.")
-		rows += [{"time": at, "vin": vin, "visitor": name, "of": platform.site_name} for at, vin, name in told]
+		rows += [
+			{"time": at, "vin": vin, "visitor": name, "of": platform.site_name} for at, vin, name in told
+		]
 		if len(told) == TOLD_MAX:
 			more = _("Only the newest {0} are shown. Enter more of the name.").format(TOLD_MAX)
 	return columns(), sorted(rows, key=lambda row: str(row["time"]), reverse=True), more
@@ -47,9 +49,9 @@ def execute(filters: Mapping[str, object] | None = None) -> tuple[Rows, Rows, st
 
 def columns() -> Rows:
 	of: Rows = [{"fieldname": "of", "label": _("Website"), "fieldtype": "Data", "width": 160}]
-	return [
+	shown: Rows = [
 		{"fieldname": "time", "label": _("Looked Up"), "fieldtype": "Datetime", "width": 180},
 		{"fieldname": "vin", "label": _("VIN or Chassis Number"), "fieldtype": "Data", "width": 220},
 		{"fieldname": "visitor", "label": _("Name the Visitor Typed"), "fieldtype": "Data", "width": 320},
-		*(of if len(installed()) > 1 else []),
 	]
+	return [*shown, *of] if len(installed()) > 1 else shown

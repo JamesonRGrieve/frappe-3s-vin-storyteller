@@ -85,7 +85,9 @@ def on_records[T](
 
 
 @click.command("vin-storyteller-migrate")
-@click.option("--platform", default="", help="The key of one platform; every platform of the site without it.")
+@click.option(
+	"--platform", default="", help="The key of one platform; every platform of the site without it."
+)
 @pass_context
 def migrate_production_record(context: _dict[str, object], platform: str) -> None:
 	"""Apply pending VIN Storyteller schema migrations."""

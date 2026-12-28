@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
@@ -85,11 +86,8 @@ class SearchQuery:
 		return tuple(str(y)[2:] for y in range(max(low, FIRST_YEAR), min(high, LAST_YEAR) + 1))
 
 	def key(self) -> str:
-		"""The cache key of this search."""
-		return "|".join(
-			str(v) if not isinstance(v, tuple) else ",".join(cast("tuple[str, ...]", v))
-			for v in asdict(self).values()
-		)
+		"""The cache key of this search: no text a visitor sends can make two searches share one."""
+		return json.dumps(list(asdict(self).values()))
 
 
 # What the page calls each field a visitor can fill or pick, for an answer that refuses it.

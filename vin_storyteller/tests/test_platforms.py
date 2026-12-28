@@ -63,9 +63,12 @@ class TestPlatforms(ProductionRecordTestCase):
 			own = {"other": {"db_host": "elsewhere", "db_port": 3307, "db_user": "own", "db_password": "b"}}
 			with patch.dict(frappe.conf, {"vin_storyteller_platforms": own}):
 				# The one shared name can't be both records, so each platform's own name stands.
-				self.assertEqual(platforms.database(KEYED), {"host": "db", "port": 3306, "database": THREE_S.database})
 				self.assertEqual(
-					platforms.database(OTHER), {"host": "elsewhere", "port": 3307, "database": "other_production"}
+					platforms.database(KEYED), {"host": "db", "port": 3306, "database": THREE_S.database}
+				)
+				self.assertEqual(
+					platforms.database(OTHER),
+					{"host": "elsewhere", "port": 3307, "database": "other_production"},
 				)
 				self.assertEqual(platforms.login(KEYED), {"user": "reader", "password": "a"})
 				self.assertEqual(platforms.login(OTHER), {"user": "own", "password": "b"})

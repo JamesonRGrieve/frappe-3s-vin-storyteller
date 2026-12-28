@@ -46,7 +46,11 @@ def installed() -> tuple[Platform, ...]:
 		frappe.throw(_("VIN Storyteller needs an app that describes the cars; this site has none."))
 	keys = {profile.key for profile in profiles}
 	if len(profiles) > 1 and (len(keys) < len(profiles) or "" in keys):
-		frappe.throw(_("Each platform of the VIN Storyteller needs a key of its own; two of this site's apps don't have one."))
+		frappe.throw(
+			_(
+				"Each platform of the VIN Storyteller needs a key of its own; two of this site's apps don't have one."
+			)
+		)
 	return profiles
 
 

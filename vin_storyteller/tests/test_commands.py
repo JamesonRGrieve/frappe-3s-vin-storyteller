@@ -64,4 +64,6 @@ class TestCommands(ProductionRecordTestCase):
 			self.assertEqual((first.exit_code, first.output[:9]), (0, "applied: "), first.output)
 			every = self.invoke(commands.migrate_production_record)
 			self.assertEqual(every.output.splitlines(), ["3s: up to date", "other: up to date"])
-			self.assertNotEqual(self.invoke(commands.migrate_production_record, "--platform", "x").exit_code, 0)
+			self.assertNotEqual(
+				self.invoke(commands.migrate_production_record, "--platform", "x").exit_code, 0
+			)

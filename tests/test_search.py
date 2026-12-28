@@ -356,3 +356,15 @@ def test_an_exact_paint_search_leaves_out_the_paints_other_codes(records: Produc
 	with pytest.raises(InvalidSearch):
 		parse_query({"series": "mars"}, THREE_S)
 	assert run(records, paint="R25", exact="1")["total"] <= run(records, paint="R25")["total"]
+
+
+def test_no_two_searches_share_a_kept_answer() -> None:
+	searches: list[dict[str, object]] = [
+		{"q": "JA3"},
+		{"q": "JA3", "market": ["one,two"]},
+		{"q": "JA3", "market": ["one", "two"]},
+		{"q": "JA3", "region": ["one", "two"]},
+	]
+	keys = [parse_query(search, THREE_S).key() for search in searches]
+	assert len(set(keys)) == len(keys)
+	assert parse_query({"q": "JA3", "market": "one,two"}, THREE_S).key() == keys[2]

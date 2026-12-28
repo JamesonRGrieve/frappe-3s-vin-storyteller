@@ -356,7 +356,9 @@ def report_lost_vin(
 		photo, extension = clean_photo(data)
 	except InvalidReport as error:
 		return {"status": "invalid", "message": str(error)}
-	reference = reports.save_report(fields, photo, extension, _missing_range(cars, fields.vin), link_key(cars))
+	reference = reports.save_report(
+		fields, photo, extension, _missing_range(cars, fields.vin), link_key(cars)
+	)
 	return {"status": "sent", "reference": reference}
 
 
@@ -369,7 +371,9 @@ class PublicSite(Protocol):
 def sitemap_routes(site: PublicSite) -> list[tuple[str, None]]:
 	"""public_site_sitemap_routes hook (frappe-public-site-router): every code page on a site that publishes the
 	dynamic code-page Web Pages. A database failure leaves the code pages out of the sitemap rather than breaking it."""
-	return [(endpoint, None) for platform in of_website() for endpoint in _code_pages(site.route_prefix, platform)]
+	return [
+		(endpoint, None) for platform in of_website() for endpoint in _code_pages(site.route_prefix, platform)
+	]
 
 
 def _code_pages(prefix: str, platform: Platform) -> list[str]:

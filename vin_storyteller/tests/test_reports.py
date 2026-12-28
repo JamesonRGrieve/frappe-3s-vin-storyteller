@@ -12,6 +12,7 @@ from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 import frappe
+import vin_storyteller.patches.v1_0.keep_reports_as_words as keep_reports_as_words
 from vin_storyteller import api, hooks, reports
 from vin_storyteller.lost_reports import PHOTO_MISSING
 from vin_storyteller.tests.base import FORGED, ProductionRecordTestCase
@@ -55,6 +56,20 @@ class TestReportForm(ProductionRecordTestCase):
 
 	def report(self, vin: str, **extra: str) -> dict[str, str]:
 		return self.post(tag_photo(), vin=vin, email="owner@example.com", name="Test Owner", **extra)
+
+	def test_a_reports_texts_are_stored_as_plain_words(self) -> None:
+		name = self.report(GAP_VIN, details="Red <b 5-speed, 5 < 7")["reference"]
+		self.assertEqual(frappe.db.get_value(reports.DOCTYPE, name, "details"), "Red < b 5-speed, 5 < 7")
+		# A report stored before is brought to the same form once, and its last change stays as it was.
+		old = {"details": "Blue <b 5 < 7", "reporter_name": "Test <b"}
+		frappe.db.set_value(reports.DOCTYPE, name, old, update_modified=False)
+		changed = frappe.db.get_value(reports.DOCTYPE, name, "modified")
+		for _run in range(2):
+			keep_reports_as_words.execute()
+			report = frappe.get_doc(reports.DOCTYPE, name)
+			self.assertEqual(report.get("details"), "Blue < b 5 < 7")
+			self.assertEqual(report.get("reporter_name"), "Test < b")
+		self.assertEqual(frappe.db.get_value(reports.DOCTYPE, name, "modified"), changed)
 
 	def test_a_report_is_saved_with_its_range_and_a_private_clean_photo(self) -> None:
 		body = self.report(GAP_VIN, details="Red, 5-speed")

@@ -14,6 +14,7 @@ from vin_storyteller.lost_reports import (
 	DETAILS_MAX,
 	InvalidReport,
 	ReportFields,
+	as_words,
 	clean_photo,
 	closed_on,
 	photo_kind,
@@ -48,11 +49,19 @@ def test_a_report_is_tidied_and_checked() -> None:
 		("JA3AM84J3NY0000012", "a@b.ca", ""),
 		("JA3AM84J3NY00000!", "a@b.ca", ""),
 		("JA3AM84J3NY000001", "not an address", ""),
+		("JA3AM84J3NY000001", "<b@b.ca", ""),
 		("JA3AM84J3NY000001", "a" * 250 + "@b.ca", ""),
 		("JA3AM84J3NY000001", "a@b.ca", "x" * (DETAILS_MAX + 1)),
 	):
 		with pytest.raises(InvalidReport):
 			report_fields(vin, email, "", details)
+
+
+def test_a_reports_texts_are_kept_as_plain_words() -> None:
+	assert as_words("5 < 7, a <3 and x<=y") == "5 < 7, a <3 and x<=y"
+	assert as_words("<b red </i <!-- <?x") == "< b red < /i < !-- < ?x"
+	fields = report_fields("JA3AM84J3NY000001", "a@b.ca", "Test <b Owner", "Red <b 5-speed")
+	assert (fields.name, fields.details) == ("Test < b Owner", "Red < b 5-speed")
 
 
 def test_a_photo_is_known_by_its_first_bytes_not_its_name() -> None:

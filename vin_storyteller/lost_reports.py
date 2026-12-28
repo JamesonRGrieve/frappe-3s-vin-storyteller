@@ -28,7 +28,8 @@ STATUSES = ("New", "Read", "Added", "Rejected")
 CLOSED = ("Added", "Rejected")
 
 VIN_TEXT = re.compile(r"^[A-Z0-9]{6,17}$")
-EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+EMAIL = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$")
+TAG_START = re.compile(r"<(?=[A-Za-z/!?])")
 
 # Marked with _lt and translated with _ where a report is refused (messages.py).
 VIN_MESSAGE = _lt("Type the VIN or chassis number: 6 to 17 letters and digits.")
@@ -51,6 +52,11 @@ class ReportFields:
 	details: str
 
 
+def as_words(text: str) -> str:
+	"""A visitor's text as plain words, none lost: '<b' becomes '< b', and '5 < 7' stays."""
+	return TAG_START.sub("< ", text)
+
+
 def report_fields(vin: str, email: str, name: str, details: str) -> ReportFields:
 	"""A report's text fields, checked and tidied: the VIN without spaces or hyphens, in capitals."""
 	text = re.sub(r"[\s-]", "", vin or "").upper()
@@ -62,7 +68,8 @@ def report_fields(vin: str, email: str, name: str, details: str) -> ReportFields
 	about = (details or "").strip()
 	if len(about) > DETAILS_MAX:
 		raise InvalidReport(_(DETAILS_MESSAGE).format(DETAILS_MAX))
-	return ReportFields(text, address, " ".join((name or "").split())[:NAME_MAX], about)
+	called = as_words(" ".join((name or "").split()))[:NAME_MAX]
+	return ReportFields(text, address, called, as_words(about))
 
 
 def photo_kind(data: bytes) -> str:

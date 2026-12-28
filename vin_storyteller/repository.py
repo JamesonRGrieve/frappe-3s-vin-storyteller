@@ -939,7 +939,9 @@ class ProductionRecords:
 			paint_names={c.strip(): d for c, d in self._descriptions("paint").items()},
 			interior_names={c.strip(): d for c, d in self._descriptions("interior").items()},
 			name_sources={kind: self._sources(query) for kind, query in NAME_SOURCES.items()},
-			own_markets=self._own_markets({(model_code, option) for model_code, option, _, _ in option_items}),
+			own_markets=self._own_markets(
+				{(model_code, option) for model_code, option, _, _ in option_items}
+			),
 		)
 
 	def _own_markets(self, known: set[tuple[str, str]]) -> dict[tuple[str, str], tuple[str, ...]]:

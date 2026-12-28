@@ -39,9 +39,8 @@ def execute(filters: Mapping[str, object] | None = None) -> tuple[Rows, Rows, st
 		if told is None:
 			# Half an answer would look like a whole one.
 			return columns(), [], _("The production record can't be read right now. Please try again later.")
-		rows += [
-			{"time": at, "vin": vin, "visitor": name, "of": platform.site_name} for at, vin, name in told
-		]
+		for at, vin, name in told:
+			rows.append({"time": at, "vin": vin, "visitor": name, "of": platform.site_name})
 		if len(told) == TOLD_MAX:
 			more = _("Only the newest {0} are shown. Enter more of the name.").format(TOLD_MAX)
 	return columns(), sorted(rows, key=lambda row: str(row["time"]), reverse=True), more

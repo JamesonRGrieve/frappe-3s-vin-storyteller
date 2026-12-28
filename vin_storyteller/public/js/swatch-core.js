@@ -229,7 +229,7 @@
 	 * @param {string} field
 	 * @returns {string}
 	 */
-	const makersOwn = (entry, maker, field) => String(/** @type {Record<string, unknown>} */ (entry || {})[`${maker.toLowerCase()}_${field}`] || "");
+	const makersOwn = (entry, maker, field) => String(/** @type {Record<string, unknown> | undefined} */ (entry)?.[`${maker.toLowerCase()}_${field}`] || "");
 
 	// The one maker whose models alone wore a paint, "" when there is none.
 	/**

@@ -13,7 +13,8 @@ FIRST_PLATFORM = re.compile(
 	r"|\bJA3|VR-4",
 	re.IGNORECASE,
 )
-REPOSITORY = "github.com/JamesonRGrieve/frappe-3s-vin-storyteller"  # where the source is, whatever its name says
+# Where the source is, whatever its name says.
+REPOSITORY = "github.com/JamesonRGrieve/frappe-3s-vin-storyteller"
 
 
 def test_the_base_names_nothing_of_the_first_platform() -> None:

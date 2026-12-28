@@ -18,6 +18,7 @@
 /** @typedef {import("./stats-core.js").Share} Share */
 /** @typedef {import("./stats-core.js").Table} Table */
 /** @typedef {import("./storyteller-core.js").SwatchData} SwatchData */
+/** @typedef {import("./storyteller-core.js").SwatchInfo} SwatchInfo */
 /** @typedef {{series: string[], other: string, seqLow: string, seqHigh: string, text: string, soft: string, grid: string, surface: string}} Palette The page's chart colours */
 /** @typedef {{dataIndex: number, name: string, value: number, data: unknown, treePathInfo: {name: string}[]}} ChartParams What ECharts hands a formatter or click handler */
 /** @typedef {{formatter?: (p: ChartParams) => string, valueFormatter?: (v: number | string) => string, [key: string]: unknown}} TooltipOption */
@@ -494,6 +495,19 @@
 		paintColour(code) {
 			const hex = this.swatches?.paint?.[code]?.hex;
 			return /^#[0-9a-f]{6}$/i.test(hex || "") ? /** @type {string} */ (hex) : this.colours.other;
+		}
+
+		// What the makers after the first call a paint, where they call it something else: [maker, name].
+		/**
+		 * @param {SwatchInfo | null | undefined} swatch
+		 * @returns {[string, string][]}
+		 */
+		otherNames(swatch) {
+			const said = /** @type {Record<string, unknown>} */ (swatch || {});
+			const names = Object.keys(this.swatches?.makers || {})
+				.map((maker) => /** @type {[string, string]} */ ([maker, String(said[`${maker.toLowerCase()}_name`] || "")]))
+				.filter(([, called]) => called);
+			return names.slice(1).filter(([, called]) => called !== names[0]?.[1]);
 		}
 
 		// A breakdown dot's colour: the paint's or interior's swatch colour, or none when it has no known colour.
@@ -980,8 +994,7 @@
 						const swatch = facet === "paint" ? this.swatches?.paint?.[e.value.code] : null;
 						const rows = [[CARS, core.formatNumber(e.count)], [SHARE, core.percent(e.count, total)]];
 						if (swatch?.finish) rows.push([__("Finish"), swatch.finish]);
-						const [first, ...others] = core.makersNames(swatch || {}, this.swatches?.makers);
-						for (const one of others) if (one.name !== first?.name) rows.push([__("{0}'s name", [one.maker]), one.name]);
+						for (const [maker, called] of this.otherNames(swatch)) rows.push([__("{0}'s name", [maker]), called]);
 						return tooltipRows(/** @type {string} */ (name(e.value)), rows, /** @type {string} */ (noteOf(e.value)).trim());
 					},
 				},

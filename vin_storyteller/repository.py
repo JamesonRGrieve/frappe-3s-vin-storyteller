@@ -691,8 +691,7 @@ class ProductionRecords:
 		else:
 			return ()
 		pairings = [
-			Pairing("", MISSING, n) if self._is_placeholder(c) else Pairing(c, d, n)
-			for c, d, n in found
+			Pairing("", MISSING, n) if self._is_placeholder(c) else Pairing(c, d, n) for c, d, n in found
 		]
 		return tuple(sorted(pairings, key=lambda p: (-p.count, p.code)))
 

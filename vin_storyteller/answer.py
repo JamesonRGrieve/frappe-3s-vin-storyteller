@@ -90,9 +90,7 @@ def code_request(
 	return kind, code, normalize_model_code(raw_model, platform.model_code) if kind == "option" else ""
 
 
-def page_key(
-	kind: str | None, raw_code: str | None, raw_model: str | None, platform: Platform
-) -> str | None:
+def page_key(kind: str | None, raw_code: str | None, raw_model: str | None, platform: Platform) -> str | None:
 	"""The cache key of a code page's answer, or None for a request that is no code page."""
 	try:
 		return ":".join(code_request(kind, raw_code, raw_model, platform))

@@ -290,9 +290,7 @@ class Story:
 		False  # on record from another source than the factory's: no build date, codes, positions or rarity
 	)
 	classification: Coded = Coded("", "")  # the factory grade code and the maker's description of it
-	model_code: str = (
-		""  # the chassis model code: an option code means something per model code
-	)
+	model_code: str = ""  # the chassis model code: an option code means something per model code
 	in_interior: Position = Position(0, 0)  # its place among its year and model line's cars in its interior
 	in_colours: Position = Position(0, 0)  # ... in its paint and interior together
 	line_code: str = ""  # the Model key ('VR'): with the year and codes, what the identical-car count matches

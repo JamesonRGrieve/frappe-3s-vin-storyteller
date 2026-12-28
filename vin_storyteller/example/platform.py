@@ -49,11 +49,13 @@ def not_on_record(vin: str, gap: Gap | None) -> str:
 	if vin[:3] not in PREFIXES:
 		return _("That VIN starts with {0}. The made-up cars' numbers start with 0NV or 0CA.").format(vin[:3])
 	if not has_valid_check_digit(vin):
-		return _("That VIN doesn't add up: its 9th character doesn't match the others, so one of them is mistyped.")
-	if gap and gap.before and gap.after:
-		return _("That car is missing from the record. The cars either side of it were built in {0} and {1}.").format(
-			describe_production_date(gap.before.built), describe_production_date(gap.after.built)
+		return _(
+			"That VIN doesn't add up: its 9th character doesn't match the others, so one of them is mistyped."
 		)
+	if gap and gap.before and gap.after:
+		return _(
+			"That car is missing from the record. The cars either side of it were built in {0} and {1}."
+		).format(describe_production_date(gap.before.built), describe_production_date(gap.after.built))
 	return _("No made-up car has that VIN.")
 
 
@@ -90,7 +92,11 @@ def region_note(region: Region) -> str:
 def generation(year: str) -> str:
 	if not year.isdigit():
 		return NOT_RECORDED
-	return _("2nd generation (2003 on)") if int(year) >= SECOND_GENERATION_FROM else _("1st generation (to 2002)")
+	return (
+		_("2nd generation (2003 on)")
+		if int(year) >= SECOND_GENERATION_FROM
+		else _("1st generation (to 2002)")
+	)
 
 
 def transmission(grade: str) -> str:

@@ -66,10 +66,7 @@ def _keep_setting(value: int | str) -> None:
 
 
 def _our_pages() -> list[str]:
-	return cast(
-		"list[str]",
-		frappe.get_all("Web Page", {"main_section_html": ["like", f"%{TEMPLATES}%"]}, pluck="name"),
-	)
+	return frappe.get_all("Web Page", {"main_section_html": ["like", f"%{TEMPLATES}%"]}, pluck="name")
 
 
 def put_on(cars: int = record.CARS) -> list[str]:

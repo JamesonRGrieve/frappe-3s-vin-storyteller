@@ -97,6 +97,11 @@ class ProductionRecordTestCase(IntegrationTestCase):
 		super().setUpClass()
 		with closing(admin_connection()) as connection:
 			cls._frappe_tables = _tables(connection)
+		cls.load_record()
+
+	@classmethod
+	def load_record(cls) -> None:
+		with closing(admin_connection()) as connection:
 			load_caps(connection, "mariadb")
 			if cls.migrated:
 				migrate(connection, "mariadb")
@@ -104,13 +109,17 @@ class ProductionRecordTestCase(IntegrationTestCase):
 
 	@classmethod
 	def tearDownClass(cls) -> None:
+		cls.drop_record()
+		super().tearDownClass()
+
+	@classmethod
+	def drop_record(cls) -> None:
 		with closing(admin_connection()) as connection:
 			with connection.cursor() as cursor:
 				cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
 				for table in sorted(_tables(connection) - cls._frappe_tables):
 					cursor.execute(f"DROP TABLE `{table}`")
 			connection.commit()
-		super().tearDownClass()
 
 	def setUp(self) -> None:
 		super().setUp()

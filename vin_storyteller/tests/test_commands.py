@@ -13,13 +13,20 @@ from click.testing import CliRunner, Result
 
 import frappe
 from vin_storyteller import commands
+from vin_storyteller.dbapi import Connection
 from vin_storyteller.migrations import ADMIN_PASSWORD_ENV, ADMIN_USER_ENV
 from vin_storyteller.tests.base import ProductionRecordTestCase, site_database
 from vin_storyteller.tests.cars_3s.updates import available
+from vin_storyteller.tests.production_record import CARS
 
 
 class TestCommands(ProductionRecordTestCase):
 	migrated = False
+
+	def setUp(self) -> None:
+		super().setUp()
+		self.drop_record()  # another test may have migrated it
+		self.load_record()
 
 	@contextmanager
 	def admin_environment(self):
@@ -42,7 +49,9 @@ class TestCommands(ProductionRecordTestCase):
 	def test_the_command_module(self) -> None:
 		# bench imports the app's commands at start-up, before coverage starts: read them again here.
 		reloaded = importlib.reload(commands)
-		self.assertEqual([c.name for c in reloaded.commands], ["vin-storyteller-migrate", "vin-storyteller-example"])
+		self.assertEqual(
+			[c.name for c in reloaded.commands], ["vin-storyteller-migrate", "vin-storyteller-example"]
+		)
 
 	def test_no_command_without_the_admin_credentials(self) -> None:
 		with patch.dict(os.environ, {ADMIN_USER_ENV: "", ADMIN_PASSWORD_ENV: ""}):
@@ -56,6 +65,18 @@ class TestCommands(ProductionRecordTestCase):
 			self.assertEqual(ran.exit_code, 0, ran.output)
 			self.assertEqual(ran.output.strip(), "applied: " + ", ".join(path.stem for path in available()))
 			self.assertEqual(self.invoke(commands.migrate_production_record).output.strip(), "up to date")
+
+	def test_a_platforms_app_works_on_its_own_record(self) -> None:
+		self.two_platforms()
+
+		def count(connection: Connection) -> int:
+			cursor = connection.cursor()
+			cursor.execute("SELECT COUNT(*) FROM Production")
+			return int(cursor.fetchall()[0][0])
+
+		context: dict[str, object] = frappe._dict(sites=[frappe.local.site], profile=False)
+		with self.admin_environment():
+			self.assertEqual(commands.with_admin_connection(context, count, "other"), len(CARS))
 
 	def test_every_platforms_record_is_migrated_or_the_one_asked_for(self) -> None:
 		self.two_platforms()

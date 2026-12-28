@@ -133,7 +133,9 @@ def _labels() -> dict[str, list[Values]]:
 		for gearbox, text in GEARBOXES.items():
 			for digit in "0" if export else "12":
 				grade = f"TS{gearbox}{digit}"
-				grades.append((CATALOGUE, code, grade, "en", f"{ENGINES[code]}, {text}", COUNTRIES.get(digit, "")))
+				grades.append(
+					(CATALOGUE, code, grade, "en", f"{ENGINES[code]}, {text}", COUNTRIES.get(digit, ""))
+				)
 				for option, items in (EXPORT_OPTIONS if export else OPTIONS).items():
 					for year in MODEL_YEARS:
 						start, end = f"20{int(year) - 1:02d}081", f"20{year}073"
@@ -199,6 +201,16 @@ def load(connection: Connection, dialect: str, count: int = CARS) -> None:
 		connection,
 		dialect,
 		history,
-		[(first[1], "photo", "Photos from the first owner", "https://example.com/photos", "2005-05-01", "owner", "owner")],
+		[
+			(
+				first[1],
+				"photo",
+				"Photos from the first owner",
+				"https://example.com/photos",
+				"2005-05-01",
+				"owner",
+				"owner",
+			)
+		],
 	)
 	connection.commit()

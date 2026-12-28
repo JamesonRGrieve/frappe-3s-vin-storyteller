@@ -4,8 +4,6 @@
 
 /** @typedef {import("../js/storyteller-core.js").PlatformProfile} PlatformProfile */
 (() => {
-	"use strict";
-
 	// This script's own ?v=, so a CDN never pairs a new page with an old colour chart.
 	const version = /** @type {HTMLScriptElement | null | undefined} */ (globalThis.document?.currentScript)?.src.split("?v=")[1];
 	/** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform = Object.freeze({

@@ -120,7 +120,10 @@ def database(platform: Platform) -> Database:
 def login(platform: Platform) -> Login:
 	if platform.in_site_database:
 		conf = frappe.conf
-		return {"user": str(conf.get("db_user") or conf.get("db_name")), "password": str(conf.get("db_password"))}
+		return {
+			"user": str(conf.get("db_user") or conf.get("db_name")),
+			"password": str(conf.get("db_password")),
+		}
 	own = _own_config(platform)
 	return {
 		"user": str(own.get("db_user") or frappe.conf.get("vin_storyteller_db_user") or ""),

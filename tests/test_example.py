@@ -105,7 +105,9 @@ def test_the_pages_have_something_to_show(records: ProductionRecords) -> None:
 def test_the_colour_chart_knows_every_paint_and_interior() -> None:
 	chart = json.loads(EXAMPLE.swatches.read_text())
 	assert set(chart["paint"]) == set(record.PAINTS)
-	assert set(chart["interior"]) == {code for code, (name, _share) in record.INTERIORS.items() if name != MISSING}
+	assert set(chart["interior"]) == {
+		code for code, (name, _share) in record.INTERIORS.items() if name != MISSING
+	}
 	assert chart["makers"] == {"Norvane": ["Tarn"], "Castrelle": ["Quill"]}
 	for code, (norvane, castrelle, _share) in record.PAINTS.items():
 		entry = chart["paint"][code]
@@ -125,7 +127,9 @@ def test_a_number_without_a_car_says_why() -> None:
 def test_regions_markets_and_grades() -> None:
 	assert region_of("N1", "0", "CAN") == Region("Canada", "North America", "Canada")
 	assert region_of("N1", "0", "").name == "North America, country not recorded"
-	assert region_of(EXPORT_MODEL, "0", "", ["SUNROOF", "NORWAY SPEC"]) == Region("Norway", "Export", "Norway")
+	assert region_of(EXPORT_MODEL, "0", "", ["SUNROOF", "NORWAY SPEC"]) == Region(
+		"Norway", "Export", "Norway"
+	)
 	assert region_of(EXPORT_MODEL, "0", "", ["SUNROOF"]) == Region("Export, market not recorded", "Export")
 	assert "option code" in region_note(region_of(EXPORT_MODEL, "0", ""))
 	assert "grade code" in region_note(region_of("N1", "0", "CAN"))

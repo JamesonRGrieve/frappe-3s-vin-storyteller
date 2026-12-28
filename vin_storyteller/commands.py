@@ -121,7 +121,9 @@ def example_cars(context: _dict[str, object], cars: int, remove: bool) -> None:
 			site.take_off()
 			said = "The made-up cars are off this site."
 		else:
-			said = "Made-up cars are at " + ", ".join(f"/{route}" for route in site.put_on(cars or record.CARS))
+			said = "Made-up cars are at " + ", ".join(
+				f"/{route}" for route in site.put_on(cars or record.CARS)
+			)
 		frappe.db.commit()
 		click.echo(said)
 	finally:

@@ -56,7 +56,12 @@
 		if (!dataPromise) {
 			dataPromise = fetch(dataSource, { credentials: "omit", headers: { Accept: "application/json" } })
 				.then((response) => /** @type {Promise<Partial<SwatchTableData>> | Partial<SwatchTableData>} */ (response.ok ? response.json() : EMPTY_DATA))
-				.then((data) => ({ paint: data.paint || {}, interior: data.interior || {}, interior_tones: data.interior_tones || [] }))
+				.then((data) => ({
+					makers: data.makers || {},
+					paint: data.paint || {},
+					interior: data.interior || {},
+					interior_tones: data.interior_tones || [],
+				}))
 				.catch(() => EMPTY_DATA);
 		}
 		return dataPromise;

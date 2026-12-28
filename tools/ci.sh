@@ -66,6 +66,9 @@ TEST_PIP=()
 # with the site tests' and the floor applies to the combined data (Testing Standard: a pure suite counting through a
 # combined report). Proven in crm_deal_desk 481a06d and three more of Frappe Dealer Sales' apps.
 PURE_TESTS=tests
+# How many seconds the whole pure suite may take, or empty for the usual 300. The limit is there against tests that hang.
+# An app that needs longer names a measured time plus half.
+PURE_TESTS_SECONDS=
 # A repo-relative script the gate runs as root twice, or empty for none: `services` once MariaDB and Redis answer, and
 # `site` once the site is installed, each under a time limit, with SITE, BENCH_DIR, DB_PORT and REDIS_PORT in its
 # environment. For test infrastructure only (fake outside services, host names, test settings), never app setup a real

@@ -216,14 +216,14 @@
 .vst-spec th { width: 38%; font-weight: 600; color: var(--vst-soft); }
 .vst-spec td { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .vst-spec-source { display: block; margin-top: 4px; font-family: inherit; font-size: 13px; font-weight: 400; color: var(--vst-soft); }
-.vst-code-source { max-width: 80ch; margin-bottom: 16px; }
+.vst-note.vst-code-source { max-width: 80ch; margin-bottom: 16px; }
 /* Phones: a narrower label column and tighter cells, so values wrap inside the table instead of running off it. */
 @media (max-width: 480px) {
 	.vst-spec { table-layout: fixed; }
 	.vst-spec th, .vst-spec td { padding: 9px 8px; }
 	.vst-spec th { width: 34%; }
 	/* A VIN stays whole: its last character alone on a second line is easily lost. */
-	.vst-spec [data-field="number"] td { white-space: nowrap; font-size: 14px; }
+	.vst-spec [data-field="number"] td { white-space: nowrap; font-size: 13px; }
 	/* The found cars' table scrolls sideways in its box, so its columns stay as wide as their text. */
 	.vst-spec.vst-stats-results { table-layout: auto; }
 	.vst-spec.vst-stats-results th { width: auto; }

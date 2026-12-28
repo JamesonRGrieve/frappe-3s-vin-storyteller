@@ -10,6 +10,7 @@ from typing import cast
 import pytest
 
 from vin_storyteller.repository import ProductionRecords
+from vin_storyteller.search import SearchQuery
 from vin_storyteller.story import (
 	MISSING,
 	CatalogueItem,
@@ -227,3 +228,33 @@ def test_the_option_index_lists_european_codes_with_their_catalogue_cars_apart(
 	assert (index[("Z16A", "XA1")].total, index[("Z16A", "XA1")].catalogue_cars) == (6, 0)
 	assert sum(e.catalogue_cars for e in index.values()) == 2549
 	assert sum(1 for e in index.values() if e.catalogue_cars) == 32
+
+
+def markets(records: ProductionRecords, option: str) -> tuple[set[str], int]:
+	"""The regions on the first page of a search for an option code's cars, and how many cars it finds."""
+	cars, total, _truncated = records.search_cars(SearchQuery(option=option))
+	return {car.region for car in cars}, total
+
+
+def test_a_market_that_only_the_cars_own_lists_name_is_theirs(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
+	assert markets(records, "T60") == ({"England"}, 293)
+	# Two cars are too few to say it for their code.
+	assert markets(records, "T61") == ({"Export, market not recorded (right-hand drive)"}, 2)
+	# A catalogue entry for the code decides, though it names no market.
+	connection.execute(
+		"INSERT INTO OptionContent (Source, ModelCode, OptionCode, Classification, ModelYear, StartDate, EndDate, "
+		"Items) VALUES ('ASA General', 'Z16A', 'T60', '', '93', '', '', 'K03')"
+	)
+	assert markets(records, "T60") == ({"Export, market not recorded (right-hand drive)"}, 293)
+
+
+def test_a_market_on_fewer_than_half_of_a_codes_lists_is_not_its_market(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
+	connection.execute(
+		"UPDATE VehicleOption SET Features = 'SUNROOF' WHERE OptionCode = 'T60' AND VIN IN "
+		"(SELECT VIN FROM VehicleOption WHERE OptionCode = 'T60' ORDER BY VIN LIMIT 147)"
+	)
+	assert markets(records, "T60") == ({"Export, market not recorded (right-hand drive)"}, 293)

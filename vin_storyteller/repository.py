@@ -939,7 +939,30 @@ class ProductionRecords:
 			paint_names={c.strip(): d for c, d in self._descriptions("paint").items()},
 			interior_names={c.strip(): d for c, d in self._descriptions("interior").items()},
 			name_sources={kind: self._sources(query) for kind, query in NAME_SOURCES.items()},
+			own_markets=self._own_markets({(model_code, option) for model_code, option, _, _ in option_items}),
 		)
+
+	def _own_markets(self, known: set[tuple[str, str]]) -> dict[tuple[str, str], tuple[str, ...]]:
+		"""The market items in the own lists of an option code's cars, by the rule that decodes its contents, for the
+		codes that no catalogue entry explains."""
+		lists: dict[tuple[str, str], dict[str, str]] = {}
+		for vin, model_code, option, features in self._rows(
+			"SELECT v.VIN, p.ModelCode, v.OptionCode, v.Features FROM VehicleOption v "
+			"JOIN Production p ON p.VIN = v.VIN WHERE v.OptionCode = p.Equipment ORDER BY v.VIN, v.Source DESC",
+			(),
+		):
+			code = ((model_code or "").strip(), option.strip())
+			if code not in known:
+				lists.setdefault(code, {}).setdefault(vin, features)  # a car's newest list
+		found = {
+			code: tuple(
+				item.description
+				for item in catalogue_items((f.strip() for f in own.split("|")) for own in cars.values())
+				if item.decoded and self.platform.names_a_market(item.description)
+			)
+			for code, cars in lists.items()
+		}
+		return {code: named for code, named in found.items() if named}
 
 	def _sources(self, query: str) -> tuple[str, ...]:
 		"""Each source once; a name found in two catalogues names both ("Catalogue 2008, Catalogue 2007")."""
@@ -1030,7 +1053,7 @@ class ProductionRecords:
 				key,
 				row[0][:1],
 				catalogue.destination(model_code, grade, digits, self.platform.destination_digit),
-				catalogue.market_items.get((model_code, option, grade), ()),
+				catalogue.markets(model_code, option, grade),
 				catalogue.grade(model_code, grade),
 			)
 			if query.regions and region.name not in query.regions:

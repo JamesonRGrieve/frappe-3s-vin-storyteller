@@ -92,8 +92,9 @@ reference is made from the printed fields, so a sheet can be checked against the
 picture of the car's name, date, rarity, options and colours.
 
 **Codes.** An option code means something for one chassis model code, so its page is per model code. Where a family's
-record holds the option lists of cars, a code's contents are worked out from every car's own list. Cars from a parts
-catalogue are counted apart from the factory record.
+record holds the option lists of cars, a code's contents are worked out from every car's own list, and so is the market
+of an export code that no catalogue entry explains. Cars from a parts catalogue are counted apart from the factory
+record.
 
 **Statistics.** Filters for model, market, region and years apply to every chart and table and stand in the address, so
 a view can be shared. Every count can be seen as a table and downloaded. Charts are drawn with

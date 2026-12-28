@@ -119,6 +119,14 @@ class Catalogue:
 	)
 	item_names: dict[str, str] | None = None
 	name_sources: dict[str, tuple[str, ...]] | None = None  # what is named -> where its names come from
+	own_markets: dict[tuple[str, str], tuple[str, ...]] | None = (
+		None  # (model code, option) that the catalogue says nothing of -> the market items of its cars' own lists
+	)
+
+	def markets(self, model_code: str, option: str, grade: str) -> tuple[str, ...]:
+		"""The items that name the market of cars with this option code."""
+		named = self.market_items.get((model_code, option, grade), ())
+		return named or (self.own_markets or {}).get((model_code, option), ())
 
 	def items(
 		self,
@@ -221,9 +229,7 @@ def build_stats(rows: Iterable[StatsRow], catalogue: Catalogue, platform: Platfo
 			row.model_key,
 			row.vin_region,
 			catalogue.destination(row.model_code, row.classification, digits, platform.destination_digit),
-			catalogue.market_items.get(
-				(row.model_code, row.equipment.strip(), row.classification.strip()), ()
-			),
+			catalogue.markets(row.model_code, row.equipment.strip(), row.classification.strip()),
 			grade,
 		)
 		key = (

@@ -5,10 +5,13 @@ that isn't one and a filled honeypot are answered before it is opened."""
 import json
 from concurrent.futures import ThreadPoolExecutor
 from typing import cast
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import get_test_client
+from vin_storyteller import platforms
+from vin_storyteller.tests.base import TEST_CARS
 
 type Answer = dict[str, object]
 
@@ -16,6 +19,13 @@ FORM, JSON = "application/x-www-form-urlencoded", "application/json"
 
 
 class TestOverHttp(IntegrationTestCase):
+	def setUp(self) -> None:
+		super().setUp()
+		# No app of a platform is installed here.
+		cars = patch.object(platforms, "named", return_value=[TEST_CARS])
+		cars.start()
+		self.addCleanup(cars.stop)
+
 	def answer(self, address: str, body: dict[str, str] | str | None = None, kind: str = FORM) -> Answer:
 		"""A visitor's GET, or POST when there is a body. In a thread, because answering a request replaces everything
 		Frappe keeps for this one."""

@@ -478,6 +478,15 @@ Install one app per family. Each profile then needs a `key` of its own (`Platfor
 - A VIN tag sent in says which family it is for (**Car Family**), and **Stories Told** searches every record and names
   the website.
 
+### An empty site with made-up cars
+
+`bench --site <site> vin-storyteller-example` fills a site that has no car family of its own with 2,400 made-up cars and
+publishes the pages at `/storyteller`, so that everything can be looked at without a production record. The cars go into
+the site's own database, so nothing else has to be set up. `--cars 3000000` makes a record of the largest size, to time
+the pages with. `--remove` takes the cars and pages off again. Every maker, model and number is made up: a number that
+starts with 0 belongs to no maker. `vin_storyteller/example` is also the pattern for a real family's app: a profile
+(`platform.py`), its page templates, its `platform.js` and its colour chart.
+
 ## Development
 
 No bench is needed for the tests.

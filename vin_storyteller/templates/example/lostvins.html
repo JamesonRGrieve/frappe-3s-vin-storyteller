@@ -1,0 +1,8 @@
+{% extends "vin_storyteller/templates/pages/lostvins.html" %}
+{#- SPDX-License-Identifier: AGPL-3.0-or-later. The Lost VINs page of the made-up cars (vin_storyteller/example); its layout is the page it
+    extends. Text goes through _() so it can be translated later. -#}
+{% set storyteller_example = "0NVN2TA141Z000001" %}
+{% block kicker %}{{ _("Made-up cars") }}{% endblock %}
+{% block send_tag %}<strong>{{ _("Send a photo of the VIN tag") }}</strong> {{ _("with {0}, and anything else you know about the car.").format('<a href="#vst-lost-report-h">' + _("the form below") + '</a>') }}{% endblock %}
+{% block ranges_note %}{{ _("Every run of serial numbers the made-up record skips, by model year. A range written with {0} stands for the characters that vary from car to car.").format('<code>*</code>') }}{% endblock %}
+{% block platform_script %}<script src="/assets/vin_storyteller/example/platform.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>{% endblock %}

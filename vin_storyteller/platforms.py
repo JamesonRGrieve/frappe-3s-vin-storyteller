@@ -14,11 +14,13 @@ from typing import TypedDict, cast
 
 import frappe
 from frappe.utils import get_url
+from vin_storyteller.example.platform import EXAMPLE
 from vin_storyteller.messages import _, _lt
 from vin_storyteller.platform import Platform
 
 HOOK = "vin_storyteller_platforms"
 CONFIG = "vin_storyteller_platforms"
+EXAMPLE_CONFIG = "vin_storyteller_example"  # set on a site that shows the made-up cars (example/site.py)
 DEFAULT_PORT = 3306
 UNKNOWN = _lt("This website has no VIN Storyteller for these cars.")
 
@@ -43,6 +45,8 @@ def named() -> list[str]:
 def installed() -> tuple[Platform, ...]:
 	"""Every platform of this site, in the order of its apps."""
 	profiles = tuple(cast("Platform", frappe.get_attr(name)) for name in named())
+	if not profiles and frappe.conf.get(EXAMPLE_CONFIG):
+		profiles = (EXAMPLE,)
 	if not profiles:
 		frappe.throw(_("VIN Storyteller needs an app that describes the cars; this site has none."))
 	keys = {profile.key for profile in profiles}
@@ -97,8 +101,14 @@ def link_key(platform: Platform) -> str:
 def database(platform: Platform) -> Database:
 	"""The site config's vin_storyteller_db_host, _port and _name. A site with several platforms names each one's own under
 	vin_storyteller_platforms: {"<key>": {"db_name": ...}}; what isn't there is the shared one, but never the database."""
-	own = _own_config(platform)
 	conf = frappe.conf
+	if platform.in_site_database:
+		return {
+			"host": str(conf.get("db_host") or "localhost"),
+			"port": int(str(conf.get("db_port") or DEFAULT_PORT)),
+			"database": str(conf.get("db_name")),
+		}
+	own = _own_config(platform)
 	shared_name = conf.get("vin_storyteller_db_name") if len(installed()) == 1 else None
 	return {
 		"host": str(own.get("db_host") or conf.get("vin_storyteller_db_host") or "localhost"),
@@ -108,6 +118,9 @@ def database(platform: Platform) -> Database:
 
 
 def login(platform: Platform) -> Login:
+	if platform.in_site_database:
+		conf = frappe.conf
+		return {"user": str(conf.get("db_user") or conf.get("db_name")), "password": str(conf.get("db_password"))}
 	own = _own_config(platform)
 	return {
 		"user": str(own.get("db_user") or frappe.conf.get("vin_storyteller_db_user") or ""),

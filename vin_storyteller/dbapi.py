@@ -4,7 +4,7 @@ tests. Only what the code calls is named, so either driver's connection satisfie
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any, Protocol
 
 Row = tuple[Any, ...]
@@ -12,6 +12,8 @@ Row = tuple[Any, ...]
 
 class Cursor(Protocol):
 	def execute(self, sql: str, params: Sequence[object] = ..., /) -> object: ...
+
+	def executemany(self, sql: str, params: Iterable[Sequence[object]], /) -> object: ...
 
 	def fetchall(self) -> Sequence[Row]: ...
 

@@ -4,6 +4,9 @@
 - `bench --site <site> vin-storyteller-migrate [--platform <key>]`: apply pending schema migrations, to every
   platform's record or to one.
 
+- `bench --site <site> vin-storyteller-example [--cars <n>] [--remove]`: made-up cars with their pages, on a site with no
+  real ones. They go into the site's own database, so this one needs no credentials.
+
 A platform's app adds its own with `with_admin_connection`.
 
 Host, port and database come from the site config (as the API uses them). The schema changes need a user
@@ -102,4 +105,27 @@ def migrate_production_record(context: _dict[str, object], platform: str) -> Non
 		click.echo(f"{key}: {said}" if len(every) > 1 else said)
 
 
-commands: list[click.Command] = [migrate_production_record]
+@click.command("vin-storyteller-example")
+@click.option("--cars", default=0, help="How many cars to make; 2,400 without it.")
+@click.option("--remove", is_flag=True, help="Take the made-up cars and their pages off again.")
+@pass_context
+def example_cars(context: _dict[str, object], cars: int, remove: bool) -> None:
+	"""Show the VIN Storyteller with made-up cars, on a site that has no real ones."""
+	import frappe
+	from vin_storyteller.example import record, site
+
+	frappe.init(site=cast("str", get_site(context)))
+	try:
+		frappe.connect()
+		if remove:
+			site.take_off()
+			said = "The made-up cars are off this site."
+		else:
+			said = "Made-up cars are at " + ", ".join(f"/{route}" for route in site.put_on(cars or record.CARS))
+		frappe.db.commit()
+		click.echo(said)
+	finally:
+		frappe.destroy()
+
+
+commands: list[click.Command] = [migrate_production_record, example_cars]

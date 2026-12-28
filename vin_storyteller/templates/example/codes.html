@@ -1,0 +1,8 @@
+{% extends "vin_storyteller/templates/pages/codes.html" %}
+{#- SPDX-License-Identifier: AGPL-3.0-or-later. The code page of the made-up cars (vin_storyteller/example); its layout is the page it
+    extends. Text goes through _() so it can be translated later. -#}
+{% block kicker %}{{ _("Made-up cars") }}{% endblock %}
+{% block lede %}{{ _("Every paint, interior and option code in the made-up factory record, and how many cars were built with it.") }}{% endblock %}
+{% block fits_note %}{{ _("Per the made-up parts catalogue, for each grade and model year it lists.") }}{% endblock %}
+{% block provenance %}{{ _("Counted from a made-up factory record.") }}{% endblock %}
+{% block platform_script %}<script src="/assets/vin_storyteller/example/platform.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>{% endblock %}

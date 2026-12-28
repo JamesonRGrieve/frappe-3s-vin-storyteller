@@ -371,3 +371,23 @@ test("a build sheet prints the factory record's rows", () => {
 test("a story's share link is its link-preview page", () => {
 	assert.equal(core.shareHref("https://3shub.ca", "Z16A-0011452"), "https://3shub.ca/api/method/vin_storyteller.api.share?vin=Z16A-0011452");
 });
+
+test("the made-up cars' script fills the same profile as a real platform's", () => {
+	const read = (path) => {
+		const own = { URLSearchParams };
+		vm.createContext(own);
+		for (const file of ["public/js/translate.js", path, "public/js/storyteller-core.js"]) {
+			vm.runInContext(readFileSync(new URL(`../../vin_storyteller/${file}`, import.meta.url), "utf8"), own);
+		}
+		return own;
+	};
+	const real = read("tests/cars_3s/public/js/platform.js").VinPlatform;
+	const example = read("public/example/platform.js");
+	assert.deepEqual(Object.keys(example.VinPlatform).sort(), Object.keys(real).sort());
+	assert.deepEqual(Object.keys(example.VinPlatform.text).sort(), Object.keys(real.text).sort());
+	assert.equal(example.VinStorytellerCore.formatReference("1a2b3c4d5e6f"), "EXA-1A2B-3C4D");
+	const text = example.VinPlatform.text;
+	for (const said of [text.uncounted("x"), text.unknownBuild("x"), text.catalogueCars(1), text.catalogueCars(2), text.catalogueSource("x"), text.everyModel("2002")]) {
+		assert.ok(said.length > 5);
+	}
+});

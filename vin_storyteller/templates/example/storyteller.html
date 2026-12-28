@@ -1,0 +1,11 @@
+{% extends "vin_storyteller/templates/pages/storyteller.html" %}
+{#- SPDX-License-Identifier: AGPL-3.0-or-later. The story page of the made-up cars (vin_storyteller/example); its layout is the page it
+    extends. Text goes through _() so it can be translated later. -#}
+{% block kicker %}{{ _("Made-up cars") }}{% endblock %}
+{% block lede %}{{ _("The story of a car: what number off the line it was, its original colour, interior and more, straight from the factory record. These cars are made up, to show how it looks.") }}<span class="vst-lede-more"> {{ _("Try 0NVN2TA141Z000001.") }}</span>{% endblock %}
+{% block hint %}{{ _("A VIN is 17 characters. Up to 3 lookups an hour; each is logged with your name.") }}{% endblock %}
+{% block shared_heading %}{{ _("Across every Tarn and Quill") }}{% endblock %}
+{% block codes_note %}{{ _("A code that nobody has decoded yet reads so, as X90 does here.") }}{% endblock %}
+{% block disclaimer %}<p>{{ _("Every car, maker and number here is made up.") }}</p>{% endblock %}
+{% block sheet_brand %}{{ _("Example Storyteller") }}{% endblock %}
+{% block platform_script %}<script src="/assets/vin_storyteller/example/platform.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>{% endblock %}

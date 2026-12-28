@@ -1,0 +1,10 @@
+{% extends "vin_storyteller/templates/pages/stats.html" %}
+{#- SPDX-License-Identifier: AGPL-3.0-or-later. The statistics page of the made-up cars (vin_storyteller/example); its layout is the page it
+    extends. Text goes through _() so it can be translated later. -#}
+{% block kicker %}{{ _("Made-up cars") }}{% endblock %}
+{% block lede %}{{ _("Every made-up car, counted by where it was built for, when, and how. Filter by model, market, region and model year; every chart and table follows.") }}{% endblock %}
+{% block options_note %}{{ _("Which equipment each market got, from what each car's option code fits. Click a column, or pick an item, to compare it across regions.") }}{% endblock %}
+{% block search_example %}{{ _("e.g. {0}").format("0NVN2 or B12") }}{% endblock %}
+{% block provenance %}{{ _("Counted from a made-up factory record. Charts: {0}; map: {1} via world-atlas.").format('<a href="https://echarts.apache.org" rel="noopener">Apache ECharts</a>', '<a href="https://www.naturalearthdata.com" rel="noopener">Natural Earth</a>') }}{% endblock %}
+{% block swatches %}/assets/vin_storyteller/example/swatches.json?v={{ vin_storyteller_asset_version() | e }}{% endblock %}
+{% block platform_script %}<script src="/assets/vin_storyteller/example/platform.js?v={{ vin_storyteller_asset_version() | e }}" defer></script>{% endblock %}

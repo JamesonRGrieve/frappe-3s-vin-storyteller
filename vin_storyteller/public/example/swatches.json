@@ -1,0 +1,246 @@
+{
+	"about": "The made-up cars' paints and interiors.",
+	"version": 1,
+	"interior_tones": [
+		[
+			"charcoal",
+			"#3A3B3E"
+		],
+		[
+			"black",
+			"#1E1F21"
+		],
+		[
+			"grey",
+			"#6E7074"
+		],
+		[
+			"tan",
+			"#A9845C"
+		]
+	],
+	"makers": {
+		"Norvane": [
+			"Tarn"
+		],
+		"Castrelle": [
+			"Quill"
+		]
+	},
+	"paint": {
+		"B12": {
+			"name": "Fjord Blue Mica",
+			"norvane_name": "Fjord Blue Mica",
+			"castrelle_name": "Harbour Blue Pearl",
+			"finish": "pearl",
+			"hex": "#234E7E",
+			"source": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			]
+		},
+		"R07": {
+			"name": "Rowan Red",
+			"norvane_name": "Rowan Red",
+			"castrelle_name": "Rowan Red",
+			"finish": "solid",
+			"hex": "#A3202B",
+			"source": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			]
+		},
+		"W30": {
+			"name": "Birch White Pearl",
+			"norvane_name": "Birch White Pearl",
+			"castrelle_name": "Linen White Pearl",
+			"finish": "pearl",
+			"hex": "#ECEAE1",
+			"source": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			],
+			"castrelle_hex": "#E6DECB",
+			"castrelle_source": "Made up for the example"
+		},
+		"K01": {
+			"name": "Coal Black",
+			"norvane_name": "Coal Black",
+			"castrelle_name": "Coal Black",
+			"finish": "solid",
+			"hex": "#17181A",
+			"source": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			]
+		},
+		"S44": {
+			"name": "Slate Silver Metallic",
+			"norvane_name": "Slate Silver Metallic",
+			"castrelle_name": "Pewter Metallic",
+			"finish": "metallic",
+			"hex": "#8D949B",
+			"source": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			]
+		},
+		"G19": {
+			"name": "Moss Green Metallic",
+			"norvane_name": "Moss Green Metallic",
+			"castrelle_name": "Moss Green Metallic",
+			"finish": "metallic",
+			"hex": "#39523B",
+			"source": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			]
+		},
+		"Y02": {
+			"name": "Gorse Yellow",
+			"norvane_name": "Gorse Yellow",
+			"castrelle_name": "",
+			"finish": "solid",
+			"hex": "#E3B21C",
+			"source": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn"
+			]
+		},
+		"X90": {
+			"name": "",
+			"norvane_name": "",
+			"castrelle_name": "",
+			"finish": "",
+			"hex": "",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			]
+		}
+	},
+	"interior": {
+		"10C": {
+			"description": "Charcoal cloth",
+			"colour": "Charcoal",
+			"material": "cloth",
+			"confidence": "decided",
+			"basis": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			]
+		},
+		"10L": {
+			"description": "Black leather",
+			"colour": "Black",
+			"material": "leather",
+			"confidence": "decided",
+			"basis": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			]
+		},
+		"20L": {
+			"description": "Tan leather",
+			"colour": "Tan",
+			"material": "leather",
+			"confidence": "decided",
+			"basis": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			]
+		},
+		"30C": {
+			"description": "Grey cloth",
+			"colour": "Grey",
+			"material": "cloth",
+			"confidence": "decided",
+			"basis": "Made up for the example",
+			"model_years": [
+				"01",
+				"02",
+				"03",
+				"04"
+			],
+			"models": [
+				"Tarn",
+				"Quill"
+			]
+		}
+	}
+}

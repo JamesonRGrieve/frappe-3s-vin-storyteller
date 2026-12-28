@@ -42,7 +42,7 @@ class TestCommands(ProductionRecordTestCase):
 	def test_the_command_module(self) -> None:
 		# bench imports the app's commands at start-up, before coverage starts: read them again here.
 		reloaded = importlib.reload(commands)
-		self.assertEqual([c.name for c in reloaded.commands], ["vin-storyteller-migrate"])
+		self.assertEqual([c.name for c in reloaded.commands], ["vin-storyteller-migrate", "vin-storyteller-example"])
 
 	def test_no_command_without_the_admin_credentials(self) -> None:
 		with patch.dict(os.environ, {ADMIN_USER_ENV: "", ADMIN_PASSWORD_ENV: ""}):

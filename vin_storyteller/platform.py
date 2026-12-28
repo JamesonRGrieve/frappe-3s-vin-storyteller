@@ -101,6 +101,7 @@ class Platform:
 	migrations: Path  # the folder of its own data files
 	swatches: Path  # its colour chart, swatches.json
 	database: str  # its production record's database, where the site config names none
+	in_site_database: bool = False  # its record's tables are in the site's own database, read with the site's own login
 	builds_shared_tables: bool = False  # its files made the shared tables, being older than sql/schema
 	pages: str = PAGES  # where its pages are on its website
 	key: str = (

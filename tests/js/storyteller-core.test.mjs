@@ -391,3 +391,38 @@ test("the made-up cars' script fills the same profile as a real platform's", () 
 		assert.ok(said.length > 5);
 	}
 });
+
+test("explainedRows names each part, its range and how sure they are", () => {
+	const range = { model: "Loop", model_year: "1961", built_from: "1960-10", built_to: "1961-09", note: "", no_car: false, approximate: false, source: "Works ledger", status: "confirmed" };
+	const told = {
+		number: "FL 1234 X",
+		parts: [
+			{ label: "Series", text: "FL", meaning: "Loop", source: "Parts book" },
+			{ label: "Fitted", text: "X", meaning: "", source: "" },
+		],
+		ranges: [
+			range,
+			{ ...range, built_from: "1961", built_to: "", note: "Wide wheels", approximate: true, source: "Club register", status: "reported" },
+			{ ...range, model: "", model_year: "", built_from: "", built_to: "", note: "The plant moved.", no_car: true, status: "unconfirmed" },
+			{ ...range, model: "", model_year: "", built_from: "", built_to: "", note: "Little is known" },
+		],
+	};
+	const label = "This number's range";
+	assert.deepEqual(plain(core.explainedRows(told)), [
+		{ label: "Series", value: "Loop · FL", source: "Source: Parts book" },
+		{ label: "Fitted", value: "Not in our sources · X", source: "" },
+		{ label, value: "1961 Loop, built 1960-10 – 1961-09", source: "Source: Works ledger" },
+		{ label, value: "1961 Loop, built from about 1961. Wide wheels", source: "Source: Club register · reported, not confirmed" },
+		{ label, value: "No car was built with this number. The plant moved.", source: "Source: Works ledger · not confirmed" },
+		{ label, value: "Little is known", source: "Source: Works ledger" },
+	]);
+});
+
+test("meaningParts keeps a wrong text beside its correction and says which years a source covers", () => {
+	const meaning = { meaning: "Cream", correction: "Old white", source: "Dealer list", status: "reported", only_years: "1962" };
+	assert.deepEqual(plain(core.meaningParts(meaning)), {
+		text: "Cream (corrected: Old white)",
+		source: "Source: Dealer list · reported, not confirmed · our source covers 1962 only",
+	});
+	assert.deepEqual(plain(core.meaningParts({ ...meaning, correction: "", status: "confirmed", only_years: "" })), { text: "Cream", source: "Source: Dealer list" });
+});

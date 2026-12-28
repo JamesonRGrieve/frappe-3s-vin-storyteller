@@ -61,7 +61,19 @@
  *   `placeholders` and `modelCode` are as in the app's Platform
  */
 /**
+ * @typedef {{model: string, model_year: string, built_from: string, built_to: string, note: string, no_car: boolean,
+ *   approximate: boolean, source: string, status: string}} NumberRange A run of serials that the car's falls in
+ */
+/** @typedef {{label: string, text: string, meaning: string, source: string}} NumberPart A piece of the number */
+/** @typedef {{meaning: string, correction: string, source: string, status: string, only_years: string}} CodeMeaning */
+/**
+ * @typedef {{number: string, parts: NumberPart[], ranges: NumberRange[], not_said: string,
+ *   fields: {key: string, label: string}[]}} Explanation What a number says of a car that no factory record lists
+ */
+/** @typedef {{label: string, value: string, source: string}} ExplainedRow */
+/**
  * @typedef {{
+ *   explainedRows: (told: Explanation) => ExplainedRow[], meaningParts: (m: CodeMeaning) => {text: string, source: string},
  *   asked: (url: string) => string,
  *   CODE_KINDS: readonly string[], KIND_NAMES: Record<string, string>, KIND_PLURALS: Record<string, string>,
  *   referenceSource: (story: Story) => string, formatReference: (hex: string | null | undefined) => string,
@@ -764,6 +776,52 @@
 		return asked(`${String(origin || "").replace(/\/$/, "")}/api/method/vin_storyteller.api.share?vin=${encodeURIComponent(vin)}`);
 	}
 
+	// --- a car that no factory record lists: what its number says ---
+
+	const STATUSES = { reported: __("reported, not confirmed"), unconfirmed: __("not confirmed") };
+	/**
+	 * Where a line comes from, and how sure it is when it isn't confirmed.
+	 * @param {string} source
+	 * @param {string} [status]
+	 * @returns {string}
+	 */
+	const sourceText = (source, status = "") =>
+		[source && __("Source: {0}", [source]), /** @type {Record<string, string>} */ (STATUSES)[status]].filter(Boolean).join(" · ");
+
+	/**
+	 * @param {NumberRange} range
+	 * @returns {string}
+	 */
+	function rangeText(range) {
+		if (range.no_car) return [__("No car was built with this number."), range.note].filter(Boolean).join(" ");
+		const span = range.built_to && range.built_to !== range.built_from ? `${range.built_from} – ${range.built_to}` : range.built_from;
+		const built = span && (range.approximate ? __("built from about {0}", [span]) : __("built {0}", [span]));
+		const car = [range.model_year, range.model].filter(Boolean).join(" ");
+		return [[car, built].filter(Boolean).join(", "), range.note].filter(Boolean).join(". ");
+	}
+
+	/**
+	 * @param {Explanation} told
+	 * @returns {ExplainedRow[]}
+	 */
+	const explainedRows = (told) => [
+		...told.parts.map((part) => ({
+			label: part.label,
+			value: `${part.meaning || __("Not in our sources")} · ${part.text}`,
+			source: sourceText(part.source),
+		})),
+		...told.ranges.map((range) => ({ label: __("This number's range"), value: rangeText(range), source: sourceText(range.source, range.status) })),
+	];
+
+	/**
+	 * @param {CodeMeaning} m
+	 * @returns {{text: string, source: string}}
+	 */
+	const meaningParts = (m) => ({
+		text: m.correction ? __("{0} (corrected: {1})", [m.meaning, m.correction]) : m.meaning,
+		source: [sourceText(m.source, m.status), m.only_years && __("our source covers {0} only", [m.only_years])].filter(Boolean).join(" · "),
+	});
+
 	// A request's address with the platform this page is for, where the site has several.
 	/**
 	 * @param {string} url
@@ -1093,5 +1151,7 @@
 		timelineText,
 		swatchesShown,
 		swatchRequests,
+		explainedRows,
+		meaningParts,
 	});
 })();

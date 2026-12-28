@@ -19,6 +19,7 @@ from vin_storyteller.story import PAGES
 if TYPE_CHECKING:
 	from pathlib import Path
 
+	from vin_storyteller.explain import Explains
 	from vin_storyteller.search import SearchQuery
 	from vin_storyteller.stats import Region
 	from vin_storyteller.story import Gap
@@ -118,6 +119,8 @@ class Platform:
 	# doesn't have. None where the grades have no such digit.
 	destination_digit: int | None = None
 	documented_digits: Mapping[str, str] = NONE
+	# How it explains a number whose car its record doesn't list, None where only the record speaks.
+	explains: Explains | None = None
 
 	def market_of(self, model: str) -> str:
 		"""Which market's numbering a car's positions and totals count within, from its Model key."""

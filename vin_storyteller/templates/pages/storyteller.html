@@ -100,6 +100,19 @@
 		<p class="vst-note">{% block codes_note %}{% endblock %}</p>
 	</section>
 
+	<!-- A car that no factory record lists: what its number says (explain.py). -->
+	<section class="vst-result vst-explained" tabindex="-1" aria-labelledby="vst-explained-h" hidden>
+		<p class="vst-kicker">{{ _("What your number says") }}</p>
+		<h3 id="vst-explained-h" class="vst-name" data-field="number"></h3>
+		<table class="vst-spec"><caption>{{ _("Part by part") }}</caption><tbody></tbody></table>
+		<p class="vst-note vst-not-said" hidden></p>
+		<section class="vst-label-codes" aria-labelledby="vst-label-codes-h" hidden>
+			<h4 id="vst-label-codes-h">{{ _("Codes on your car's label") }}</h4>
+			<p class="vst-note">{{ _("Type a code as the label shows it. Nothing you type here is kept.") }}</p>
+			<div class="vst-label-forms"></div>
+		</section>
+	</section>
+
 	<details class="vst-disclaimer">
 		<summary>{{ _("Disclaimer") }}</summary>
 		{% block disclaimer %}{% endblock %}

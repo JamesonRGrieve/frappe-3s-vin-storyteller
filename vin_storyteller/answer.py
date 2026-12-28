@@ -11,6 +11,7 @@ from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from dataclasses import asdict
 
+from vin_storyteller.explain import explanation, meanings
 from vin_storyteller.messages import _, _lt
 from vin_storyteller.platform import Platform
 from vin_storyteller.repository import ProductionRecords
@@ -60,20 +61,62 @@ def answer(
 	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
 	database_errors: tuple[type[BaseException], ...],
 ) -> dict[str, object]:
-	"""The API response body for `raw_vin`: status invalid | not_found | found (with the story)."""
+	"""The API response body for `raw_vin`: status invalid | not_found | not_a_car | found (with the story) | explained
+	(with what the number says, where the record doesn't list the car)."""
 	read = platform.read_number(raw_vin)
 	if read is None:
 		return {"status": "invalid", "message": _(platform.invalid_number)}
 	kind, key = read
+	explains = platform.explains
+	said = explains.read(key) if explains else None
+	if said and said.not_a_car:
+		return {"status": "not_a_car", "message": said.not_a_car}
 	try:
 		with open_records() as records:
 			story = records.story(key)
+			if story is None and explains and said:
+				ranges = () if said.serial is None else records.number_ranges(said.prefix, said.serial)
+				return {"status": "explained", "explanation": explanation(said, ranges, explains)}
 			gap = records.gap(key) if story is None and kind.neighbours else None
 	except database_errors as error:
 		raise RecordsUnavailable from error
 	if story is None:
 		return {"status": "not_found", "message": kind.not_on_record(key, gap)}
 	return {"status": "found", "story": story.as_dict()}
+
+
+# A code that the owner reads off the car's own label.
+CODE_NOT_TYPED = _lt("Type the code as the label shows it.")
+CODE_NOT_IN_SOURCES = _lt("That code isn't in our sources.")
+CODE_MAX = 30
+
+
+def meaning_answer(
+	raw_vin: str | None,
+	field: str,
+	raw_code: str,
+	platform: Platform,
+	open_records: Callable[[], AbstractContextManager[ProductionRecords]],
+	database_errors: tuple[type[BaseException], ...],
+) -> dict[str, object]:
+	"""The API response body for a label's code: status invalid | not_found | found (with each source's meaning)."""
+	read = platform.read_number(raw_vin)
+	if read is None:
+		return {"status": "invalid", "message": _(platform.invalid_number)}
+	explains = platform.explains
+	code = " ".join(raw_code.upper().split())
+	if not explains or not 0 < len(code) <= CODE_MAX or field not in {f.key for f in explains.fields}:
+		return {"status": "invalid", "message": _(CODE_NOT_TYPED)}
+	said = explains.read(read[1])
+	try:
+		with open_records() as records:
+			rows = records.code_meanings(field, code, said.applies_to)
+	except database_errors as error:
+		raise RecordsUnavailable from error
+	found = meanings(rows, said.model_year, explains)
+	if not found:
+		return {"status": "not_found", "message": _(CODE_NOT_IN_SOURCES)}
+	return {"status": "found", "code": code, "meanings": [asdict(entry) for entry in found]}
 
 
 # Per-code pages (card 330).

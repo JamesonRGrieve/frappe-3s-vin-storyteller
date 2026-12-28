@@ -483,6 +483,19 @@ Install one app per family. Each profile then needs a `key` of its own (`Platfor
 - A VIN tag sent in says which family it is for (**Car Family**), and **Stories Told** searches every record and names
   the website.
 
+### Cars that nobody listed
+
+Some cars have no factory record that lists them one by one. A platform's profile can then say how to explain a number
+(`explains`, see `explain.py`), and the storyteller's page shows that wherever the record has no such car:
+
+- **its parts**: what each piece of the number means. A piece nobody can explain is shown as such.
+- **its range**: the runs of serials it falls in, from the table `NumberRange`. Where sources disagree, each is shown.
+- **codes from the car's own label**: the owner types one, and `CodeMeaning` says what each source calls it. A source for
+  other model years of the same generation is shown with its years, never as confirmed. Nothing typed is kept.
+
+Every line names its source and says when it isn't confirmed. Nothing is counted: a range's width isn't a number of cars
+built. The platform's own data files fill both tables.
+
 ### An empty site with made-up cars
 
 `bench --site <site> vin-storyteller-example` fills a site that has no car family of its own with 2,400 made-up cars and

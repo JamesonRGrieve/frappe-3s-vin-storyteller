@@ -31,6 +31,7 @@ from vin_storyteller.answer import (
 	answer,
 	code_answer,
 	index_answer,
+	meaning_answer,
 	page_key,
 	search_answer,
 	search_csv,
@@ -150,6 +151,18 @@ def tell(vin: str = "", name: str = "", platform: str = "") -> dict[str, object]
 	except RecordsUnavailable:
 		frappe.log_error(title="VIN Storyteller: production record unavailable")
 		return {"status": "error", "message": _(UNAVAILABLE)}
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])
+def meaning(vin: str = "", field: str = "", code: str = "", platform: str = "") -> dict[str, object]:
+	"""What a code on the car's own label means. Nothing typed is stored."""
+	_count_lookup("code_pages", CODE_PAGES_PER_WINDOW, CODE_PAGES_LIMITED)
+	cars = of_request(platform)
+	try:
+		return meaning_answer(vin, field, code, cars, _records(cars), (pymysql.MySQLError,))
+	except RecordsUnavailable:
+		frappe.log_error(title="VIN Storyteller: production record unavailable")
+		return {"status": "error", "message": _(RECORD_UNAVAILABLE)}
 
 
 def _cached(platform: Platform, key: str | None, build: Callable[[], dict[str, object]]) -> dict[str, object]:

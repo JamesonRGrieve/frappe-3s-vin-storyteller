@@ -16,7 +16,10 @@
 /** @typedef {(typeNumber: number, errorCorrectionLevel: string) => QrCode} QrFactory The vendored qrcode library */
 /** @typedef {typeof globalThis & {VinStorytellerCore: StoryCoreApi, VinSwatch?: SwatchApi, VinSwatchCore?: SwatchCoreApi, qrcode?: QrFactory}} StoryGlobals */
 /** @typedef {HTMLElement & {currentStory?: Story}} StoryRoot The page's root, remembering the story shown */
-/** @typedef {{status: string, message?: string, story?: Story}} StoryReply The storyteller API's answer */
+/** @typedef {import("./storyteller-core.js").Explanation} Explanation */
+/** @typedef {import("./storyteller-core.js").CodeMeaning} CodeMeaning */
+/** @typedef {{status: string, message?: string, story?: Story, explanation?: Explanation}} StoryReply The storyteller API's answer */
+/** @typedef {{status: string, message?: string, code?: string, meanings?: CodeMeaning[]}} MeaningReply */
 (() => {
 	"use strict";
 
@@ -462,6 +465,86 @@
 	}
 
 	/**
+	 * What a code on the car's own label means, asked for one at a time.
+	 * @param {string} vin
+	 * @param {{key: string, label: string}} field
+	 * @returns {HTMLFormElement}
+	 */
+	function labelForm(vin, field) {
+		const form = element("form", "vst-label-form");
+		const label = element("label", "vst-label", field.label);
+		const input = element("input", "vst-label-code");
+		const button = element("button", "vst-print", __("What does it mean?"));
+		const answer = element("div", "vst-label-answer");
+		input.id = `vst-label-${field.key}`;
+		input.maxLength = 30;
+		input.autocomplete = "off";
+		label.htmlFor = input.id;
+		button.type = "submit";
+		answer.setAttribute("role", "status");
+		form.append(label, input, button, answer);
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			button.disabled = true;
+			askMeaning(vin, field.key, input.value)
+				.then((lines) => answer.replaceChildren(...lines))
+				.catch(() => answer.replaceChildren(element("p", "", MESSAGES.failed)))
+				.finally(() => {
+					button.disabled = false;
+				});
+		});
+		return form;
+	}
+
+	/**
+	 * @param {string} vin
+	 * @param {string} field
+	 * @param {string} code
+	 * @returns {Promise<HTMLElement[]>}
+	 */
+	async function askMeaning(vin, field, code) {
+		const query = new URLSearchParams({ vin, field, code });
+		const response = await fetch(core.asked(`/api/method/vin_storyteller.api.meaning?${query}`), { headers: { Accept: "application/json" } });
+		if (response.status === HTTP_TOO_MANY_REQUESTS) return [element("p", "", __("That's a lot of codes for one hour. Please try again later."))];
+		if (!response.ok) return [element("p", "", MESSAGES.failed)];
+		const { message: reply } = /** @type {{message: MeaningReply}} */ (await response.json());
+		if (reply.status !== "found") return [element("p", "", reply.message || MESSAGES.failed)];
+		return (reply.meanings || []).map((meaning) => {
+			const parts = core.meaningParts(meaning);
+			const line = element("p", "", parts.text);
+			line.append(element("span", "vst-spec-source", parts.source));
+			return line;
+		});
+	}
+
+	/**
+	 * A car that no factory record lists: what its number says, and the codes its owner can read off it.
+	 * @param {StoryRoot} root
+	 * @param {string} vin
+	 * @param {Explanation} told
+	 */
+	function explain(root, vin, told) {
+		const section = /** @type {HTMLElement} */ (root.querySelector(".vst-explained"));
+		setText(section, "number", told.number);
+		/** @type {HTMLElement} */ (section.querySelector("tbody")).replaceChildren(
+			...core.explainedRows(told).map((row) => {
+				const line = specRow(row.label, row.value);
+				if (row.source) /** @type {HTMLElement} */ (line.querySelector("td")).append(element("span", "vst-spec-source", row.source));
+				return line;
+			}),
+		);
+		const missing = /** @type {HTMLElement} */ (section.querySelector(".vst-not-said"));
+		missing.textContent = told.not_said;
+		missing.hidden = !told.not_said;
+		const codes = /** @type {HTMLElement} */ (section.querySelector(".vst-label-codes"));
+		/** @type {HTMLElement} */ (codes.querySelector(".vst-label-forms")).replaceChildren(...told.fields.map((field) => labelForm(vin, field)));
+		codes.hidden = told.fields.length === 0;
+		section.hidden = false;
+		section.focus({ preventScroll: true });
+		section.scrollIntoView({ behavior: matchMedia(REDUCED_MOTION).matches ? "auto" : "smooth", block: "start" });
+	}
+
+	/**
 	 * @param {StoryRoot} root
 	 * @param {string} vin
 	 * @param {string} name
@@ -469,6 +552,7 @@
 	 */
 	async function tell(root, vin, name) {
 		/** @type {HTMLElement} */ (root.querySelector(".vst-result")).hidden = true;
+		/** @type {HTMLElement} */ (root.querySelector(".vst-explained")).hidden = true;
 		delete /** @type {HTMLElement} */ (root.querySelector(".vst-sheet")).dataset.filled;
 		setStatus(root, MESSAGES.busy, "busy");
 		setBusy(root, true);
@@ -487,8 +571,11 @@
 			if (reply.status === "found") {
 				setStatus(root, "");
 				render(root, /** @type {Story} */ (reply.story));
+			} else if (reply.status === "explained") {
+				setStatus(root, "");
+				explain(root, vin, /** @type {Explanation} */ (reply.explanation));
 			} else {
-				setStatus(root, reply.message || MESSAGES.failed, reply.status === "not_found" ? "notice" : "error");
+				setStatus(root, reply.message || MESSAGES.failed, reply.status === "not_found" || reply.status === "not_a_car" ? "notice" : "error");
 			}
 		} catch {
 			setStatus(root, MESSAGES.failed, "error");

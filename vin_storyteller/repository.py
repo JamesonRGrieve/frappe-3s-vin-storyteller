@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import cast
 
 from vin_storyteller.dbapi import Connection, Row
+from vin_storyteller.explain import CodeRow, NumberRange
 from vin_storyteller.platform import Platform
 from vin_storyteller.search import (
 	MAX_SCAN,
@@ -351,6 +352,27 @@ class ProductionRecords:
 	def _coded(self, kind: str, code: str) -> Coded:
 		text, source, _basis = self._label(*LABEL_TABLES[kind], code)
 		return Coded(code, text, source)
+
+	def number_ranges(self, prefix: str, serial: int) -> tuple[NumberRange, ...]:
+		"""Every run of serials that holds this one, the narrowest first."""
+		rows = self._rows(
+			"SELECT Model, ModelYear, BuiltFrom, BuiltTo, Note, NoCar, Approximate, Source, Status FROM NumberRange "
+			"WHERE Prefix = %s AND FirstSerial <= %s AND LastSerial >= %s ORDER BY LastSerial - FirstSerial, ID",
+			(prefix, serial, serial),
+		)
+		return tuple(
+			NumberRange(model, year, first, last, note, bool(no_car), bool(about), source, status)
+			for model, year, first, last, note, no_car, about, source, status in rows
+		)
+
+	def code_meanings(self, field: str, code: str, applies_to: str) -> tuple[CodeRow, ...]:
+		"""What each source says of a code, for every car or for these ones."""
+		rows = self._rows(
+			"SELECT Code, Meaning, FirstYear, LastYear, Correction, Source, Status FROM CodeMeaning "
+			"WHERE Field = %s AND Code = %s AND AppliesTo IN ('', %s) ORDER BY FirstYear, ID",
+			(field, code, applies_to),
+		)
+		return tuple(CodeRow(*row) for row in rows)
 
 	def story(self, vin: str) -> Story | None:
 		car = self.car(vin)

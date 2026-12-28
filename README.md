@@ -29,7 +29,7 @@ original storyteller, so uses can be audited for errors. Each visitor gets 3 loo
 | `vin_storyteller/api.py` | The Frappe endpoint: opens a read-only PyMySQL session and calls `answer`. Guest access, rate-limited. |
 | `vin_storyteller/migrations.py`, `sql/migrations/` | Versioned schema migrations for the production-record database. |
 | `vin_storyteller/commands.py` | `bench --site <site> vin-storyteller-migrate`. |
-| `templates/includes/storyteller.html`, `public/js`, `public/css` | The page. `storyteller-core.js` holds the pure helpers; `storyteller.js` renders with text nodes only. |
+| `templates/pages/storyteller.html`, `public/js`, `public/css` | The page. `storyteller-core.js` holds the pure helpers; `storyteller.js` renders with text nodes only. |
 | `public/js/swatch.js`, `swatch-core.js`, `public/css/swatch.css`, `public/data/swatches.json` | Animated paint and interior swatches, used by the story result and by any page on the ERP (see below). |
 | `vin_storyteller/swatches.py` | Builds `swatches.json` from the extracted code lists and the researched paint colours. No Frappe. |
 
@@ -217,7 +217,7 @@ only* (`missing=1`) lists the gaps the filters cover (at most 500 an answer). Th
 cover, not only the listed ones, summed by market and model year: `market`, `model_year`, `ranges`, `serials`, `notes`)
 and `missing_serials`. The ranges are regenerated whenever found cars are loaded.
 
-**Lost VINs** (`/storyteller/lost`, `templates/includes/lostvins.html`, `public/js/lostvins.js`) is the crowdsourcing
+**Lost VINs** (`/storyteller/lost`, `templates/pages/lostvins.html`, `public/js/lostvins.js`) is the crowdsourcing
 page for those gaps: how to help (find the VIN, check it, email a photo of the VIN tag to lostvin@3shub.ca), a VIN or
 chassis-number check (on record → its story; in a gap or not on record → the *Send your VIN tag* email), and the
 totals and one collapsed group per market and model year from `missing_groups`. A group lists its ranges, each with
@@ -395,7 +395,7 @@ codes for the same colour or equipment, so a spec run can read smaller than it r
 
 ## Deploying
 
-This app tells no story by itself. It needs exactly one app that describes the cars and names its profile in the hook
+This app tells no story by itself. It needs at least one app that describes the cars and names its profile in the hook
 `vin_storyteller_platforms` (`vin_storyteller/platforms.py`), such as `vin_storyteller_3s` for the Mitsubishi 3000GT,
 Dodge Stealth and Mitsubishi GTO. The page templates, the colour chart and the record's own data files named below are
 that app's: `vin_storyteller_3s/templates/includes/...`.
@@ -414,9 +414,10 @@ that app's: `vin_storyteller_3s/templates/includes/...`.
    |---|---|
    | `vin_storyteller_db_host` | `localhost` |
    | `vin_storyteller_db_port` | `3306` |
-   | `vin_storyteller_db_name` | `3s_production` |
+   | `vin_storyteller_db_name` | what the cars' app names, e.g. `3s_production` |
    | `vin_storyteller_db_user` | (required, the site's user from step 2) |
    | `vin_storyteller_db_password` | (required) |
+   | `vin_storyteller_platforms` | only on a site with several car families, see below |
 
 5. **The page.** Create a published Web Page that includes the template. On a host served by
    [frappe-public-site-router](https://github.com/JamesonRGrieve/frappe-public-site-router), route it under
@@ -430,11 +431,11 @@ that app's: `vin_storyteller_3s/templates/includes/...`.
      "published": 1,
      "content_type": "HTML",
      "dynamic_template": 1,
-     "main_section_html": "{% include \"vin_storyteller/templates/includes/storyteller.html\" %}"
+     "main_section_html": "{% include \"vin_storyteller_3s/templates/includes/storyteller.html\" %}"
    }
    ```
 
-6. **The code pages.** Published Web Pages with `{% include "vin_storyteller/templates/includes/codes.html" %}` as
+6. **The code pages.** Published Web Pages with `{% include "vin_storyteller_3s/templates/includes/codes.html" %}` as
    their `main_section_html` (dynamic template, like the page above): the three indexes
    `<prefix>/storyteller/paint`, `<prefix>/storyteller/interior` and `<prefix>/storyteller/option`, and three
    dynamic-route pages (`dynamic_route` set) `<prefix>/storyteller/paint/<code>`,
@@ -443,17 +444,39 @@ that app's: `vin_storyteller_3s/templates/includes/...`.
    the site's sitemap. The templates write path links (`data-code-routes="path"`); `?code=` addresses still work.
 
 7. **The statistics page.** A published Web Page `<prefix>/storyteller/stats` with
-   `{% include "vin_storyteller/templates/includes/stats.html" %}` as its `main_section_html` (dynamic template, like
+   `{% include "vin_storyteller_3s/templates/includes/stats.html" %}` as its `main_section_html` (dynamic template, like
    the page above).
 
 8. **The lost-VIN page.** A published Web Page `<prefix>/storyteller/lost` with
-   `{% include "vin_storyteller/templates/includes/lostvins.html" %}` as its `main_section_html` (dynamic template,
+   `{% include "vin_storyteller_3s/templates/includes/lostvins.html" %}` as its `main_section_html` (dynamic template,
    like the page above).
 
 A site built with Frappe Builder can serve these pages as Builder Pages holding a copy of the templates' markup
 instead, inside the site's own header and footer. A copy doesn't follow the app: after each release that changes a
 template, re-copy the changed markup. The copy must keep the app's markup out of any site style reset (both
 stylesheets style it) and give it the content width, not a narrow text column.
+
+### Several car families on one site
+
+Install one app per family. Each profile then needs a `key` of its own (`Platform.key`, and the same `key` in its
+`platform.js`); a site with one family needs none.
+
+- **Which cars a visitor means.** The website decides: a profile's `site_address` begins with its website. Where two
+  families share a website, or none names it, the page says it with its key. A page can't ask for cars that belong to
+  another website.
+- **Where the pages are.** `/storyteller`, unless the profile's `pages`, the `pages` of its `platform.js` and
+  `{% set storyteller_pages = "/evo/storyteller" %}` at the top of its page templates say otherwise. Two families on one
+  website need different places.
+- **Each family's own record.** `vin_storyteller_db_name` can't name several, so give each its own. What isn't there
+  (the server, the user, the password) is taken from the shared keys, and the name from the profile:
+
+  ```json
+  "vin_storyteller_platforms": {"3s": {"db_name": "3s_production"}, "evo": {"db_name": "evo_production"}}
+  ```
+
+- `bench --site <site> vin-storyteller-migrate` migrates every record, and `--platform evo` only that one.
+- A VIN tag sent in says which family it is for (**Car Family**), and **Stories Told** searches every record and names
+  the website.
 
 ## Development
 

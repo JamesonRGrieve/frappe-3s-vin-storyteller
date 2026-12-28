@@ -474,7 +474,7 @@
 		setBusy(root, true);
 		try {
 			const url = `${root.dataset.endpoint}?vin=${encodeURIComponent(vin)}&name=${encodeURIComponent(name)}`;
-			const response = await fetch(url, { headers: { Accept: "application/json" } });
+			const response = await fetch(core.asked(url), { headers: { Accept: "application/json" } });
 			if (response.status === HTTP_TOO_MANY_REQUESTS) {
 				setStatus(root, MESSAGES.limited(Number(root.dataset.limit) || DEFAULT_LIMIT), "error");
 				return;

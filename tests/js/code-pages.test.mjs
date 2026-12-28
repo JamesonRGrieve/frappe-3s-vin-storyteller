@@ -188,3 +188,22 @@ test("a code decoded only from the parts catalogue says so", () => {
 	assert.equal(core.codeNamesText(page), "Decoded from the parts catalogue, below.");
 	assert.match(core.codeNamesText({ ...page, catalogue: null }), /^Not yet decoded\./);
 });
+
+test("a platform with a key and pages of its own is named in every request, and its links stay on its pages", () => {
+	const own = { URLSearchParams };
+	vm.createContext(own);
+	const file = (path) => readFileSync(new URL(`../../vin_storyteller/${path}`, import.meta.url), "utf8");
+	for (const path of ["public/js/translate.js", "tests/cars_3s/public/js/platform.js"]) vm.runInContext(file(path), own);
+	vm.runInContext('globalThis.VinPlatform = { ...globalThis.VinPlatform, key: "other", pages: "/history" };', own);
+	vm.runInContext(source, own);
+	const other = own.VinStorytellerCore;
+	assert.equal(other.asked("/api?vin=1"), "/api?vin=1&platform=other");
+	assert.equal(other.asked("/api"), "/api?platform=other");
+	assert.equal(core.asked("/api"), "/api");
+	assert.equal(other.storyAddress("https://example.com", "V"), "https://example.com/history?vin=V");
+	assert.match(other.shareHref("https://example.com", "V"), /share\?vin=V&platform=other$/);
+	assert.equal(other.codeHref("paint", "T87"), "/history/paint?code=T87");
+	assert.deepEqual(plain(other.parseCodeRoute("/history/paint/T87", "")), { kind: "paint", code: "T87", model: "" });
+	assert.equal(other.parseCodeRoute("/storyteller/paint/T87", ""), null);
+	assert.equal(other.parseCodeRoute("/historypaint/T87", ""), null);
+});

@@ -3,11 +3,18 @@
 The repo is `frappe-3s-vin-storyteller`; the Frappe app / Python package is `vin_storyteller` (app names
 must be Python identifiers, and asset and API paths use it).
 
-AGPL-3.0-or-later Frappe v16 app. Tells a 3000GT / Stealth's story from its VIN using the factory
-production record, which lives in its own MariaDB database (not the Frappe site database).
+AGPL-3.0-or-later Frappe v16 app. Tells a car's story from its number using the factory production record, which lives
+in its own MariaDB database (not the Frappe site database). This is the base: it holds no car family's facts. Each family
+is an app of its own (`vin_storyteller_3s` for the 3000GT, Stealth and GTO) that names its `Platform` in the hook
+`vin_storyteller_platforms` and brings its page wording, `platform.js`, swatches, numbers and data migrations. A site
+without such an app tells nothing. `vin_storyteller/tests/cars_3s` is a copy of the 3S facts for this app's tests.
 
 ## Layout
 
+- `vin_storyteller/platform.py`: `Platform`, everything a car family's app says of its cars. `vin_storyteller/platforms.py`:
+  which one a request means (the website first, then the page's `platform`), and each one's database. Every web function
+  takes `platform` and every kept answer has its key; a new one does both. The page scripts send it with `core.asked(url)`
+  and build addresses on `core.PAGES`, the templates on `storyteller_pages`.
 - `vin_storyteller/story.py`: pure logic, no Frappe import. VIN rules (17 chars, never I/O/Q), the
   'YYMMP' production-date wording, colour naming by manufacturer, the `Story` dataclass.
 - `vin_storyteller/repository.py`: `ProductionRecords(connection, paramstyle)`. All SQL lives here, always
@@ -16,16 +23,16 @@ production record, which lives in its own MariaDB database (not the Frappe site 
   Frappe. Database failures surface as `RecordsUnavailable`.
 - Code pages (card 330): `ProductionRecords.code_page` / `code_index`, `answer.code_answer` / `index_answer`,
   endpoints `api.code` / `api.codes` (guest GET, 120/hour per client apart from VIN lookups, cached 1 h, never
-  logged), `templates/includes/codes.html` + `public/js/codes.js`. Addressed by query (`?code=`, `&model=`) since the
+  logged), `templates/pages/codes.html` + `public/js/codes.js`. Addressed by query (`?code=`, `&model=`) since the
   public site router serves only exact Web Page routes; the path form is read too, for when it serves dynamic ones.
 - Production statistics: `vin_storyteller/stats.py` (pure: a car's region from its record, `build_stats` folds the
   repository's `stats_rows` / `stats_catalogue` into facets), `answer.stats_answer`, endpoint `api.stats` (cached 1 h,
-  counted with the code pages), `templates/includes/stats.html`, `public/js/stats-core.js` (pure,
+  counted with the code pages), `templates/pages/stats.html`, `public/js/stats-core.js` (pure,
   `globalThis.VinStatsCore`), `public/js/stats.js` (DOM + ECharts; every tooltip value escaped), `public/css/stats.css`.
   Charts use the vendored Apache ECharts and world map in `public/js/vendor` (README there: versions, checksums,
   licences); copy upstream files unmodified. A region is only ever what the record names; never infer a country.
   Charts follow their boxes' size (`StatsPage.followSize`, a ResizeObserver), not only the window's.
-- Lost VINs (`/storyteller/lost`): `templates/includes/lostvins.html` and `public/js/lostvins.js` (DOM only), built on
+- Lost VINs (`/storyteller/lost`): `templates/pages/lostvins.html` and `public/js/lostvins.js` (DOM only), built on
   the search API's `missing=1` (totals from `missing_groups` / `missing_serials`, which sum every range; a group's
   ranges fetched on open via `stats-core.groupQuery` / `rangesOf`) and `tagMailto`. Its VIN tag form posts to
   `api.report_lost_vin`: checks in `lost_reports.py` (pure, Pillow re-encode, JPEG/PNG only), saving, editor ToDos,
@@ -43,7 +50,7 @@ production record, which lives in its own MariaDB database (not the Frappe site 
 - `vin_storyteller/api.py`: `tell(vin)` and the code endpoints, kept thin: guest, GET, rate-limited per IP;
   opens a read-only PyMySQL session from site-config keys `vin_storyteller_db_*` and calls `answer`; logs
   database failures, returns a generic message.
-- `vin_storyteller/templates/includes/storyteller.html`, `public/js/storyteller-core.js` (pure helpers on
+- `vin_storyteller/templates/pages/storyteller.html`, `public/js/storyteller-core.js` (pure helpers on
   `globalThis.VinStorytellerCore`, loaded first), `public/js/storyteller.js` (DOM only, text nodes, never
   innerHTML), `public/css/storyteller.css`: the page. The footer links the AGPL source on GitHub.
 - `public/js/swatch-core.js` (pure, `globalThis.VinSwatchCore`), `public/js/swatch.js` (`globalThis.VinSwatch`,

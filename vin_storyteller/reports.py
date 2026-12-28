@@ -59,11 +59,14 @@ def close_to_dos(name: str) -> None:
 	close(DOCTYPE, name, ignore_permissions=True)
 
 
-def save_report(fields: ReportFields, photo: bytes, extension: str, missing_range: str) -> str:
-	"""Save the report, attach its photo as a private file and give each editor a to-do; the report's name."""
+def save_report(
+	fields: ReportFields, photo: bytes, extension: str, missing_range: str, platform: str = ""
+) -> str:
+	"""Save the report (with the key of its platform where the site has several), attach its photo as a private file and give each editor a to-do; the report's name."""
 	report = frappe.get_doc(
 		{
 			"doctype": DOCTYPE,
+			"platform": platform,
 			"vin": fields.vin,
 			"status": "New",
 			"missing_range": missing_range,

@@ -12,12 +12,12 @@
 		<h2 class="vst-title">{{ _("Lost VINs") }}</h2>
 		<p class="vst-lede">{{ _("Some serial numbers are missing from every factory production record we hold, so for those cars we know nothing: no build date, paint, interior or options. If you own one, or know one, a photo of its VIN tag puts it back on the record.") }}</p>
 		<nav class="vst-code-nav" aria-label="{{ _('Storyteller') }}">
-			<a href="/storyteller">{{ _("VIN Storyteller") }}</a>
-			<a href="/storyteller/stats">{{ _("Production statistics") }}</a>
-			<a href="/storyteller/lost" aria-current="page">{{ _("Lost VINs") }}</a>
-			<a href="/storyteller/paint" data-kind="paint">{{ _("Paint codes") }}</a>
-			<a href="/storyteller/interior" data-kind="interior">{{ _("Interior codes") }}</a>
-			<a href="/storyteller/option" data-kind="option">{{ _("Option codes") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}">{{ _("VIN Storyteller") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}/stats">{{ _("Production statistics") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}/lost" aria-current="page">{{ _("Lost VINs") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}/paint" data-kind="paint">{{ _("Paint codes") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}/interior" data-kind="interior">{{ _("Interior codes") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}/option" data-kind="option">{{ _("Option codes") }}</a>
 		</nav>
 	</header>
 

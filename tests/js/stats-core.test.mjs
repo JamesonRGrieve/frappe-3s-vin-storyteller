@@ -450,3 +450,17 @@ test("breakdown values are labelled and narrow the search where they can", () =>
 	assert.equal(core.narrowBy("region", { code: "California" }, fields), null);
 	assert.equal(core.narrowBy("paint", { code: "other" }, fields), null);
 });
+
+test("a platform with a key and pages of its own is named in every request, and its links stay on its pages", () => {
+	const own = { URLSearchParams };
+	vm.createContext(own);
+	const file = (path) => readFileSync(new URL(`../../vin_storyteller/${path}`, import.meta.url), "utf8");
+	for (const path of ["public/js/translate.js", "tests/cars_3s/public/js/platform.js"]) vm.runInContext(file(path), own);
+	vm.runInContext('globalThis.VinPlatform = { ...globalThis.VinPlatform, key: "other", pages: "/history" };', own);
+	vm.runInContext(source, own);
+	const other = own.VinStatsCore;
+	assert.equal(other.asked("/api"), "/api?platform=other");
+	assert.equal(core.asked("/api?q=1"), "/api?q=1");
+	assert.match(other.tagFormUrl({ vin: "V", count: 1 }), /^\/history\/lost\?vin=V#/);
+	assert.match(other.exportHref("/x", other.emptyFilter(), {}), /platform=other$/);
+});

@@ -56,3 +56,12 @@ class TestCommands(ProductionRecordTestCase):
 			self.assertEqual(ran.exit_code, 0, ran.output)
 			self.assertEqual(ran.output.strip(), "applied: " + ", ".join(path.stem for path in available()))
 			self.assertEqual(self.invoke(commands.migrate_production_record).output.strip(), "up to date")
+
+	def test_every_platforms_record_is_migrated_or_the_one_asked_for(self) -> None:
+		self.two_platforms()
+		with self.admin_environment():
+			first = self.invoke(commands.migrate_production_record, "--platform", "other")
+			self.assertEqual((first.exit_code, first.output[:9]), (0, "applied: "), first.output)
+			every = self.invoke(commands.migrate_production_record)
+			self.assertEqual(every.output.splitlines(), ["3s: up to date", "other: up to date"])
+			self.assertNotEqual(self.invoke(commands.migrate_production_record, "--platform", "x").exit_code, 0)

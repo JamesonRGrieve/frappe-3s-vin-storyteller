@@ -284,3 +284,66 @@ class TestSitemap(ProductionRecordTestCase):
 		):
 			self.assertEqual(api.sitemap_routes(self.SITE), [])
 		log_error.assert_called_once_with(title="VIN Storyteller: code pages left out of the sitemap")
+
+
+class TestTwoPlatforms(ProductionRecordTestCase):
+	def setUp(self) -> None:
+		super().setUp()
+		self.two_platforms()
+
+	def test_every_page_says_which_cars_it_is_for(self) -> None:
+		asked = {"kind": "paint", "platform": "other"}
+		self.assertEqual(api.tell(vin=VIN, name="Test", platform="3s")["status"], "found")
+		self.assertEqual(api.codes(**asked)["status"], "found")
+		self.assertEqual(api.code(code="T87", **asked)["status"], "found")
+		self.assertEqual(api.stats(platform="3s")["status"], "found")
+		self.assertEqual(api.search(q="JA3AM84J3NY", platform="3s")["status"], "found")
+		self.assertIsNone(api.search_export(q="JA3AM84J3NY", platform="3s"))
+		for ask in (
+			lambda: api.tell(vin=VIN),
+			lambda: api.codes(kind="paint"),
+			lambda: api.code(kind="paint", code="T87"),
+			lambda: api.stats(),
+			lambda: api.search(q=VIN),
+			lambda: api.search_export(q=VIN),
+			lambda: api.share(vin=VIN),
+			lambda: api.share_image(vin=VIN),
+			lambda: api.report_lost_vin(vin=VIN),
+		):
+			with self.assertRaises(frappe.DoesNotExistError):
+				ask()
+
+	def test_no_platform_answers_with_anothers_kept_answer(self) -> None:
+		self.assertEqual(api.codes(kind="paint", platform="3s")["status"], "found")
+		with (
+			patch.dict(frappe.conf, {"vin_storyteller_platforms": {}, **record_config(closed_port())}),
+			patch.object(frappe, "log_error"),
+		):
+			self.assertEqual(api.codes(kind="paint", platform="3s")["status"], "found")
+			self.assertEqual(api.codes(kind="paint", platform="other")["status"], "error")
+
+	def test_a_shared_story_leads_to_its_own_pages(self) -> None:
+		page = api.share(vin=VIN, platform="other").get_data(as_text=True)
+		self.assertIn(f"/history?vin={VIN}", page)
+		self.assertIn(f"share_image?vin={VIN}&amp;platform=other", page)
+		refused = api.search_export(platform="other")
+		assert refused is not None
+		self.assertIn("/history/stats#find", refused.get_data(as_text=True))
+
+	def test_a_websites_sitemap_has_its_own_code_pages(self) -> None:
+		page = frappe.get_doc(
+			{
+				"doctype": "Web Page",
+				"title": "Paint code",
+				"route": "3shub-ca/history/paint/<code>",
+				"published": 1,
+				"dynamic_route": 1,
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(page.delete, ignore_permissions=True)
+		for host, listed in (("3shub.ca", False), ("other-cars.example.com", True)):
+			with self.subTest(host=host):
+				self.bind_request(host)
+				routes = [route for route, _ in api.sitemap_routes(Site())]
+				self.assertEqual("3shub-ca/history/paint/T87" in routes, listed)
+				self.assertEqual(bool(routes), listed)

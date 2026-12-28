@@ -190,7 +190,7 @@
 	 * @returns {string | null}
 	 */
 	function codeHref(kind, code) {
-		return CODE.test(/** @type {string} */ (code || "")) ? `/storyteller/${kind}?code=${encodeURIComponent(/** @type {string} */ (code))}` : null;
+		return CODE.test(/** @type {string} */ (code || "")) ? `${core.PAGES}/${kind}?code=${encodeURIComponent(/** @type {string} */ (code))}` : null;
 	}
 
 	// --- table rows and result text ---
@@ -240,7 +240,7 @@
 	 * @returns {string | null}
 	 */
 	function carHref(car, index, cell) {
-		if (index === 0) return `/storyteller?vin=${encodeURIComponent(car.vin)}`;
+		if (index === 0) return `${core.PAGES}?vin=${encodeURIComponent(car.vin)}`;
 		if (index === 4) return codeHref("paint", cell);
 		return index === 5 ? codeHref("interior", cell) : null;
 	}
@@ -1335,7 +1335,7 @@
 			/** @type {StatsSearchReply | undefined} */
 			let body;
 			try {
-				body = /** @type {{message?: StatsSearchReply}} */ (await fetchJson(`${this.root.dataset.searchEndpoint}?${query}`)).message;
+				body = /** @type {{message?: StatsSearchReply}} */ (await fetchJson(core.asked(`${this.root.dataset.searchEndpoint}?${query}`))).message;
 			} catch (error) {
 				this.showNoResults(/** @type {{status?: number}} */ (error).status === HTTP_TOO_MANY_REQUESTS ? MESSAGES.limited : MESSAGES.failed);
 				return;
@@ -1586,7 +1586,7 @@
 		/** @type {StatsReply | undefined} */
 		let body;
 		try {
-			body = /** @type {{message?: StatsReply}} */ (await fetchJson(/** @type {string} */ (root.dataset.statsEndpoint))).message;
+			body = /** @type {{message?: StatsReply}} */ (await fetchJson(core.asked(/** @type {string} */ (root.dataset.statsEndpoint)))).message;
 		} catch (error) {
 			setStatus(root, /** @type {{status?: number}} */ (error).status === HTTP_TOO_MANY_REQUESTS ? MESSAGES.limited : MESSAGES.failed, "error");
 			return;

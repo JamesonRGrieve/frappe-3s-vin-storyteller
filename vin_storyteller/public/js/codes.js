@@ -377,7 +377,7 @@
 	 */
 	async function showCode(root, route) {
 		const query = new URLSearchParams({ kind: route.kind, code: route.code, model: route.model });
-		const reply = await fetchJson(`${root.dataset.codeEndpoint}?${query}`);
+		const reply = await fetchJson(core.asked(`${root.dataset.codeEndpoint}?${query}`));
 		if (reply.status === "not_found") {
 			setStatus(root, /** @type {string} */ (reply.message), "notice");
 			return false;
@@ -423,7 +423,7 @@
 		showCurrentLink(root);
 		try {
 			if (route.code && (await showCode(root, route))) return;
-			const reply = await fetchJson(`${root.dataset.indexEndpoint}?${new URLSearchParams({ kind: route.kind })}`);
+			const reply = await fetchJson(core.asked(`${root.dataset.indexEndpoint}?${new URLSearchParams({ kind: route.kind })}`));
 			if (reply.status !== "found") {
 				showFailure(root, reply.status);
 				return;

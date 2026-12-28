@@ -90,6 +90,7 @@
  *   addressQuery: (state: Filter, fields: SearchFields | null | undefined) => string,
  *   shareLabel: (share: Share) => string,
  *   narrowBy: (facet: string, share: Share, fields: SearchFields) => SearchFields | null,
+ *   PAGES: string, asked: (url: string) => string,
  *   exportHref: (endpoint: string, filter: Filter, fields: SearchFields) => string,
  *   parseState: (search: string | undefined) => Filter, stateQuery: (state: Filter) => string,
  *   csvCell: (value: unknown) => string, toCsv: (header: readonly string[], rows: unknown[][]) => string,
@@ -826,7 +827,7 @@
 	 * @returns {string}
 	 */
 	function exportHref(endpoint, filter, fields) {
-		return `${endpoint}?${searchParams(filter, fields, 1)}`;
+		return asked(`${endpoint}?${searchParams(filter, fields, 1)}`);
 	}
 
 	// A stored 'YYMMP' build date as text: '92032' -> '1992-03, 2nd period'; month-only (P = 0) -> '1994-07'.
@@ -874,7 +875,17 @@
 		return [entry.vin, entry.model_year, what, MARKET_NAMES[entry.market] || entry.market, "", "", "", "", entry.note];
 	}
 
-	const LOST_PAGE = "/storyteller/lost";
+	const PAGES = platform.pages || "/storyteller";
+
+	// A request's address with the platform this page is for, where the site has several.
+	/**
+	 * @param {string} url
+	 * @returns {string}
+	 */
+	function asked(url) {
+		return platform.key ? `${url}${url.includes("?") ? "&" : "?"}platform=${encodeURIComponent(platform.key)}` : url;
+	}
+
 	const REPORT_ANCHOR = "vst-lost-report-h"; // the lost-VIN page's "Send a VIN tag" heading
 
 	// A link to the lost-VIN page's VIN tag form, not a mailto: a device without a mail program opens nothing. One car's
@@ -885,7 +896,7 @@
 	 */
 	function tagFormUrl(entry) {
 		const query = entry.count > 1 ? "" : `?vin=${encodeURIComponent(entry.vin)}`;
-		return `${LOST_PAGE}${query}#${REPORT_ANCHOR}`;
+		return `${PAGES}/lost${query}#${REPORT_ANCHOR}`;
 	}
 
 	// The VIN a tag-form link carries in its address (tagFormUrl), cleaned as the form takes it; "" when there is none.
@@ -1127,6 +1138,8 @@
 		shareLabel,
 		narrowBy,
 		exportHref,
+		PAGES,
+		asked,
 		parseState,
 		stateQuery,
 		csvCell,

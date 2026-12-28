@@ -8,12 +8,12 @@
 		<h2 class="vst-title">{{ _("VIN Storyteller") }}</h2>
 		<p class="vst-lede">{% block lede %}{% endblock %}</p>
 		<nav class="vst-code-nav" aria-label="{{ _('Storyteller') }}">
-			<a href="/storyteller" aria-current="page">{{ _("VIN Storyteller") }}</a>
-			<a href="/storyteller/stats">{{ _("Production statistics") }}</a>
-			<a href="/storyteller/lost">{{ _("Lost VINs") }}</a>
-			<a href="/storyteller/paint" data-kind="paint">{{ _("Paint codes") }}</a>
-			<a href="/storyteller/interior" data-kind="interior">{{ _("Interior codes") }}</a>
-			<a href="/storyteller/option" data-kind="option">{{ _("Option codes") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}" aria-current="page">{{ _("VIN Storyteller") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}/stats">{{ _("Production statistics") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}/lost">{{ _("Lost VINs") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}/paint" data-kind="paint">{{ _("Paint codes") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}/interior" data-kind="interior">{{ _("Interior codes") }}</a>
+			<a href="{{ storyteller_pages | default('/storyteller') | e }}/option" data-kind="option">{{ _("Option codes") }}</a>
 		</nav>
 	</header>
 

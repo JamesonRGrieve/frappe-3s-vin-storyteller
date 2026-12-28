@@ -13,6 +13,7 @@ import frappe
 from vin_storyteller import api
 from vin_storyteller.reports import EDITOR_ROLE
 from vin_storyteller.repository import ProductionRecords
+from vin_storyteller.tests.cars_3s.platform import THREE_S
 from vin_storyteller.tests.test_screens import EDITOR, KEEPER, ScreenTestCase
 from vin_storyteller.vin_storyteller.report.stories_told import stories_told
 
@@ -105,6 +106,14 @@ class TestStoriesTold(ScreenTestCase):
 			patch.object(ProductionRecords, "stories_told", side_effect=failure),
 			patch.object(frappe, "log_error") as log_error,
 		):
-			self.assertIsNone(api.stories_told("macken"))
+			self.assertIsNone(api.stories_told(THREE_S, "macken"))
 			self.assertIn("can't be read", str(stories_told.execute({"search": "macken"})[2]))
 		self.assertEqual(log_error.call_count, 2)
+
+	def test_a_site_with_two_platforms_says_whose_story_it_was(self) -> None:
+		alone, rows, _none = stories_told.execute({"search": "macken"})
+		self.two_platforms()
+		fields, both, _none = stories_told.execute({"search": "macken"})
+		self.assertEqual([field["fieldname"] for field in fields], [*(f["fieldname"] for f in alone), "of"])
+		self.assertEqual(len(both), 2 * len(rows))
+		self.assertEqual({row["of"] for row in both}, {"3S Hub", "Other Cars"})

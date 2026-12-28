@@ -603,24 +603,23 @@ class CodeIndexEntry:
 	catalogue_cars: int = 0  # option: its cars on record from a parts catalogue, never in total (card 388)
 
 
-# The code pages' dynamic Web Page routes under a site's prefix (card 330), and the page each code has there.
-CODE_PAGE_ROUTES = {
-	"paint": "storyteller/paint/<code>",
-	"interior": "storyteller/interior/<code>",
-	"option": "storyteller/option/<model>/<code>",
-}
+# Where the storyteller's pages are on a website, unless its platform says otherwise.
+PAGES = "/storyteller"
 
 
-def code_page_endpoint(prefix: str, kind: str, code: str, model_code: str = "") -> str:
-	"""A code page's endpoint under the site prefix: ``3shub-ca/storyteller/option/Z16A/302``."""
+def code_page_endpoint(prefix: str, kind: str, code: str, model_code: str = "", pages: str = PAGES) -> str:
+	"""A code page's endpoint under the site prefix: ``3shub-ca/storyteller/option/Z16A/302``. With "<code>" for the code
+	(and "<model>" for the model code) it is the route of the dynamic Web Page behind them (card 330)."""
 	tail = f"{model_code}/{code}" if kind == "option" else code
-	return f"{prefix}/storyteller/{kind}/{tail}"
+	return f"{prefix}{pages}/{kind}/{tail}"
 
 
-def code_page_endpoints(prefix: str, index: Mapping[str, tuple[CodeIndexEntry, ...]]) -> list[str]:
+def code_page_endpoints(
+	prefix: str, index: Mapping[str, tuple[CodeIndexEntry, ...]], pages: str = PAGES
+) -> list[str]:
 	"""Every code page under ``prefix`` for the sitemap, from each kind's code index entries."""
 	return [
-		code_page_endpoint(prefix, kind, entry.code, entry.model_code)
+		code_page_endpoint(prefix, kind, entry.code, entry.model_code, pages)
 		for kind in CODE_KINDS
 		for entry in index.get(kind, ())
 		if kind != "option" or entry.model_code

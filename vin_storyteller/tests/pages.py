@@ -11,6 +11,7 @@ from vin_storyteller.assets import APP_ROOT
 TEMPLATES = APP_ROOT / "vin_storyteller" / "templates"
 CARS = APP_ROOT / "vin_storyteller" / "tests" / "cars_3s" / "pages"
 PAGES = ("storyteller.html", "stats.html", "lostvins.html", "codes.html")
+PAGES_AT = "{{ storyteller_pages | default('/storyteller') | e }}"  # a platform's page may set another place
 GAP = re.compile(r"\{% block (\w+) %\}\{% endblock %\}")
 FILLED = re.compile(r"\{% block (\w+) %\}(.*?)\{% endblock %\}", re.S)
 
@@ -26,4 +27,4 @@ def wording(name: str) -> dict[str, str]:
 
 def page_source(name: str) -> str:
 	filled = wording(name)
-	return GAP.sub(lambda gap: filled[gap[1]], layout(name))
+	return GAP.sub(lambda gap: filled[gap[1]], layout(name)).replace(PAGES_AT, "/storyteller")

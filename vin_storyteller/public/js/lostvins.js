@@ -196,7 +196,7 @@
 		/** @type {SearchReply | undefined} */
 		let body;
 		try {
-			body = await fetchJson(`${root.dataset.searchEndpoint}?${core.groupQuery(group)}`);
+			body = await fetchJson(core.asked(`${root.dataset.searchEndpoint}?${core.groupQuery(group)}`));
 		} catch (error) {
 			list.replaceChildren(element("li", "vst-note", failure(error)));
 			return false;
@@ -258,7 +258,7 @@
 		/** @type {SearchReply | undefined} */
 		let body;
 		try {
-			body = await fetchJson(`${root.dataset.searchEndpoint}?missing=1`);
+			body = await fetchJson(core.asked(`${root.dataset.searchEndpoint}?missing=1`));
 		} catch (error) {
 			setStatus(status, failure(error), "error");
 			return;
@@ -306,14 +306,14 @@
 	function showAnswer(answer, text, body) {
 		answer.replaceChildren();
 		if (isOnRecord(body, text)) {
-			const story = link(__("Read its story"), `/storyteller?vin=${encodeURIComponent(text)}`);
+			const story = link(__("Read its story"), `${core.PAGES}?vin=${encodeURIComponent(text)}`);
 			appendSentence(answer, __("{0} is on record. {1}. If anything in it looks wrong, a photo of the VIN tag helps us correct it."), [text, story]);
 			return;
 		}
 		const range = (body.missing || [])[0];
 		const fullVin = isFullVin(text);
 		if (!fullVin && !range && body.total) {
-			const see = link(__("See them"), `/storyteller/stats?find_q=${encodeURIComponent(text)}#find`);
+			const see = link(__("See them"), `${core.PAGES}/stats?find_q=${encodeURIComponent(text)}#find`);
 			const matches =
 				body.total === 1
 					? __("1 car on record matches {0}. {1}, or type the full VIN.")
@@ -343,7 +343,7 @@
 			/** @type {SearchReply | undefined} */
 			let body;
 			try {
-				body = await fetchJson(`${root.dataset.searchEndpoint}?q=${encodeURIComponent(text)}`);
+				body = await fetchJson(core.asked(`${root.dataset.searchEndpoint}?q=${encodeURIComponent(text)}`));
 			} catch (error) {
 				answer.textContent = failure(error);
 				return;
@@ -436,7 +436,7 @@
 		const data = new FormData(form);
 		const token = await humanToken(form);
 		if (token) data.set(TOKEN_FIELD, token);
-		const response = await fetch(form.dataset.endpoint || "", {
+		const response = await fetch(core.asked(form.dataset.endpoint || ""), {
 			method: "POST",
 			body: data,
 			headers: { Accept: "application/json" },

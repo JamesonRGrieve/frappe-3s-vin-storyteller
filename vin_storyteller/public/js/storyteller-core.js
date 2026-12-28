@@ -51,11 +51,15 @@
  *   text: {invalidNumber: string, uncounted: (recordedIn: string) => string, unknownBuild: (recordedIn: string) => string,
  *     catalogueCars: (count: number) => string, catalogueSource: (name: string) => string,
  *     everyModel: (year: string) => string, optionShares: string, noPaintCode: string, noInteriorCode: string},
+ *   key?: string, pages?: string,
  *   swatches: string, storytellerAddress: string, lostVinAddress: string, sheetReference: string,
- * }} PlatformProfile What a platform's own script (its app's platform.js) says of its cars, on globalThis.VinPlatform
+ * }} PlatformProfile What a platform's own script (its app's platform.js) says of its cars, on globalThis.VinPlatform.
+ *   `key` and `pages` as in the app's Platform: which platform the page is for, on a site with several, and where the
+ *   storyteller's pages are when that isn't /storyteller
  */
 /**
  * @typedef {{
+ *   asked: (url: string) => string,
  *   CODE_KINDS: readonly string[], KIND_NAMES: Record<string, string>, KIND_PLURALS: Record<string, string>,
  *   referenceSource: (story: Story) => string, formatReference: (hex: string | null | undefined) => string,
  *   storyAddress: (origin: string | null | undefined, vin: string) => string,
@@ -98,6 +102,7 @@
 	"use strict";
 
 	const platform = /** @type {typeof globalThis & {VinPlatform: PlatformProfile}} */ (globalThis).VinPlatform;
+	const PAGES = platform.pages || "/storyteller";
 	const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/;
 	const SAFE_URL = /^https?:\/\/[^\s<>"']+$/i;
 
@@ -356,7 +361,6 @@
 	// and, given a code, that code's page. A code is addressed by query (?code=T87, and &model=Z16A for an option),
 	// which the public site router serves today, or by path (/storyteller/paint/T87, /storyteller/option/Z16A/302)
 	// once it serves dynamic routes; both are read, and links are written in the page's data-code-routes style.
-	const CODES_PATH = "/storyteller";
 	const CODE_KINDS = Object.freeze(["paint", "interior", "option"]);
 	/** @type {Record<string, string>} */
 	const KIND_NAMES = Object.freeze({ paint: __("Paint"), interior: __("Interior"), option: __("Option") });
@@ -367,7 +371,7 @@
 	const PLACEHOLDERS = { paint: "EXT", interior: "INT", option: "EQU" };
 	const CODE = /^[A-Z0-9]{2,4}$/;
 	const MODEL_CODE = /^[A-Z][0-9]{2}[A-Z]$/;
-	const ROUTE = /^\/storyteller\/(paint|interior|option)(?:\/([^?#]*))?$/;
+	const ROUTE = /^\/(paint|interior|option)(?:\/([^?#]*))?$/; // behind PAGES
 	/**
 	 * @param {unknown} raw
 	 * @returns {string}
@@ -396,14 +400,13 @@
 	 * @param {string} kind
 	 * @returns {string}
 	 */
-	const indexHref = (kind) => `${CODES_PATH}/${kind}`;
+	const indexHref = (kind) => `${PAGES}/${kind}`;
 
 	// The address of a code's page, or null when it has none (no code, a not-recorded placeholder, an option with no
 	// model code).
 	// Links from a story to the stats page's search (card 391): the cars built exactly like it (its identical-car
 	// count: same model year, model line, paint code, interior and option), and the cars built in the same production
 	// period or month. null when the story lacks what the search needs (a partial record).
-	const STATS_PATH = "/storyteller/stats";
 	const STORY_CODE = /^[A-Z0-9-]{1,8}$/;
 	const BUILT = /^[0-9]{4}[0-3]$/;
 
@@ -462,7 +465,7 @@
 		let search = /** @type {Record<string, string> | null} */ (null);
 		if (kind === "twins") search = twinsSearch(story);
 		else if (kind === "period" || kind === "month") search = builtSearch(story, kind);
-		return search && `${STATS_PATH}?${new URLSearchParams(search).toString()}#find`;
+		return search && `${PAGES}/stats?${new URLSearchParams(search).toString()}#find`;
 	}
 
 	/**
@@ -506,7 +509,8 @@
 	 * @returns {CodeRoute | null}
 	 */
 	function parseCodeRoute(pathname, search) {
-		const match = ROUTE.exec(String(pathname ?? "").replace(/\/+$/, ""));
+		const path = String(pathname ?? "").replace(/\/+$/, "");
+		const match = path.startsWith(PAGES) ? ROUTE.exec(path.slice(PAGES.length)) : null;
 		if (!match) return null;
 		const kind = /** @type {string} */ (match[1]);
 		const segments = (match[2] || "").split("/").filter(Boolean).map((s) => canonical(decoded(s)));
@@ -744,7 +748,7 @@
 	 * @returns {string}
 	 */
 	function storyAddress(origin, vin) {
-		return `${String(origin || "").replace(/\/$/, "")}/storyteller?vin=${encodeURIComponent(vin)}`;
+		return `${String(origin || "").replace(/\/$/, "")}${PAGES}?vin=${encodeURIComponent(vin)}`;
 	}
 
 	// A story's share link (card 391): its link-preview page, which sends people on to the story.
@@ -754,7 +758,16 @@
 	 * @returns {string}
 	 */
 	function shareHref(origin, vin) {
-		return `${String(origin || "").replace(/\/$/, "")}/api/method/vin_storyteller.api.share?vin=${encodeURIComponent(vin)}`;
+		return asked(`${String(origin || "").replace(/\/$/, "")}/api/method/vin_storyteller.api.share?vin=${encodeURIComponent(vin)}`);
+	}
+
+	// A request's address with the platform this page is for, where the site has several.
+	/**
+	 * @param {string} url
+	 * @returns {string}
+	 */
+	function asked(url) {
+		return platform.key ? `${url}${url.includes("?") ? "&" : "?"}platform=${encodeURIComponent(platform.key)}` : url;
 	}
 
 	// The sheet's row on where its names come from; none when no name has a source.
@@ -1012,6 +1025,7 @@
 		formatReference,
 		storyAddress,
 		shareHref,
+		asked,
 		sheetRows,
 		CHART_SORTS,
 		yearsText,

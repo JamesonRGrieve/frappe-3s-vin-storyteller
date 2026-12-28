@@ -12,6 +12,8 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from vin_storyteller.story import PAGES
+
 if TYPE_CHECKING:
 	from pathlib import Path
 
@@ -91,6 +93,8 @@ class Platform:
 	swatches: Path  # its colour chart, swatches.json
 	database: str  # its production record's database, where the site config names none
 	builds_shared_tables: bool = False  # its files made the shared tables, being older than sql/schema
+	pages: str = PAGES  # where its pages are on its website
+	key: str = ""  # its short name, "3s": what tells it from the site's other platforms; "" only where it is alone
 
 	def market_of(self, model: str) -> str:
 		"""Which market's numbering a car's positions and totals count within, from its Model key."""

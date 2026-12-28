@@ -62,6 +62,8 @@ def admin_connection() -> Connection:
 
 
 TEST_CARS = "vin_storyteller.tests.cars_3s.platform.THREE_S"  # no app of a platform is installed here
+KEYED_CARS = "vin_storyteller.tests.other_cars.KEYED"  # the test cars as a site with several names them
+OTHER_CARS = "vin_storyteller.tests.other_cars.OTHER"  # a second platform, for a site with two
 CLIENT = "203.0.113.7"  # the visitor: Frappe's request_ip, as the web server in front of Frappe sets it
 FORGED = "198.51.100.1"  # a CF-Connecting-IP the visitor wrote themselves, which must never count
 _UNSET = object()
@@ -122,11 +124,24 @@ class ProductionRecordTestCase(IntegrationTestCase):
 		self.clear_cache()
 		self.bind_request()
 
-	def bind_request(self) -> None:
-		"""A GET request from CLIENT, carrying a forged CF-Connecting-IP that must not count (the limits count per
+	def two_platforms(self) -> None:
+		"""A site that tells of two platforms, whose records are the same one here."""
+		self.stop_naming()
+		cars = patch.object(platforms, "named", return_value=[KEYED_CARS, OTHER_CARS])
+		cars.start()
+		self.addCleanup(cars.stop)
+		name = site_database()["database"]
+		own = {"vin_storyteller_platforms": {key: {"db_name": name} for key in ("3s", "other")}}
+		config = patch.dict(frappe.conf, own)
+		config.start()
+		self.addCleanup(config.stop)
+
+	def bind_request(self, host: str = "localhost") -> None:
+		"""A GET request from CLIENT to `host`, carrying a forged CF-Connecting-IP that must not count (the limits count per
 		client); the test runner has no request of its own."""
 		environ = EnvironBuilder(
 			path="/api/method/vin_storyteller.api",
+			base_url=f"http://{host}",
 			headers=[("CF-Connecting-IP", FORGED)],
 		)
 		for name, value in (("request", Request(environ.get_environ())), ("request_ip", CLIENT)):

@@ -8,7 +8,7 @@ from collections.abc import Mapping
 import frappe
 from vin_storyteller import api
 from vin_storyteller.messages import _
-from vin_storyteller.platforms import current
+from vin_storyteller.platforms import installed
 from vin_storyteller.repository import TOLD_MAX
 from vin_storyteller.story import TOLD_MIN_LETTERS, told_search
 
@@ -28,20 +28,28 @@ def execute(filters: Mapping[str, object] | None = None) -> tuple[Rows, Rows, st
 	if not may_read():
 		frappe.throw(_("Only a System Manager or Privacy Officer can open this."), frappe.PermissionError)
 	search = str((filters or {}).get("search") or "")
-	if not told_search(search, current()):
+	platforms = [platform for platform in installed() if told_search(search, platform)]
+	if not platforms:
 		ask = _("Enter a whole VIN or chassis number, or {0} letters of a name.").format(TOLD_MIN_LETTERS)
 		return columns(), [], ask
-	told = api.stories_told(search)
-	if told is None:
-		return columns(), [], _("The production record can't be read right now. Please try again later.")
-	rows: Rows = [{"time": at, "vin": vin, "visitor": name} for at, vin, name in told]
-	more = _("Only the newest {0} are shown. Enter more of the name.").format(TOLD_MAX)
-	return columns(), rows, more if len(rows) == TOLD_MAX else None
+	rows: Rows = []
+	more = None
+	for platform in platforms:
+		told = api.stories_told(platform, search)
+		if told is None:
+			# Half an answer would look like a whole one.
+			return columns(), [], _("The production record can't be read right now. Please try again later.")
+		rows += [{"time": at, "vin": vin, "visitor": name, "of": platform.site_name} for at, vin, name in told]
+		if len(told) == TOLD_MAX:
+			more = _("Only the newest {0} are shown. Enter more of the name.").format(TOLD_MAX)
+	return columns(), sorted(rows, key=lambda row: str(row["time"]), reverse=True), more
 
 
 def columns() -> Rows:
+	of: Rows = [{"fieldname": "of", "label": _("Website"), "fieldtype": "Data", "width": 160}]
 	return [
 		{"fieldname": "time", "label": _("Looked Up"), "fieldtype": "Datetime", "width": 180},
 		{"fieldname": "vin", "label": _("VIN or Chassis Number"), "fieldtype": "Data", "width": 220},
 		{"fieldname": "visitor", "label": _("Name the Visitor Typed"), "fieldtype": "Data", "width": 320},
+		*(of if len(installed()) > 1 else []),
 	]

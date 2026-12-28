@@ -27,7 +27,9 @@ def caps_connection() -> Generator[sqlite3.Connection]:
 
 @pytest.fixture
 def connection(caps_connection: sqlite3.Connection) -> sqlite3.Connection:
-	migrate_platform(caps_connection, "sqlite", THREE_S)  # after the CAPS rows, exactly as on the live database
+	migrate_platform(
+		caps_connection, "sqlite", THREE_S
+	)  # after the CAPS rows, exactly as on the live database
 	add_history(caps_connection, "sqlite")
 	return caps_connection
 

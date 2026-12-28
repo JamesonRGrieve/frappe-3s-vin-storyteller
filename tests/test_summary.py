@@ -5,7 +5,7 @@ import sqlite3
 
 from vin_storyteller.repository import ProductionRecords
 from vin_storyteller.stats import StatsRow
-from vin_storyteller.summary import make_summary
+from vin_storyteller.summary import forget_summary, make_summary
 from vin_storyteller.tests.cars_3s.platform import THREE_S
 from vin_storyteller.tests.production_record import CARS, add_gto
 
@@ -41,6 +41,16 @@ def test_a_car_added_since_is_counted(connection: sqlite3.Connection, records: P
 	assert sum(counted(records).values()) == len(CARS) + 1
 	assert make_summary(connection, "sqlite", THREE_S) == len(CARS) + 1
 	assert sum(counted(records).values()) == len(CARS) + 1
+
+
+def test_a_change_to_the_data_puts_the_counts_aside(
+	connection: sqlite3.Connection, records: ProductionRecords
+) -> None:
+	make_summary(connection, "sqlite", THREE_S)
+	forget_summary(connection)
+	connection.execute("DELETE FROM Production WHERE ID = (SELECT MIN(ID) FROM Production)")
+	assert sum(counted(records).values()) == len(CARS) - 1
+	forget_summary(sqlite3.connect(":memory:"))  # a new record has no counts yet
 
 
 def test_an_empty_record_has_no_counts(connection: sqlite3.Connection, records: ProductionRecords) -> None:

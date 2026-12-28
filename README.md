@@ -409,7 +409,9 @@ that app's: `vin_storyteller_3s/templates/includes/...`.
    `ALTER` and `CREATE`, given only through the environment (`VIN_STORYTELLER_DB_ADMIN_USER`,
    `VIN_STORYTELLER_DB_ADMIN_PASSWORD`), never in site config or on the command line.
    It also counts the cars for the statistics page, which reads those counts instead of the whole record. So run it
-   after every load of data too; until then the page counts anew on a visit when cars were added.
+   after every load of data too; until then the page counts anew on a visit when cars were added. Cars that were changed or deleted without
+   it stay in the counts, so an app that loads its cars another way calls `summary.forget_summary` first and
+   `summary.make_summary` after.
 
 4. **Site config** (`site_config.json`):
 

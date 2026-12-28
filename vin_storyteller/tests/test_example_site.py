@@ -13,7 +13,7 @@ from frappe.website.serve import get_response_content
 from vin_storyteller import commands, platforms
 from vin_storyteller.api import tell
 from vin_storyteller.example import site
-from vin_storyteller.example.platform import EXAMPLE
+from vin_storyteller.example.platform import EXAMPLE, FACTORY
 from vin_storyteller.tests.base import TEST_CARS, admin_connection
 
 FIRST = "0NVN2TA141Z000001"
@@ -56,6 +56,33 @@ class TestExampleSite(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "this site has none"):
 			platforms.current()
 		self.assertEqual(self.run_command("--remove").exit_code, 0)
+
+	def test_a_record_of_real_cars_is_never_removed(self) -> None:
+		site.put_on(10)
+		for change, back in (
+			(
+				"UPDATE Production SET Provenance = 'A factory' WHERE ID = 1",
+				f"UPDATE Production SET Provenance = '{FACTORY}'",
+			),
+			(
+				"INSERT INTO SchemaMigration (Version) VALUES ('0001_real_cars')",
+				"DELETE FROM SchemaMigration WHERE Version = '0001_real_cars'",
+			),
+		):
+			with self.subTest(change=change):
+				self.on_record(change)
+				try:
+					with self.assertRaisesRegex(frappe.ValidationError, "a record of real cars"):
+						site.take_off()
+					self.assertEqual(self.tables(), ["Production"])
+					self.assertTrue(frappe.db.exists("Web Page", {"route": "storyteller"}))
+				finally:
+					self.on_record(back)
+
+	def on_record(self, statement: str) -> None:
+		with closing(admin_connection()) as connection, connection.cursor() as cursor:
+			cursor.execute(statement)
+			connection.commit()
 
 	def test_a_site_with_cars_or_pages_of_its_own_is_left_alone(self) -> None:
 		with (

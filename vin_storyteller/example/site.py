@@ -15,9 +15,9 @@ import pymysql
 import frappe
 from vin_storyteller import platforms
 from vin_storyteller.example import record
-from vin_storyteller.example.platform import EXAMPLE
+from vin_storyteller.example.platform import EXAMPLE, FACTORY
 from vin_storyteller.messages import _
-from vin_storyteller.migrations import SCHEMA_DIR, available, migrate_platform
+from vin_storyteller.migrations import SCHEMA_DIR, SHARED, available, migrate_platform
 from vin_storyteller.summary import make_summary
 
 if TYPE_CHECKING:
@@ -35,12 +35,15 @@ PAGES = {
 	**{f"storyteller/{kind}": (f"{kind.title()} Codes", "codes.html") for kind in KINDS},
 	**{f"storyteller/{kind}/{code}": (f"{kind.title()} Code", "codes.html") for kind, code in KINDS.items()},
 }
-TABLE = re.compile(r"^CREATE TABLE (\w+)", re.MULTILINE)
+TABLE = re.compile(r"^CREATE TABLE (?:IF NOT EXISTS )?(\w+)", re.MULTILINE)
 
 
 def tables() -> list[str]:
-	"""The record's tables, as the shared schema names them."""
-	return [name for path in available(SCHEMA_DIR) for name in TABLE.findall(path.read_text())]
+	"""The record's tables, as the shared schema names them, and the one that says which files ran."""
+	return [
+		*(name for path in available(SCHEMA_DIR) for name in TABLE.findall(path.read_text())),
+		"SchemaMigration",
+	]
 
 
 def _connection() -> Connection:
@@ -53,6 +56,25 @@ def _tables_there() -> list[str]:
 		cursor.execute("SHOW TABLES")
 		found = {str(row[0]).lower() for row in cursor.fetchall()}
 	return [table for table in tables() if table.lower() in found]
+
+
+def _refuse_real_cars() -> None:
+	"""The setting can come from a copied config or a restored backup: only made-up cars are ever dropped."""
+	there = _tables_there()
+	with closing(_connection()) as connection, connection.cursor() as cursor:
+		for table, column, ours in (
+			("Production", "Provenance", FACTORY),
+			("SchemaMigration", "Version", f"{SHARED}%"),
+		):
+			if table not in there:
+				continue
+			cursor.execute(f"SELECT 1 FROM {table} WHERE {column} NOT LIKE %s LIMIT 1", (ours,))
+			if cursor.fetchall():
+				frappe.throw(
+					_("This site's database has a record of real cars, so nothing was removed. Take {0} out of the site's config.").format(
+						platforms.EXAMPLE_CONFIG
+					)
+				)
 
 
 def _keep_setting(value: int | str) -> None:
@@ -104,10 +126,12 @@ def take_off() -> None:
 	"""Remove the made-up cars and their pages, and nothing else: only a site that has the setting has any."""
 	if not frappe.conf.get(platforms.EXAMPLE_CONFIG):
 		return
+	_refuse_real_cars()
 	for name in _our_pages():
 		frappe.delete_doc("Web Page", name, ignore_permissions=True)
+	frappe.db.commit()  # no page may be left without its tables
 	with closing(_connection()) as connection, connection.cursor() as cursor:
-		for table in (*tables(), "SchemaMigration"):
+		for table in tables():
 			cursor.execute(f"DROP TABLE IF EXISTS `{table}`")
 	_keep_setting("None")
 	frappe.cache.delete_keys("vin_storyteller:")

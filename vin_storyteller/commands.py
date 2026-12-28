@@ -95,9 +95,10 @@ def on_records[T](
 def migrate_production_record(context: _dict[str, object], platform: str) -> None:
 	"""Apply pending VIN Storyteller schema migrations, and count the cars anew for the statistics page."""
 	from vin_storyteller.migrations import migrate_platform
-	from vin_storyteller.summary import make_summary
+	from vin_storyteller.summary import forget_summary, make_summary
 
 	def migrated(of: Platform, connection: Connection) -> tuple[str, list[str]]:
+		forget_summary(connection)
 		ran = migrate_platform(connection, "mariadb", of)
 		make_summary(connection, "mariadb", of)
 		return of.key, ran

@@ -6,7 +6,7 @@ its cars another way."""
 from __future__ import annotations
 
 from vin_storyteller.dbapi import Connection
-from vin_storyteller.migrations import PARAMS
+from vin_storyteller.migrations import PARAMS, SHARED, applied
 from vin_storyteller.platform import Platform
 
 # Every dimension the page counts by, as Production has it: ProductionSummary's columns, in their order.
@@ -17,6 +17,18 @@ DIMENSIONS = (
 COLUMNS = (
 	"ModelYear, Model, ModelCode, Classification, Equipment, Exterior, Interior, BuiltMonth, VinRegion, Cars"
 )
+
+
+def forget_summary(connection: Connection) -> None:
+	"""Before a record's data changes: until they are made anew, the page counts on each visit."""
+	if f"{SHARED}0002_production_summary" not in applied(connection):
+		return
+	cursor = connection.cursor()
+	try:
+		cursor.execute("DELETE FROM SummaryStamp")
+	finally:
+		cursor.close()
+	connection.commit()
 
 
 def make_summary(connection: Connection, dialect: str, platform: Platform) -> int:
